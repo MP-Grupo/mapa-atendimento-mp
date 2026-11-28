@@ -1,10 +1,15 @@
 # Estado atual do Mapa
 
-Atualizado em 28/11/2026 (Pacote 32, Ficha 05).
+Atualizado em 28/11/2026 (Pacote 33, Ficha 06).
 
 ## Versão publicada
 
-- **Pacote 32 · Hoje da Ellen** — 28/11/2026, commit `0bb7df8` no `main` (ver `docs/fichas/FICHA-05.md`).
+- **Pacote 33 · Sala do Alan** — 28/11/2026, commit `7f74888` no `main` (ver `docs/fichas/FICHA-06.md`).
+  - O Alan passa a entrar na tela **Hoje** com o conteúdo dele: Protocolo de hoje e da semana (quadro por dia, "Protocolei / não vou hoje", Radar), esteira do Jurídico com o roteiro da etapa (o de "Em produção" é rascunho, a fechar com o Alan), casos parados, prazos a conferir e dos próximos 14 dias, tarefas; resumo do dia vai ao Gabriel como recado.
+  - A Meu dia antiga continua no menu dele. Gabriel, Ellen e Evaldo não mudam. Menu do Alan mantém "Só sócios" e Painel e dados.
+  - Gravações novas só em `prefs["Alan"].dia` e em post-its comuns. Nenhuma seção criada, removida ou renomeada; nenhum campo novo no caso. Contagem igual à base (banco na rev 947 antes e depois).
+  - Desfazer: reverter o commit `7f74888`.
+- Anterior: **Pacote 32 · Hoje da Ellen** — 28/11/2026, commit `0bb7df8` no `main` (ver `docs/fichas/FICHA-05.md`).
   - A Ellen passa a entrar na tela **Hoje** (Começar, Durante e Encerrar o dia) com o conteúdo dela: recados, agenda do Gabriel, clientes parados, documentos, 3 tarefas; esteira por etapa com o roteiro; resumo do dia vai ao Gabriel como recado.
   - A Meu dia antiga continua no menu dela ("Meu dia (como era)"). Gabriel, Alan e Evaldo não mudam.
   - Gravações novas só em `prefs["Ellen"].dia` e em post-its comuns. Nenhuma seção criada, removida ou renomeada. Contagem igual à base antes e depois (banco na rev 947).
@@ -19,6 +24,7 @@ Atualizado em 28/11/2026 (Pacote 32, Ficha 05).
 
 ## Últimas fichas
 
+- **Ficha 06** — Pacote 33, Sala do Alan (28/11/2026). Seis decisões tomadas como rascunho (ver a ficha), o Gabriel pode mudar.
 - **Ficha 05** — Pacote 32, Hoje da Ellen (28/11/2026).
 - **Ficha 04** — Pacote 31, visual Folha e tela Hoje (28/11/2026).
 - **Ficha 01** — cópia de segurança e contagem dos dados (27/11/2026). Contagem-base em `docs/CONTAGEM-BASE.md`.
@@ -34,6 +40,6 @@ Atualizado em 28/11/2026 (Pacote 32, Ficha 05).
 - **Revisão do Mapa**: reorganização do menu (34 telas → 10) e limpeza, aguardando aprovação item por item. Fluxos e Painel e dados não saem.
 - **Repositório privado** (plano Team do GitHub, US$ 4/mês): decisão do Gabriel.
 - Versão para celular: planejada, ainda sem ficha.
-- Próximos pacotes: menu em salas; Atendimento com o POP de cada etapa; Sala do Alan; Cobrança (régua C e alçada por credor); Equipe; Gestão; Manuais e método; agentes do Mapa apontando para as skills do Cowork. Validar POPs de Cobrança e Repasse com Alan e Evaldo.
+- Próximos pacotes: menu em salas; Atendimento com o POP de cada etapa; Cobrança (régua C e alçada por credor); Equipe; Gestão; Manuais e método; agentes do Mapa apontando para as skills do Cowork. Validar POPs de Cobrança e Repasse com Alan e Evaldo; fechar com o Alan o roteiro de "Em produção" (hoje rascunho na Hoje dele).
+- Um caso do Jurídico tem um nome de pessoa no campo "área": o Gabriel corrige à mão quando quiser (não mexido).
 - Decidido em 28/11: primeiro contato com a Ellen. Falta: aprovar o modelo do "breve relatório" (5 partes) e responder as 7 perguntas da Cobrança (alçada, conflito, quem envia, D+30, valor mínimo, prestação de contas, 80 cobranças Ellen→Evaldo).
-- Arquivo `prototipo.html` solto na pasta do projeto (não versionado): apagar se o Gabriel concordar.

@@ -38,12 +38,20 @@ Das 6 perguntas do desenho, o Gabriel aprovou construir sem responder. Escolhi o
 5. Publicar só com "aprovado, publica". Desfazer: reverter o commit.
 
 ## 6. Como saber que ficou certo
-- [ ] Alan entra na Hoje; as três abas abrem; Meu dia (como era) continua no menu.
-- [ ] Começar o dia mostra os números reais dele (protocolo, casos, prazos, tarefas).
-- [ ] Durante o dia: o quadro da semana bate com o Protocolo da semana; trocar de etapa muda o roteiro e os casos; os botões abrem o que já existe.
-- [ ] Encerrar o dia grava em `prefs.Alan.dia` e cria um post-it para o Gabriel.
-- [ ] Gabriel e Ellen continuam vendo a Hoje deles; Evaldo não vê a Hoje.
-- [ ] Contagem igual à `docs/CONTAGEM-BASE.md`.
+- [x] Alan entra na Hoje; as três abas abrem; Meu dia (como era) continua no menu.
+- [x] Começar o dia mostra os números reais dele (protocolo, casos, prazos, tarefas).
+- [x] Durante o dia: o quadro da semana bate com o Protocolo da semana; trocar de etapa muda o roteiro e os casos; os botões abrem o que já existe.
+- [x] Encerrar o dia grava em `prefs.Alan.dia` e cria um post-it para o Gabriel (testado só na cópia de estudo).
+- [x] Gabriel e Ellen continuam vendo a Hoje deles; Evaldo não vê a Hoje.
+- [x] Contagem igual à `docs/CONTAGEM-BASE.md`.
 
 ## 7. Quem é afetado
 O Alan (tela inicial nova; a antiga continua no menu). Aviso de 1 linha para ele depois de publicar (Ctrl+F5).
+
+## 8. Execução
+- **Construído e testado:** 28/11/2026, na cópia de estudo (fora do banco), entrando como Alan, Gabriel, Ellen e Evaldo. "Aprovado, construir" depois do desenho no navegador.
+- **Cópia antes de publicar:** `Dropbox/backup/Mapa/2026-11-28-0151.json` (o banco não mudou desde então: rev 947, 28/11 01:51).
+- **Contagem antes e depois:** 51 seções, todos os números iguais à `docs/CONTAGEM-BASE.md`; banco na rev 947 depois de publicar.
+- **Publicado:** 28/11/2026, "Aprovado, publica". Commit `7f74888` no `main` (ramo `pacote-33-alan`, avanço direto, sem conflito). Site conferido pelo GitHub Pages: versão nova servida, sem erros no console.
+- **Desfazer:** reverter o commit `7f74888`.
+- **Aviso ao Alan:** "Alan, o Mapa ganhou a tela Hoje para você, com o Protocolo da semana e a esteira do Jurídico. Feche e abra o app (ou Ctrl+F5); a Meu dia antiga continua no menu, em 'Meu dia (como era)'."
