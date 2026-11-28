@@ -40,3 +40,12 @@ A aparência da equipe no banco ainda é "Vidro". Para a casa inteira ficar em F
 
 ## 7. Quem é afetado
 Toda a equipe vê a barra e o botão com o nome (só com a Folha aplicada para todos). Aviso de 1 linha depois de publicar (Ctrl+F5).
+
+## 8. Execução
+- **Construído e testado:** 28/11/2026, na cópia de estudo (fora do banco), como Gabriel, Alan e Ellen; tela estreita volta à gaveta; sem erros no console.
+- **Cópia antes de publicar:** `Dropbox/backup/Mapa/2026-11-28-0151.json` (banco na rev 947, 28/11 01:51, antes e depois).
+- **Contagem:** idêntica à `docs/CONTAGEM-BASE.md` (o pacote não grava nada no banco).
+- **Publicado:** 28/11/2026, "Aprovado, publica". Commit `9020de3` no `main` (ramo `pacote-34-casa`, avanço direto). Site conferido no GitHub Pages: versão nova servida, sem erros.
+- **Desfazer:** reverter o commit `9020de3`.
+- **Passo do Gabriel:** Aparência › Folha › Aplicar para todos (a tela de entrada muda para Folha na abertura seguinte de cada aparelho).
+- **Aviso à equipe:** "O Mapa ganhou a barra de menu fixa à esquerda e o botão com o seu nome no canto direito (tema, salvar, ajuda). Feche e abra o app ou dê Ctrl+F5."

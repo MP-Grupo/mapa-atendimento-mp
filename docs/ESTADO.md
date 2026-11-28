@@ -1,10 +1,15 @@
 # Estado atual do Mapa
 
-Atualizado em 28/11/2026 (Pacote 33, Ficha 06).
+Atualizado em 28/11/2026 (Pacote 34, Ficha 07).
 
 ## Versão publicada
 
-- **Pacote 33 · Sala do Alan** — 28/11/2026, commit `7f74888` no `main` (ver `docs/fichas/FICHA-06.md`).
+- **Pacote 34 · Casa Folha** — 28/11/2026, commit `9020de3` no `main` (ver `docs/fichas/FICHA-07.md`).
+  - Barra lateral fixa em Folha nas telas largas (o botão Menu recolhe e abre; em tela estreita continua a gaveta), conteúdo encostado na barra, canto direito só com "+ Criar", "Recados" e o botão com o nome da pessoa (tema, salvamento, Desfazer, Salvar, Vera, Como usar, Ver como, Aparência, Painel e dados, Instalar, Trocar de usuário). Tela de entrada em Folha.
+  - Só visual. Nenhuma seção criada, removida ou renomeada; nada gravado no banco (rev 947 antes e depois). Lembranças novas só no aparelho: barra aberta/recolhida e visual aplicado.
+  - **Pendente do Gabriel:** em Aparência, escolher Folha e "Aplicar para todos" (a aparência da equipe no banco ainda é "Vidro", por isso o Mapa ainda abre com as araucárias fora da tela Hoje).
+  - Desfazer: reverter o commit `9020de3`.
+- Anterior: **Pacote 33 · Sala do Alan** — 28/11/2026, commit `7f74888` no `main` (ver `docs/fichas/FICHA-06.md`).
   - O Alan passa a entrar na tela **Hoje** com o conteúdo dele: Protocolo de hoje e da semana (quadro por dia, "Protocolei / não vou hoje", Radar), esteira do Jurídico com o roteiro da etapa (o de "Em produção" é rascunho, a fechar com o Alan), casos parados, prazos a conferir e dos próximos 14 dias, tarefas; resumo do dia vai ao Gabriel como recado.
   - A Meu dia antiga continua no menu dele. Gabriel, Ellen e Evaldo não mudam. Menu do Alan mantém "Só sócios" e Painel e dados.
   - Gravações novas só em `prefs["Alan"].dia` e em post-its comuns. Nenhuma seção criada, removida ou renomeada; nenhum campo novo no caso. Contagem igual à base (banco na rev 947 antes e depois).
@@ -24,6 +29,7 @@ Atualizado em 28/11/2026 (Pacote 33, Ficha 06).
 
 ## Últimas fichas
 
+- **Ficha 07** — Pacote 34, Casa Folha: barra lateral, menu da pessoa e tela de entrada (28/11/2026).
 - **Ficha 06** — Pacote 33, Sala do Alan (28/11/2026). Seis decisões tomadas como rascunho (ver a ficha), o Gabriel pode mudar.
 - **Ficha 05** — Pacote 32, Hoje da Ellen (28/11/2026).
 - **Ficha 04** — Pacote 31, visual Folha e tela Hoje (28/11/2026).
