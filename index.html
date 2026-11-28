@@ -14117,6 +14117,261 @@ document.addEventListener("click", e=>{
 })();
 /* ================= fim do Pacote 31 · RECADOS ================= */
 
+/* ================= Pacote 32 · HOJE DA ELLEN (Ficha 05, 28/11/2026) ================= */
+/* Desenho aprovado pelo Gabriel em 28/11. A tela Hoje (Começar, Durante e Encerrar o dia) abre também para a Ellen. */
+/* Nada novo nos dados: usa os casos da esteira de Atendimento, a Caixa rápida, os post-its, a agenda e a Biblioteca. */
+/* Grava só "o que travou" e as 3 prioridades em S.prefs["Ellen"].dia (mesmo lugar da Hoje do Gabriel) */
+/* e, se ela quiser, o resumo do dia como um post-it comum para o Gabriel. */
+/* A Hoje do Gabriel e a Meu dia antiga continuam iguais. O Gabriel confere pelo "Ver como Ellen". */
+ui.hj.et = ui.hj.et || "";
+if(ui.hj.travou===undefined) ui.hj.travou=null;
+if(ui.hj.recado===undefined) ui.hj.recado=true;
+function hjEllen(){ return hjEu()==="Ellen"; }
+const hjPodeBase = hjPode;
+hjPode = function(){ return hjPodeBase() || hjEllen(); };
+
+/* ---------- Ajudantes: esteira de Atendimento vista pela Ellen ---------- */
+function hjeColsA(){ try{ return esAtivo() ? esCols("A").filter(c=>!c.fim) : []; }catch(e){ return []; } }
+function hjeCasos(col){ return csAll().filter(c=>c.coluna===col.id).sort((a,b)=>eqParado(b)-eqParado(a)); }
+function hjeAtivos(){ return hjeColsA().flatMap(col=>hjeCasos(col).map(c=>({c,col}))); }
+function hjeParados(){ return hjeAtivos().filter(x=>eqParado(x.c)>7).sort((a,b)=>eqParado(b.c)-eqParado(a.c)); }
+function hjeEtNome(col){ return String(col.nome||"").replace(/^\d+\.\s*/,""); }
+function hjeEspera(x){
+  const d=esDocs(x.c).filter(k=>!k.ok).length; if(d) return "faltam "+d+" documento"+(d>1?"s":"");
+  const f=esFalta(x.c, x.col); return f.length ? "esperando: "+f[0].charAt(0).toLowerCase()+f[0].slice(1) : "";
+}
+function hjeEtapa(){
+  const F=hjeColsA(); if(!F.length) return null;
+  const col=F.find(c=>(c.k||c.id)===ui.hj.et); if(col) return col;
+  const m=F.map(c=>{ const L=hjeCasos(c); return {c, n:L.filter(x=>eqParado(x)>7).length, t:L.length}; }).sort((a,b)=>(b.n-a.n)||(b.t-a.t))[0];
+  return (m && m.t) ? m.c : F[0];
+}
+function hjeAgendaG(){
+  const hoje=[], sem=[], outros=[]; const base=new Date();
+  for(let k=0;k<7;k++){
+    const d=new Date(base); d.setDate(base.getDate()+k); const iso=isoDia(d); let it=[];
+    try{ it=calItens(iso)||[]; }catch(e){}
+    it.filter(x=>x.h && ["ev","sala","adm"].includes(x.k)).sort((a,b)=>String(a.h).localeCompare(String(b.h))).forEach(x=>{
+      const o={h:x.h, t:x.t||"", k:x.k, r:x.r||"", d, iso};
+      const doG = !x.r || x.r==="Gabriel" || x.r==="Todos" || x.k==="sala";
+      if(!doG) outros.push(o); else if(k===0) hoje.push(o); else sem.push(o);
+    });
+  }
+  return {hoje, sem, outros};
+}
+function hjeDiaCurto(x){ return x.iso===isoDia() ? "hoje" : HJ_DS[x.d.getDay()].slice(0,3).toLowerCase(); }
+function hjeMsgEtapa(col){
+  const M=(S.biblioteca && Array.isArray(S.biblioteca.mensagens)) ? S.biblioteca.mensagens : [];
+  const re = col && (col.k==="VIAB"||col.k==="RET") ? /viab/i : /primeiro|contato/i;
+  const m=M.find(x=>re.test(x.titulo||"") && (x.texto||"").trim());
+  return m ? m.texto : "";
+}
+function hjeMsg(id){
+  const c=csGet(id); if(!c) return;
+  let t=""; try{ t=esDocsTexto(c); }catch(e){}
+  if(!t) t=hjeMsgEtapa(esColDe(c));
+  if(t) copyText(t, "Mensagem copiada. Cole no WhatsApp."); else { ui.gtab="biblioteca"; go("gestao"); }
+}
+
+/* ---------- Começar o dia (Ellen) ---------- */
+function hjeManha(){
+  const passos=["Recados","Agenda do Gabriel","Quem precisa de retorno","Documentos","Suas 3 tarefas"];
+  const i=Math.max(0, Math.min(4, ui.hj.passo||0));
+  let corpo="";
+  if(i===0){
+    const novos=pnNaoLidos(); const meus=pnAll().filter(n=>!n.feito && n.quem===hjEu()).length;
+    const peds=(typeof pdAbertos==="function")?pdAbertos().filter(p=>p.para===hjEu()||!p.para).length:0;
+    const av=mppAvisos().filter(a=>a.ativo!==false).length;
+    corpo = `<div class="hj-big">${novos.length?(novos.length===1?"1 recado esperando você.":novos.length+" recados esperando você."):"Nenhum recado novo."}</div><div class="hj-mu">Recados do Gabriel e da equipe. Clique em Ler para ver inteiro.</div>
+      <ul class="hj-lista">${novos.slice(0,5).map(n=>`<li><span class="hj-av">${hjIni(n.quem)}</span><span class="hj-x">${esc(String(n.texto||"").slice(0,90))} <span class="hj-mu">· de ${esc(n.quem)}</span></span><button class="hj-l" data-act="pnVer" data-id="${n.id}">Ler</button><button class="hj-l" data-act="pnLi" data-id="${n.id}">Entendi</button></li>`).join("")}
+      <li><span class="hj-av">${hjIni(hjEu())}</span><span class="hj-x">${meus} recado${meus===1?"":"s"} seu${meus===1?"":"s"} em aberto</span><button class="hj-l" data-go="postits">Ver</button></li>
+      ${peds?`<li><span class="hj-ponto"></span><span class="hj-x">${peds} pedido${peds>1?"s":""} esperando você</span><button class="hj-l" data-act="pdToggle">Abrir</button></li>`:""}
+      <li><span class="hj-h">aviso</span><span class="hj-x ${av?"":"hj-mu"}">${av?av+" aviso"+(av>1?"s":"")+" fixado"+(av>1?"s":"")+" para a equipe":"Nenhum aviso fixado"}</span></li></ul>`;
+  } else if(i===1){
+    const a=hjeAgendaG(); const todos=a.hoje.concat(a.sem);
+    corpo = `<div class="hj-big">${a.hoje.length?(a.hoje.length===1?"1 compromisso do Gabriel hoje.":a.hoje.length+" compromissos do Gabriel hoje."):"Nenhum compromisso do Gabriel hoje."}</div>
+      <div class="hj-mu">${a.sem.length?"Na semana: "+a.sem.slice(0,4).map(x=>hjeDiaCurto(x)+" "+x.h).join(", ")+".":"Semana do Gabriel livre até agora."}${a.outros.length?" Outros: "+a.outros.slice(0,3).map(x=>x.r+" "+hjeDiaCurto(x)+" "+x.h).join(", ")+".":""}</div>
+      <ul class="hj-lista">${todos.slice(0,6).map(x=>`<li><span class="hj-h">${hjeDiaCurto(x)} ${esc(x.h)}</span><span class="hj-x">${esc(x.t)}</span><span class="hj-av">${hjIni(x.r||"Gabriel")}</span></li>`).join("")}
+      <li><span class="hj-h">sala</span><span class="hj-x">Sala de reunião</span><button class="hj-l" data-act="salaAbrir">Reservar ou ver</button></li></ul>
+      <div class="hj-linha"><button class="hj-l" data-go="calendario">+ Compromisso para o Gabriel</button><button class="hj-l" data-go="calendario">Abrir a agenda</button></div>`;
+  } else if(i===2){
+    const P=hjeParados(); const tot=hjeAtivos().length;
+    corpo = `<div class="hj-big">${P.length?(P.length===1?"1 cliente parado há mais de 7 dias.":P.length+" clientes parados há mais de 7 dias."):"Nenhum cliente parado há mais de 7 dias."}</div><div class="hj-mu">Na esteira de Atendimento, ${tot} cliente${tot===1?"":"s"} ativo${tot===1?"":"s"}. Os parados pedem um contato hoje.</div>
+      <ul class="hj-lista">${P.slice(0,6).map(x=>`<li><span class="hj-ponto"></span><span class="hj-x">${esc(x.c.titulo)}${esNome(x.c)?` <span class="hj-mu">· ${esc(esPrimeiro(x.c))}</span>`:""} <span class="hj-mu">· ${esc(hjeEtNome(x.col))} · ${eqParado(x.c)} dias${hjeEspera(x)?" · "+esc(hjeEspera(x)):""}</span></span><button class="hj-l" data-act="csAbrir" data-id="${x.c.id}">Abrir</button><button class="hj-l" data-hje="msg" data-id="${x.c.id}">Mensagem pronta</button></li>`).join("")||`<li><span class="hj-x hj-mu">Tudo em dia na esteira.</span></li>`}</ul>
+      <div class="hj-linha"><button class="hj-l" data-eq="esteira">Abrir a esteira</button></div>`;
+  } else if(i===3){
+    const A=hjeAtivos(); const semLista=A.filter(x=>!esDocs(x.c).length); const viab=semLista.filter(x=>x.col.k==="VIAB");
+    const faltando=A.filter(x=>esDocs(x.c).some(d=>!d.ok)); const semPasta=A.filter(x=>!esPastaDe(x.c));
+    corpo = `<div class="hj-big">${semLista.length?semLista.length+" cliente"+(semLista.length>1?"s":"")+" ainda sem lista de documentos.":"Todos os clientes ativos têm lista de documentos."}</div><div class="hj-mu">O portão de Viabilidade só abre com todos os documentos. A lista por área (Família, Previdenciário…) está na Biblioteca e entra pelo cartão do caso.</div>
+      <ul class="hj-lista">
+      ${viab.length?`<li><span class="hj-h">${viab.length}</span><span class="hj-x">em Viabilidade, sem lista de documentos</span><button class="hj-l" data-act="csAbrir" data-id="${viab[0].c.id}">Montar a primeira</button></li>`:""}
+      ${semLista.length-viab.length>0?`<li><span class="hj-h">${semLista.length-viab.length}</span><span class="hj-x">nas outras etapas, sem lista ainda</span><button class="hj-l" data-eq="esteira">Ver</button></li>`:""}
+      ${faltando.length?`<li><span class="hj-h">${faltando.length}</span><span class="hj-x">com documentos faltando</span><button class="hj-l" data-hje="msg" data-id="${faltando[0].c.id}">Copiar o pedido</button></li>`:""}
+      <li><span class="hj-h">pasta</span><span class="hj-x ${semPasta.length?"":"hj-mu"}">${semPasta.length?semPasta.length+" caso"+(semPasta.length>1?"s":"")+" ativo"+(semPasta.length>1?"s":"")+" sem pasta do cliente":"Todos os casos ativos têm pasta"}</span>${semPasta.length?`<button class="hj-l" data-act="csAbrir" data-id="${semPasta[0].c.id}">Abrir o primeiro</button>`:""}</li>
+      <li><span class="hj-h">listas</span><span class="hj-x hj-mu">Listas de documentos por área</span><button class="hj-l" data-gtab="biblioteca">Abrir a Biblioteca</button></li></ul>`;
+  } else {
+    const pri=hjPri(); const L=pri.length?pri:hjTres(); const tot=cxMinhas().length, at=hjAtrasadas().length; const doG=cxMinhas().filter(t=>t.quem==="Gabriel").length; const d=hjDia();
+    corpo = `<div class="hj-big">Comece por estas ${L.length||3}.</div><div class="hj-mu">${pri.length?"As que você escolheu ao encerrar o último dia.":"Suas tarefas mais antigas da Caixa rápida."} Você tem ${tot} tarefa${tot===1?"":"s"} aberta${tot===1?"":"s"}${at?", "+at+" passada"+(at>1?"s":"")+" do prazo":""}${doG?"; "+doG+" pedida"+(doG>1?"s":"")+" pelo Gabriel":""}.</div>
+      ${d&&d.travou&&d.em<isoDia()?`<div class="hj-mu" style="margin-top:6px">Ao encerrar o dia ${esc(fmtIso(d.em))}, você anotou que travou: “${esc(d.travou)}”.</div>`:""}
+      <ul class="hj-lista">${L.map(t=>hjLinha(t)).join("")||`<li><span class="hj-x hj-mu">Nada aberto na sua Caixa rápida.</span></li>`}</ul>
+      <div class="hj-mu" style="margin-top:10px">Na fila: ${Math.max(0,tot-L.length)} · <button class="hj-l hj-sub" data-hj="fila">Ver a fila</button></div>`;
+  }
+  return `<div class="hj-wrap hj-estreito"><div class="hj-mu">${esc(hjDataLonga())} · ${hjHM()}</div><h1 class="hj-h1">Bom dia, ${esc(hjEu())}.</h1><div class="hj-sub">Cinco passos, uns três minutos. Depois o Mapa abre na sua esteira.</div>
+    <div class="hj-passos">${passos.map((_,k)=>`<i class="${k<=i?"f":""}"></i>`).join("")}</div>
+    <div class="hj-cd"><div class="hj-n">Passo ${i+1} de 5 · ${passos[i]}</div>${corpo}
+    <div class="hj-acoes">${i?`<button class="hj-b" data-hj="ant">Voltar</button>`:""}<span class="hj-grow"></span><button class="hj-b hj-lnk" data-hj="pular">Pular tudo</button><button class="hj-b hj-pri" data-hj="prox">${i<4?"Próximo":"Começar o dia"}</button></div></div>
+    <div class="hj-ex">A Meu dia antiga continua no menu, em "Meu dia (como era)".</div></div>`;
+}
+
+/* ---------- Durante o dia (Ellen): a esteira com o roteiro da etapa ---------- */
+function hjeDurante(){
+  const F=hjeColsA(); const col=hjeEtapa(); const A=hjeAtivos(); const par=hjeParados().length;
+  const pri=hjPri(); const agora=pri[0]||hjTres()[0]; const depois=(pri.length?pri.slice(1):hjTres().slice(1));
+  const L=cxMinhas(); const at=hjAtrasadas().length; const vis=ui.hj.fila?L.slice(0,15):L.filter(t=>!agora||t.id!==agora.id).slice(0,3);
+  const ag=hjeAgendaG(); const cb=hjCobrancas(); const novos=pnNaoLidos().length;
+  const np=pendOpen(), tot=FB().length; const mis=(S.trilha && Array.isArray(S.trilha.missoes))?S.trilha.missoes:[]; const prox=mis.find(m=>!m.feito);
+  const M=(S.biblioteca && Array.isArray(S.biblioteca.mensagens))?S.biblioteca.mensagens.filter(m=>(m.texto||"").trim()):[];
+  const casosEt=col?hjeCasos(col):[]; const portao=col?(col.portao||[]):[];
+  const est = F.length ? `<div class="hje-est">${F.map(c=>{ const n=hjeCasos(c); const p=n.filter(x=>eqParado(x)>7).length; return `<button class="hje-et${col&&c.id===col.id?" on":""}${n.length?" tem":""}" data-hje="et" data-v="${esc(c.k||c.id)}"><i>${n.length}</i><small>${esc(hjeEtNome(c))}${p?`<br><span class="hje-par">${p} parado${p>1?"s":""}</span>`:""}</small></button>`; }).join("")}</div>`
+    : `<div class="hj-mu">As esteiras ainda não foram ativadas. O Gabriel ativa em Atendimentos e casos.</div>`;
+  const rot = col ? `<div class="hj-n" style="margin-top:14px">Roteiro desta etapa · ${esc(hjeEtNome(col))}<span class="hj-grow"></span><span>${esc(col.dono||"")}</span></div>
+    ${col.dica?`<div class="hje-dica">${esc(col.dica)}</div>`:""}
+    ${portao.length?`<ul class="hj-lista" style="margin-top:6px">${portao.map((it,k)=>{ const s=casosEt.filter(c=>esFalta(c,col).includes(it)).length; return `<li><span class="hj-h">${k+1}</span><span class="hj-x">${esc(it)}</span><span class="hj-mu">${s?s+" ainda sem":"todos ok"}</span></li>`; }).join("")}</ul>`:""}
+    <div class="hj-linha"><button class="hj-l" data-hje="msgEt">Mensagem pronta da etapa</button><button class="hj-l" data-eq="esteira">Abrir a esteira</button><button class="hj-l" data-gtab="manual">Manual (POP)</button></div>
+    ${casosEt.length?`<div class="hj-n" style="margin-top:12px">Clientes nesta etapa</div><ul class="hj-lista" style="margin:0">${casosEt.slice(0,5).map(c=>{ const x={c,col}; const d=eqParado(c); const esp=hjeEspera(x); return `<li>${d>7?`<span class="hj-ponto"></span>`:`<span class="hj-h">${d}d</span>`}<span class="hj-x">${esc(c.titulo)}${esNome(c)?` <span class="hj-mu">· ${esc(esPrimeiro(c))}</span>`:""}${d>7?` <span class="hj-mu">· ${d} dias</span>`:""}${esp?` <span class="hj-mu">· ${esc(esp)}</span>`:""}</span><button class="hj-l" data-act="csAbrir" data-id="${c.id}">Abrir</button><button class="hj-l" data-hje="msg" data-id="${c.id}">Mensagem pronta</button></li>`; }).join("")}${casosEt.length>5?`<li><span class="hj-x hj-mu">+ ${casosEt.length-5} nesta etapa</span><button class="hj-l" data-eq="esteira">Ver todos</button></li>`:""}</ul>`:`<div class="hj-mu" style="margin-top:10px">Nenhum cliente nesta etapa agora.</div>`}` : "";
+  return `<div class="hj-wrap"><div class="hj-mu">${esc(hjDataLonga())}</div><h1 class="hj-h1">Sua esteira</h1><div class="hj-sub">Do primeiro contato ao fechamento. Cada etapa mostra o roteiro, os itens de passagem e as mensagens prontas.</div>
+  <div class="hj-cd"><div class="hj-n">Atendimento<span class="hj-grow"></span><span>${A.length} cliente${A.length===1?"":"s"} ativo${A.length===1?"":"s"}${par?" · "+par+" parado"+(par>1?"s":""):""}</span></div>${est}${rot}</div>
+  <div class="hj-cols"><div class="hj-pilha">
+    <div class="hj-cd"><div class="hj-n">Agora</div>${agora?`<div class="hj-big hj-m">${esc(agora.txt||"")}${agora.pessoa&&psGet(agora.pessoa)?` <span class="hj-mu">· ${esc(psGet(agora.pessoa).nome)}</span>`:""}</div>
+      ${ui.cx.fw===agora.id||ui.cx.ed===agora.id?`<ul class="hj-lista">${hjLinha(agora)}</ul>`:`<div class="hj-acoes" style="margin-top:10px"><button class="hj-b hj-pri" data-cx="feito" data-id="${agora.id}">Feito</button><button class="hj-b" data-cx="encaminhar" data-id="${agora.id}">Encaminhar</button><button class="hj-b hj-lnk" data-cx="adiar" data-id="${agora.id}">Adiar</button></div>`}`:`<div class="hj-big hj-m">Nada aberto agora.</div>`}
+      ${depois.length?`<div class="hj-n" style="margin-top:18px">Depois</div><ul class="hj-lista" style="margin:0">${depois.map(t=>`<li><span class="hj-x">${esc(t.txt||"")}</span></li>`).join("")}</ul>`:""}</div>
+    <div class="hj-cd"><div class="hj-n">Minhas tarefas<span class="hj-grow"></span><span>${at} atrasada${at===1?"":"s"} · ${L.length} aberta${L.length===1?"":"s"}</span></div>
+      <input class="hj-in" id="cxIn" placeholder="Anotar: cliente: o que fazer #dono prazo !  · Enter grava" autocomplete="off">
+      <div class="hj-prev" id="cxPrev">${ui.cx.aviso?esc(ui.cx.aviso):"Enter grava · cliente novo vira ficha “a completar” · sem cliente vai para Para triar"}</div>
+      <ul class="hj-lista">${vis.map(t=>hjLinha(t)).join("")||`<li><span class="hj-x hj-mu">Nada aberto. Anote acima o que surgir.</span></li>`}</ul>
+      <div class="hj-linha"><button class="hj-l" data-hj="fila">${ui.hj.fila?"Mostrar menos":"Ver a fila ("+L.length+")"}</button>${ui.hj.fila&&L.length>15?`<button class="hj-l" data-go="tarefas">Todas as tarefas</button>`:""}<span class="hj-grow"></span>
+        <select class="hj-sel" id="cxFolha" aria-label="Folha para imprimir"><option value="dia" ${ui.cx.folha==="dia"?"selected":""}>Folha do dia</option><option value="semana" ${ui.cx.folha==="semana"?"selected":""}>Folha da semana</option><option value="mes" ${ui.cx.folha==="mes"?"selected":""}>Folha do mês</option></select>
+        <button class="hj-l" data-cx="imprimir">Imprimir</button><button class="hj-l" data-cx="colar">Colar lista do papel</button></div></div>
+    <div class="hj-cd"><div class="hj-n">Pendências e missões</div><ul class="hj-lista" style="margin:0">
+      <li><span class="hj-h">${tot-np.length} de ${tot}</span><span class="hj-x">pendências da equipe feitas</span><button class="hj-l" data-act="pends">Ver e comentar</button></li>
+      ${prox?`<li><span class="hj-h">missão</span><span class="hj-x">${esc(prox.titulo)}</span><button class="hj-l" data-gtab="trilha">Abrir a Trilha</button></li>`:`<li><span class="hj-x hj-mu">Todas as missões da Trilha concluídas.</span><button class="hj-l" data-gtab="trilha">Trilha</button></li>`}</ul></div>
+  </div><div class="hj-pilha">
+    <div class="hj-cd"><div class="hj-n">Agenda do Gabriel</div><ul class="hj-lista" style="margin:0">${ag.hoje.length?ag.hoje.map(x=>`<li><span class="hj-h">${esc(x.h)}</span><span class="hj-x">${esc(x.t)}</span></li>`).join(""):`<li><span class="hj-h">hoje</span><span class="hj-x hj-mu">livre</span></li>`}
+      ${ag.sem.slice(0,3).map(x=>`<li><span class="hj-h">${hjeDiaCurto(x)} ${esc(x.h)}</span><span class="hj-x">${esc(x.t)}</span></li>`).join("")}</ul>
+      <div class="hj-linha"><button class="hj-l" data-go="calendario">+ Compromisso</button><button class="hj-l" data-act="salaAbrir">Sala de reunião</button></div></div>
+    <div class="hj-cd"><div class="hj-n">Mensagens prontas</div><ul class="hj-lista" style="margin:0">${M.slice(0,5).map(m=>`<li><span class="hj-x">${esc(m.titulo||"(sem título)")}</span><button class="hj-l" data-act="msgCopy" data-id="${m.id}">Copiar</button></li>`).join("")||`<li><span class="hj-x hj-mu">Nenhuma mensagem na Biblioteca.</span></li>`}</ul>
+      <div class="hj-linha"><button class="hj-l" data-gtab="biblioteca">Abrir a Biblioteca</button></div></div>
+    ${cb!=null?`<div class="hj-cd"><div class="hj-n">Cobranças</div><div>${cb?`<span class="hj-ponto"></span> ${cb} alerta${cb>1?"s":""} (prescrição, parcelas, próxima ação)`:"Nenhum alerta hoje."}</div><div class="hj-linha"><button class="hj-l" data-go="cobrancas">Abrir cobranças</button></div></div>`:""}
+    <div class="hj-cd"><div class="hj-n">Recados</div><div>${novos?novos+" esperando você":"Nenhum recado novo"}</div><div class="hj-linha"><button class="hj-l" data-go="postits">Abrir Recados</button><button class="hj-l" data-act="pnNovo">+ Recado</button></div></div>
+    <div class="hj-cd"><div class="hj-n">Atalhos</div><button class="hj-pill" data-eq="novo">+ Novo atendimento</button><button class="hj-pill" data-an="abrirJanela">Anotar</button><button class="hj-pill" data-act="salaAbrir">Agenda da sala</button><button class="hj-pill" data-go="pessoas">Pessoas</button><button class="hj-pill" data-go="fluxos">Fluxos</button><button class="hj-pill" data-gtab="trilha">Trilha</button><button class="hj-pill" data-gtab="biblioteca">Biblioteca</button></div>
+  </div></div></div>`;
+}
+
+/* ---------- Encerrar o dia (Ellen): resumo vai ao Gabriel como recado ---------- */
+function hjeFeitosHoje(){
+  const eu=hjEu(); const out=[];
+  tfLista().filter(t=>t.done && t.doneBy===eu && hjMesmoDia(t.doneEm)).forEach(t=>out.push("Concluída: "+(t.txt||"")));
+  tfLista().filter(t=>t.enc && t.enc.quem===eu && hjMesmoDia(t.enc.em)).forEach(t=>out.push("Encaminhada: "+(t.txt||"")+" → "+(t.resp||"")));
+  try{ csAll().forEach(c=>esRegs(c).filter(r=>r.quem===eu && hjMesmoDia(r.t)).forEach(r=>out.push("Atendimento registrado ("+(r.tipo||"Consulta")+"): "+c.titulo))); }catch(e){}
+  return out;
+}
+function hjeResumo(){
+  const eu=hjEu(); const feitos=hjeFeitosHoje();
+  const travou=(ui.hj.travou!=null ? ui.hj.travou : ((hjDia()&&hjDia().travou)||"")).trim();
+  const pri=(Array.isArray(ui.hj.pri)?ui.hj.pri:[]).map(id=>cxTf(id)).filter(Boolean).map(t=>(t.txt||"")+(t.pessoa&&psGet(t.pessoa)?" · "+psGet(t.pessoa).nome:""));
+  let t="Resumo do dia · "+eu+" · "+hjDataLonga()+"\n";
+  t+="\nFiz:\n"+(feitos.length?feitos.map(x=>"• "+x).join("\n"):"• (nada marcado como feito no Mapa)");
+  t+="\n\nTravou:\n"+(travou?"• "+travou:"• nada");
+  t+="\n\nAmanhã:\n"+(pri.length?pri.map(x=>"• "+x).join("\n"):"• a definir");
+  return t;
+}
+function hjeFim(){
+  const eu=hjEu();
+  const feitas=tfLista().filter(t=>t.done && t.doneBy===eu && hjMesmoDia(t.doneEm)).length;
+  const enc=tfLista().filter(t=>t.enc && t.enc.quem===eu && hjMesmoDia(t.enc.em)).length;
+  let regs=0; try{ regs=csAll().reduce((n,c)=>n+esRegs(c).filter(r=>r.quem===eu && hjMesmoDia(r.t)).length, 0); }catch(e){}
+  const cand=cxMinhas().slice(0,8);
+  if(!Array.isArray(ui.hj.pri)) ui.hj.pri=cand.slice(0,3).map(t=>t.id);
+  const d=hjDia(); const encerrado=d && d.em===isoDia(); const sexta=new Date().getDay()===5;
+  const travou = ui.hj.travou!=null ? ui.hj.travou : ((encerrado && d.travou)||"");
+  return `<div class="hj-wrap hj-estreito"><div class="hj-mu">${esc(hjDataLonga())} · ${hjHM()}</div><h1 class="hj-h1">Encerrar o dia</h1><div class="hj-sub">${encerrado?"Você já encerrou hoje às "+hjHM(new Date(d.salvoEm||Date.now()))+". Pode ajustar e encerrar de novo.":"Dois minutos: o resumo vai para o Gabriel como recado."}</div>
+  <div class="hj-cd"><div class="hj-n">1 · O que você fez hoje</div><div class="hj-big hj-m">${feitas} tarefa${feitas===1?"":"s"} concluída${feitas===1?"":"s"}, ${enc} encaminhada${enc===1?"":"s"}, ${regs} atendimento${regs===1?"":"s"} registrado${regs===1?"":"s"}.</div><div class="hj-mu">O Mapa conta o que foi marcado nele.</div>
+    <div class="hj-linha"><button class="hj-l" data-eq="relatorio">${sexta?"Montar o resumo da semana":"Montar o relatório das 17h"}</button></div></div>
+  <div class="hj-cd"><div class="hj-n">2 · O que travou</div><textarea class="hj-in" id="hjTravou" rows="2" placeholder="Ex.: cliente de Viabilidade não respondeu; falta a lista de documentos de Previdenciário.">${esc(travou)}</textarea></div>
+  <div class="hj-cd"><div class="hj-n">3 · Para amanhã (até 3)</div><div class="hj-mu" style="margin-bottom:6px">Sugestão: as mais antigas. Clique para trocar.</div>${cand.map(t=>{ const k=ui.hj.pri.indexOf(t.id); return `<div class="hj-chk${k>=0?" on":""}" data-hj="pri" data-id="${t.id}"><span class="hj-bx">${k>=0?k+1:""}</span><span>${esc(t.txt||"")}${t.pessoa&&psGet(t.pessoa)?` <span class="hj-mu">· ${esc(psGet(t.pessoa).nome)}</span>`:""}</span></div>`; }).join("")||`<div class="hj-mu">Nada aberto para escolher.</div>`}</div>
+  <div class="hj-cd"><div class="hj-n">4 · Resumo para o Gabriel</div><div class="hje-prev" id="hjePrev">${esc(hjeResumo())}</div><label class="hje-opt"><input type="checkbox" id="hjRecado" ${ui.hj.recado?"checked":""}> Enviar como recado para o Gabriel</label>${sexta?`<div class="hj-mu" style="margin-top:8px">Hoje é sexta: o Resumo da semana (ritual das 16:00) sai pelo botão do passo 1.</div>`:""}</div>
+  <div class="hj-acoes"><span class="hj-grow"></span><button class="hj-b hj-pri" data-hje="encerrar">${ui.hj.recado?"Encerrar e enviar o resumo":"Encerrar o dia"}</button></div></div>`;
+}
+function hjeSalvarDia(){
+  const eu=hjEu(); const travou=(($("#hjTravou")||{}).value||"").trim(); const envia=!!(($("#hjRecado")||{}).checked);
+  ui.hj.travou=travou; const resumo=hjeResumo();
+  snap();
+  if(!S.prefs || typeof S.prefs!=="object") S.prefs={};
+  if(!S.prefs[eu] || typeof S.prefs[eu]!=="object") S.prefs[eu]={};
+  S.prefs[eu].dia={em:isoDia(), parei:"", travou, pri:(ui.hj.pri||[]).slice(0,3), salvoEm:Date.now()};
+  if(envia) pnAll().push({id:uid(), t:Date.now(), quem:eu, pagina:"hoje", cliente:"", passo:"", para:"Gabriel", texto:resumo, cor:"amarelo", feito:false, feitoPor:"", feitoEm:0, pessoa:"", lidoPor:[]});
+  logA("encerrou o dia no Mapa"+(envia?" e mandou o resumo ao Gabriel":"")+(travou?"; travou: “"+travou+"”":""));
+  ui.hj.travou=null; save(); render();
+  toast(envia?"Dia encerrado. O resumo foi para o Gabriel como recado.":"Dia encerrado.", ()=>{ undo(); render(); });
+}
+
+/* ---------- Tela, menu e botões ---------- */
+const hjViewBase = hjView;
+hjView = function(){
+  if(!hjEllen()) return hjViewBase();
+  if(!ui.hj.aba) ui.hj.aba=hjAbaPadrao();
+  const corpo = ui.hj.aba==="manha" ? hjeManha() : ui.hj.aba==="fim" ? hjeFim() : hjeDurante();
+  return `<div class="hj hje">${corpo}</div>`;
+};
+function hjeMenuItens(){
+  const fora=new Set(["Gestão (Painel de gestão)","Meu financeiro","Perfis da equipe","Painel e dados","Importar dados"]);
+  return HJ_MENU.map(([g,L])=>{
+    if(g==="Só sócios") return null;
+    let I=L.filter(([n])=>!fora.has(n) && !/^Em breve/.test(n));
+    if(g==="Dia a dia") I=[I[0], ["Meu dia (como era)","go","hoje"]].concat(I.slice(1));
+    if(g==="Ajustes") I=I.concat([["Guia da rotina","act","help"]]);
+    return [g, I];
+  }).filter(Boolean);
+}
+const hjMenuBase = hjMenu;
+hjMenu = function(){
+  if(!hjEllen() || !ui.hj.menu) return hjMenuBase();
+  const at={go:"data-go",act:"data-act",an:"data-an",gtab:"data-gtab"};
+  return `<div class="hj-sombra" data-hj="menu"></div><nav class="hj-menu" aria-label="Menu do Mapa"><b class="hj-marca" style="display:block;margin:0 8px 6px">Mapa M&amp;P</b>${hjeMenuItens().map(([g,L])=>`<div class="hj-g">${g}</div>`+L.map(([n,tipo,v])=>`<button class="hj-mi${tipo==="go"&&v===ui.view?" on":""}" ${at[tipo]}="${v}">${n}</button>`).join("")).join("")}</nav>`;
+};
+/* No menu lateral antigo da equipe, o botão Hoje fica ao lado de Meu dia (o menu da equipe esconde o que não conhece). */
+const hjeRenderBase = render;
+render = function(){
+  hjeRenderBase();
+  try{ const nd=$("#nav-dia"), nh=$("#nav-hoje"); if(nd && nh && nd.closest("#eqGuarda")) nh.insertAdjacentElement("beforebegin", nd); }catch(e){}
+};
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest("[data-hje]"); if(!b) return;
+  e.preventDefault();
+  const a=b.dataset.hje;
+  if(a==="et"){ ui.hj.et=b.dataset.v; render(); }
+  else if(a==="msg") hjeMsg(b.dataset.id);
+  else if(a==="msgEt"){ const t=hjeMsgEtapa(hjeEtapa()); if(t) copyText(t, "Mensagem copiada. Cole no WhatsApp."); else { ui.gtab="biblioteca"; go("gestao"); } }
+  else if(a==="encerrar") hjeSalvarDia();
+});
+document.addEventListener("input", e=>{ if(e.target && e.target.id==="hjTravou"){ ui.hj.travou=e.target.value; const p=$("#hjePrev"); if(p) p.textContent=hjeResumo(); } });
+document.addEventListener("change", e=>{ if(e.target && e.target.id==="hjRecado"){ ui.hj.recado=!!e.target.checked; const bt=document.querySelector("[data-hje='encerrar']"); if(bt) bt.textContent=ui.hj.recado?"Encerrar e enviar o resumo":"Encerrar o dia"; } });
+(function(){
+  const st=document.createElement("style"); st.id="hjeStyle";
+  st.textContent = ""
+  + ".hje-est{display:flex;gap:4px;margin-top:8px}"
+  + ".hje-et{flex:1;text-align:center;border:none;background:none;padding:6px 2px;border-radius:10px;color:var(--hm);min-width:0}.hje-et:hover{background:var(--hs)}"
+  + ".hje-et i{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;margin:0 auto;background:var(--hs);font-style:normal;font-weight:600;font-size:14px;border:2px solid var(--hl);color:var(--hm)}"
+  + ".hje-et.tem i{color:var(--ht)}.hje-et.on i{background:var(--ha);color:var(--ho);border-color:var(--ha)}.hje-et.on{color:var(--ht)}"
+  + ".hje-et small{display:block;font-size:11.5px;margin-top:4px;line-height:1.2}.hje-par{color:var(--hr)}"
+  + ".hje-dica{font-size:13.5px;line-height:1.6;color:var(--ht);background:var(--hs);border-radius:10px;padding:10px 12px}"
+  + ".hje-prev{white-space:pre-wrap;font-size:13px;line-height:1.6;color:var(--hm);background:var(--hs);border-radius:10px;padding:10px 12px;max-height:220px;overflow:auto}"
+  + ".hje-opt{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px;cursor:pointer}"
+  + "@media (max-width:860px){.hje-est{flex-wrap:wrap}.hje-et{flex:1 1 30%}}";
+  document.head.appendChild(st);
+})();
+/* ================= fim do Pacote 32 · HOJE DA ELLEN ================= */
+
 
 /* ================= INÍCIO ================= */
 render();
