@@ -28,12 +28,20 @@ A Ellen passa a entrar na Hoje ao abrir o Mapa. A **Meu dia antiga continua** no
 5. Publicar só com "aprovado, publica". Desfazer: reverter o commit.
 
 ## 5. Como saber que ficou certo
-- [ ] Ellen entra na Hoje; as três abas abrem; Meu dia (como era) continua no menu.
-- [ ] Começar o dia mostra os números reais dela (recados, agenda do Gabriel, parados, documentos, tarefas).
-- [ ] Durante o dia: trocar de etapa muda o roteiro e os clientes; Abrir abre o cartão do caso; Mensagem pronta copia.
-- [ ] Encerrar o dia grava em `prefs.Ellen.dia` e cria um post-it para o Gabriel.
-- [ ] Gabriel continua vendo a Hoje dele; Alan e Evaldo não veem a Hoje.
-- [ ] Contagem igual à `docs/CONTAGEM-BASE.md`.
+- [x] Ellen entra na Hoje; as três abas abrem; Meu dia (como era) continua no menu.
+- [x] Começar o dia mostra os números reais dela (recados, agenda do Gabriel, parados, documentos, tarefas).
+- [x] Durante o dia: trocar de etapa muda o roteiro e os clientes; Abrir abre o cartão do caso; Mensagem pronta copia.
+- [x] Encerrar o dia grava em `prefs.Ellen.dia` e cria um post-it para o Gabriel (testado só na cópia de estudo).
+- [x] Gabriel continua vendo a Hoje dele; Alan e Evaldo não veem a Hoje.
+- [x] Contagem igual à `docs/CONTAGEM-BASE.md`.
 
 ## 6. Quem é afetado
 A Ellen (tela inicial nova; a antiga continua no menu). Aviso de 1 linha para ela depois de publicar (Ctrl+F5).
+
+## 7. Execução
+- **Construído e testado:** 28/11/2026, na cópia de estudo (fora do banco), entrando como Ellen, Gabriel e Alan. "Aprovado, construir" depois do desenho no navegador.
+- **Cópia antes de publicar:** `Dropbox/backup/Mapa/2026-11-28-0151.json` (igual à cópia da contagem-base; o banco não mudou desde então: rev 947, 28/11 01:51).
+- **Contagem antes e depois:** 51 seções, todos os números iguais à `docs/CONTAGEM-BASE.md`.
+- **Publicado:** 28/11/2026, "Aprovado, publica". Commit `0bb7df8` no `main` (ramo `pacote-32-ellen`, avanço direto, sem conflito). Site conferido pelo GitHub Pages: versão nova servida, sem erros no console.
+- **Desfazer:** reverter o commit `0bb7df8`.
+- **Aviso à Ellen:** "Ellen, o Mapa ganhou a tela Hoje para você. Feche e abra o app (ou Ctrl+F5 no navegador); a Meu dia antiga continua no menu, em 'Meu dia (como era)'."
