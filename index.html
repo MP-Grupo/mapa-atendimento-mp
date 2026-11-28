@@ -14656,6 +14656,184 @@ document.addEventListener("change", e=>{ if(e.target && e.target.id==="hjaRecado
 })();
 /* ================= fim do Pacote 33 · SALA DO ALAN ================= */
 
+/* ================= Pacote 34 · CASA FOLHA (barra lateral, topo e tela de entrada) ================= */
+/* Prévia de 28/11/2026, a partir dos apontamentos do Gabriel. Só visual: nenhuma seção nem campo novo. */
+/* Única gravação nova: se a barra lateral está aberta ou recolhida, guardada só no aparelho (localStorage "mp-hj-lado"). */
+/* A tela de entrada em Folha aparece quando o aparelho já viu a Folha aplicada (localStorage "mp-ap-ling"). */
+
+/* ---------- lembrar qual linguagem está aplicada, para a tela de entrada ---------- */
+try{ if(localStorage.getItem("mp-ap-ling")==="folha") document.documentElement.classList.add("hj-casa"); }catch(e){}
+const hjCasaApBase = apAplicar;
+apAplicar = function(a, guardar){
+  const r = hjCasaApBase.apply(this, arguments);
+  try{
+    const L = (a||apGet()).ling;
+    if(guardar!==false) localStorage.setItem("mp-ap-ling", L||"");
+    document.documentElement.classList.toggle("hj-casa", L==="folha");
+  }catch(e){}
+  return r;
+};
+
+/* ---------- barra lateral fixa (telas largas) ---------- */
+function hjLadoCabe(){ return window.innerWidth >= 1000; }
+function hjLadoAberta(){ try{ return localStorage.getItem("mp-hj-lado")!=="0"; }catch(e){ return true; } }
+function hjLadoSet(on){ try{ localStorage.setItem("mp-hj-lado", on?"1":"0"); }catch(e){} }
+function hjLadoItens(){
+  /* reaproveita o menu de cada pessoa (Gabriel, Ellen, Alan) em vez de repetir a lista */
+  const keep=ui.hj.menu; ui.hj.menu=true; let h=""; try{ h=hjMenu(); }catch(e){} ui.hj.menu=keep;
+  const t=document.createElement("template"); t.innerHTML=h;
+  const nav=t.content.querySelector(".hj-menu"); if(!nav) return "";
+  const marca=nav.querySelector(".hj-marca"); if(marca) marca.remove();
+  return nav.innerHTML;
+}
+function hjLadoHtml(){
+  return `<div class="hj-lado-top"><button class="hj-lado-marca" data-go="dia" title="Ir para Hoje"><span class="hj-lado-logo">M&amp;P</span><span>Mapa M&amp;P</span></button><button class="hj-lado-rec" data-casa="lado" title="Recolher o menu">‹</button></div><div class="hj-lado-rol">${hjLadoItens()}</div>`;
+}
+
+/* ---------- menu da pessoa (canto direito) ---------- */
+function hjPessoaStatus(){
+  const t=$("#saveTxt"); const c=$("#saveChip");
+  return {txt:(t?t.textContent:"")||"", cls:c?(c.classList.contains("err")?"err":c.classList.contains("saving")?"saving":"ok"):"ok"};
+}
+function hjPessoaPop(){
+  const eu=hjEu(); const st=hjPessoaStatus(); const escuro=document.documentElement.getAttribute("data-theme")==="dark";
+  const master=(typeof souMasterReal==="function") ? souMasterReal() : ui.papel==="master";
+  const real=ui.vcReal ? ui.vcReal.papel : ui.papel;
+  const undo=$("#undoBtn"); const temIA=!!$("#iaBtn");
+  let h=`<div class="hj-pp-h"><span class="hj-pav">${hjIni(eu)}</span><span><div class="hj-pp-n">${esc(eu)}</div><div class="hj-pp-s">${esc(st.txt)}</div></span></div>`;
+  h+=`<div class="hj-pg">Tema</div><div class="hj-pseg"><button class="${escuro?"":"on"}" data-casa="tema" data-v="light">Claro</button><button class="${escuro?"on":""}" data-casa="tema" data-v="dark">Escuro</button></div>`;
+  h+=`<div class="hj-pg">Ações</div>`;
+  h+=`<button class="hj-pr" data-casa="desfazer" ${undo&&undo.disabled?"disabled":""}>Desfazer<small>Ctrl Z</small></button>`;
+  h+=`<button class="hj-pr" data-act="salvarAgora">Salvar agora</button>`;
+  if(temIA) h+=`<button class="hj-pr" data-casa="ia">Vera, a ajuda do Mapa</button>`;
+  h+=`<button class="hj-pr" data-act="help">Como usar</button>`;
+  if(real==="master"){
+    h+=`<div class="hj-pg">Ver como</div>`;
+    h+=[["","Meu painel"],["Ellen","Ellen"],["Alan","Alan"],["Evaldo","Evaldo"]].map(([v,n])=>`<button class="hj-pr${(ui.verComo||"")===v?" on":""}" data-casa="ver" data-v="${v}">${n}${(ui.verComo||"")===v?"<small>agora</small>":""}</button>`).join("");
+  }
+  h+=`<div class="hj-pg">Ajustes</div>`;
+  h+= master ? `<button class="hj-pr" data-go="aparencia">Aparência da equipe</button>` : `<button class="hj-pr" data-casa="minhaAp">Minha aparência</button>`;
+  h+=`<button class="hj-pr" data-go="gestao">Painel e dados</button>`;
+  h+=`<button class="hj-pr" data-act="instalar">Instalar o app</button>`;
+  h+=`<div class="hj-pp-f"><button class="hj-pr" data-act="who">Trocar quem está usando</button></div>`;
+  return h;
+}
+function hjPessoaArrumar(top, shell){
+  let P=$("#hjPessoa");
+  if(!shell){ if(P) P.remove(); return; }
+  if(!P){ top.insertAdjacentHTML("beforeend", `<span class="hj-pessoa" id="hjPessoa"><button class="hj-pb" data-casa="pessoa" title="Você: tema, salvar, ajuda, ver como"><span class="hj-pav"></span><span class="hj-pn"></span><i class="hj-pdot"></i></button><div class="hj-ppop" id="hjPessoaPop"></div></span>`); P=$("#hjPessoa"); }
+  if(P.parentElement!==top || top.lastElementChild!==P) top.appendChild(P);
+  const st=hjPessoaStatus();
+  P.querySelector(".hj-pav").textContent=hjIni(hjEu());
+  P.querySelector(".hj-pn").textContent=hjEu();
+  P.querySelector(".hj-pdot").className="hj-pdot "+st.cls;
+  P.querySelector(".hj-pb").title=st.txt ? "Você · "+st.txt : "Você";
+  P.classList.toggle("on", !!ui.hj.pessoa);
+  $("#hjPessoaPop").innerHTML = ui.hj.pessoa ? hjPessoaPop() : "";
+}
+
+/* ---------- arruma a casa a cada render ---------- */
+function hjCasaArrumar(){
+  const shell=document.body.classList.contains("hj-shell");
+  const lado=shell && hjLadoCabe() && hjLadoAberta();
+  document.body.classList.toggle("hj-lado", lado);
+  const app=document.querySelector(".app"); const main=app && app.querySelector(".main");
+  let A=$("#hjLado");
+  if(lado && app && main){
+    if(!A){ main.insertAdjacentHTML("beforebegin", `<aside class="hj-barra-lado hj-tok" id="hjLado" aria-label="Menu do Mapa"></aside>`); A=$("#hjLado"); }
+    const rol=A.querySelector(".hj-lado-rol"); const top=A.scrollTop;
+    A.innerHTML=hjLadoHtml(); A.scrollTop=top;
+  } else if(A){ A.remove(); }
+  const te=$("#hjTela"); if(te && lado) te.textContent=te.textContent.replace(/^·\s*/,"");
+  const top=$("header.top"); if(top) hjPessoaArrumar(top, shell);
+}
+const hjCasaRenderBase = render;
+render = function(){
+  const r = hjCasaRenderBase.apply(this, arguments);
+  try{ hjCasaArrumar(); }catch(e){ console.warn("casa p34", e); }
+  return r;
+};
+const hjCasaChipBase = renderSaveChip;
+renderSaveChip = function(){ const r=hjCasaChipBase.apply(this, arguments); try{ const P=$("#hjPessoa"); if(P){ const st=hjPessoaStatus(); P.querySelector(".hj-pdot").className="hj-pdot "+st.cls; P.querySelector(".hj-pb").title=st.txt?"Você · "+st.txt:"Você"; const s=P.querySelector(".hj-pp-s"); if(s) s.textContent=st.txt; } }catch(e){} return r; };
+let hjCasaRz=null;
+window.addEventListener("resize", ()=>{ clearTimeout(hjCasaRz); hjCasaRz=setTimeout(()=>{ try{ hjCasaArrumar(); }catch(e){} }, 120); });
+
+/* O botão Menu, nas telas largas, abre e recolhe a barra lateral em vez da gaveta. */
+document.addEventListener("click", e=>{
+  const m=e.target.closest && e.target.closest('[data-hj="menu"]');
+  if(!m || !document.body.classList.contains("hj-shell") || !hjLadoCabe()) return;
+  e.stopImmediatePropagation(); e.preventDefault();
+  hjLadoSet(!hjLadoAberta()); ui.hj.menu=false; hjCasaArrumar();
+}, true);
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest("[data-casa]");
+  if(!b){ if(ui.hj.pessoa && !(e.target.closest && e.target.closest("#hjPessoa"))){ ui.hj.pessoa=false; hjCasaArrumar(); } return; }
+  const a=b.dataset.casa;
+  if(a==="lado"){ hjLadoSet(false); hjCasaArrumar(); }
+  else if(a==="pessoa"){ ui.hj.pessoa=!ui.hj.pessoa; hjCasaArrumar(); }
+  else if(a==="tema"){ const q=b.dataset.v; if(document.documentElement.getAttribute("data-theme")!==q){ PACT.temaTroca(); } hjCasaArrumar(); }
+  else if(a==="desfazer"){ ui.hj.pessoa=false; const u=$("#undoBtn"); if(u && !u.disabled) u.click(); else hjCasaArrumar(); }
+  else if(a==="ia"){ ui.hj.pessoa=false; const i=$("#iaBtn"); if(i) i.click(); else hjCasaArrumar(); }
+  else if(a==="ver"){ ui.hj.pessoa=false; const v=b.dataset.v||""; if(!v) vcSair(); else vcEntrar(v); }
+  else if(a==="minhaAp"){ ui.hj.pessoa=false; hjCasaArrumar(); try{ mppMinhaAbrir(); }catch(x){} }
+});
+/* Qualquer ação escolhida no menu da pessoa fecha o menu. */
+document.addEventListener("click", e=>{ const r=e.target.closest && e.target.closest("#hjPessoaPop [data-act],#hjPessoaPop [data-go]"); if(r){ ui.hj.pessoa=false; setTimeout(()=>{ try{ hjCasaArrumar(); }catch(x){} },0); } });
+
+(function(){
+  const st=document.createElement("style"); st.id="hjCasaStyle";
+  st.textContent = ""
+  /* barra lateral */
+  + "body.hj-lado .app{grid-template-columns:232px minmax(0,1fr)!important}"
+  + ".hj-barra-lado{display:none}body.hj-lado .hj-barra-lado{display:flex;flex-direction:column;position:sticky;top:0;height:100vh;overflow:auto;scrollbar-width:thin;background:var(--bg);border-right:1px solid var(--line);font-family:'Geist','Segoe UI',system-ui,sans-serif;font-size:13px;color:var(--fg)}"
+  + ".hj-barra-lado button{font:inherit;color:inherit;cursor:pointer}"
+  + ".hj-lado-top{display:flex;align-items:center;justify-content:space-between;padding:12px 8px 4px 12px;position:sticky;top:0;background:var(--bg);z-index:2}"
+  + ".hj-lado-marca{display:flex;align-items:center;gap:8px;border:none;background:none;padding:2px 4px 2px 0;font-size:14px;font-weight:600;letter-spacing:-.01em}"
+  + ".hj-lado-logo{width:26px;height:26px;border-radius:8px;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:10px;font-weight:600;letter-spacing:0}"
+  + ".hj-lado-rec{border:none;background:none;color:var(--muted);width:28px;height:28px;border-radius:8px;font-size:18px;line-height:1}.hj-lado-rec:hover{background:var(--surface-2);color:var(--fg)}"
+  + ".hj-lado-rol{padding:4px 8px 24px}"
+  + ".hj-barra-lado .hj-g{font-size:11.5px;color:var(--muted);margin:14px 10px 4px;font-weight:500}.hj-barra-lado .hj-g:first-child{margin-top:6px}"
+  + ".hj-barra-lado .hj-mi{display:block;width:100%;text-align:left;border:none;background:none;padding:6px 10px;border-radius:8px;font-size:13px;color:var(--fg);line-height:1.35}"
+  + ".hj-barra-lado .hj-mi:hover{background:var(--surface-2)}.hj-barra-lado .hj-mi.on{background:var(--accent-soft,#e6eeed);color:var(--accent);font-weight:600}"
+  + "html[data-theme='dark'] .hj-barra-lado .hj-mi.on{background:var(--soft,#283231)}"
+  + "body.hj-lado .hj-sombra,body.hj-lado .hj-menu{display:none!important}"
+  + "body.hj-lado #hjTopL .hj-marcab{display:none}body.hj-lado #hjTela{color:var(--fg);font-weight:600;font-size:14px}"
+  /* o conteúdo encosta na barra, sem o vão do meio */
+  + "body.hj-lado .content{margin:0!important}"
+  + "body.hj-lado .hj-wrap{margin:0;max-width:1180px;padding:26px 36px 70px}body.hj-lado .hj-wrap.hj-estreito{max-width:880px}"
+  + "body.hj-lado .top{padding-left:18px!important}"
+  /* canto direito: some o que virou menu da pessoa */
+  + "body.hj-shell .top #hjTemaB,body.hj-shell .top #hjMaisW,body.hj-shell .top #saveChip{display:none!important}"
+  + "header.top #hjRecW .hj-b{border:1px solid var(--hl);background:var(--hc);color:var(--ht)}"
+  + ".hj-pessoa{position:relative;flex-shrink:0;margin-left:2px;font-family:'Geist','Segoe UI',system-ui,sans-serif}"
+  + ".hj-pb{display:flex;align-items:center;gap:8px;border:1px solid var(--hl);background:var(--hc);color:var(--ht);border-radius:10px;padding:3px 10px 3px 3px;font:inherit;font-size:13px;cursor:pointer}.hj-pb:hover{border-color:var(--hm)}"
+  + ".hj-pav{width:26px;height:26px;border-radius:8px;background:var(--ha);color:var(--ho);display:grid;place-items:center;font-size:11px;font-weight:600;flex:none}"
+  + ".hj-pn{max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}"
+  + ".hj-pdot{width:7px;height:7px;border-radius:50%;background:#3f6b5a;flex:none}.hj-pdot.saving{background:#8a6a3a}.hj-pdot.err{background:var(--hr)}"
+  + ".hj-ppop{display:none;position:absolute;right:0;top:40px;width:264px;background:var(--hc);border:1px solid var(--hl);border-radius:14px;padding:8px;z-index:70;box-shadow:0 12px 30px rgba(0,0,0,.12);font-size:13px;color:var(--ht)}.hj-pessoa.on .hj-ppop{display:block}"
+  + ".hj-pp-h{display:flex;gap:10px;align-items:center;padding:6px 8px 10px;border-bottom:1px solid var(--hl);margin-bottom:4px}.hj-pp-h .hj-pav{width:32px;height:32px;font-size:12px;border-radius:9px}"
+  + ".hj-pp-n{font-weight:600}.hj-pp-s{font-size:12px;color:var(--hm)}"
+  + ".hj-pg{font-size:11.5px;color:var(--hm);margin:8px 8px 2px;font-weight:500}"
+  + ".hj-pr{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:none;background:none;padding:7px 8px;border-radius:8px;font:inherit;font-size:13px;color:var(--ht);cursor:pointer}.hj-pr:hover{background:var(--hs)}.hj-pr:disabled{opacity:.45;cursor:default}.hj-pr small{margin-left:auto;color:var(--hm);font-size:11.5px}.hj-pr.on{font-weight:600;color:var(--ha)}"
+  + ".hj-pseg{display:flex;gap:3px;background:var(--hs);padding:3px;border-radius:9px;margin:4px 8px 4px}.hj-pseg button{flex:1;border:none;background:none;border-radius:7px;padding:5px;font:inherit;font-size:12.5px;color:var(--hm);cursor:pointer}.hj-pseg button.on{background:var(--hc);color:var(--ht);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.06)}"
+  + ".hj-pp-f{border-top:1px solid var(--hl);margin-top:6px;padding-top:4px}"
+  /* tela de entrada em Folha */
+  + "html.hj-casa .auth-bg{background:#f7f7f5!important}html.hj-casa[data-theme='dark'] .auth-bg{background:#1a1b1e!important}html.hj-casa body::before{display:none!important}"
+  + "html.hj-casa .auth{font-family:'Geist','Segoe UI',system-ui,sans-serif;background:#fff!important;border:1px solid #e6e6e2!important;border-radius:16px!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;color:#1f2328!important;padding:30px 28px 26px!important;gap:12px!important}"
+  + "html.hj-casa[data-theme='dark'] .auth{background:#212225!important;border-color:#2c2d31!important;color:#cdced1!important}"
+  + "html.hj-casa .auth-logo{width:40px;height:40px;border-radius:11px;background:#41716f!important;color:#fff!important;font-weight:600;font-size:12.5px;letter-spacing:0}"
+  + "html.hj-casa .auth h2{font-weight:600;font-size:22px;letter-spacing:-.02em;margin:6px 0 0}html.hj-casa .auth p.muted{color:#6b7075;font-size:14px;line-height:1.5}"
+  + "html.hj-casa .auth .df label{font-size:12.5px;color:#6b7075;font-weight:500}html.hj-casa .auth .df input{border:1px solid #e6e6e2;border-radius:10px;padding:9px 11px;background:#f7f7f5;font-size:14px;color:inherit;box-shadow:none}html.hj-casa .auth .df input:focus{border-color:#41716f;outline:none;background:#fff}"
+  + "html.hj-casa[data-theme='dark'] .auth .df input{background:#1a1b1e;border-color:#2c2d31}html.hj-casa[data-theme='dark'] .auth .df input:focus{background:#1a1b1e}"
+  + "html.hj-casa .auth .btn.primary.big{background:#41716f!important;border-color:#41716f!important;color:#fff!important;border-radius:10px!important;font-weight:500!important;font-size:14px!important;padding:10px 14px!important;margin-top:4px}"
+  + "html.hj-casa .auth .lnk{color:#6b7075;font-size:13px}html.hj-casa .auth .check{font-size:13px;color:#6b7075}"
+  + "html.hj-casa .auth-msg{border-radius:10px;font-size:13px}"
+  + "@media (max-width:999px){body.hj-lado .app{grid-template-columns:minmax(0,1fr)!important}body.hj-lado .hj-barra-lado{display:none}}";
+  document.head.appendChild(st);
+})();
+/* ================= fim do Pacote 34 · CASA FOLHA ================= */
+
+
 
 /* ================= INÍCIO ================= */
 render();
