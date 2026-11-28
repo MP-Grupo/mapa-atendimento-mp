@@ -49,3 +49,9 @@ Toda a equipe vê a barra e o botão com o nome (só com a Folha aplicada para t
 - **Desfazer:** reverter o commit `9020de3`.
 - **Passo do Gabriel:** Aparência › Folha › Aplicar para todos (a tela de entrada muda para Folha na abertura seguinte de cada aparelho).
 - **Aviso à equipe:** "O Mapa ganhou a barra de menu fixa à esquerda e o botão com o seu nome no canto direito (tema, salvar, ajuda). Feche e abra o app ou dê Ctrl+F5."
+
+## 9. Correção 34.1 (mesmo dia)
+- **Problema:** a barra lateral e o topo saíram escuros no Mapa do Gabriel, porque pegavam a cor do visual gravado para a equipe (Vidro); a faixa do app instalado continuava verde.
+- **Correção:** barra e topo passam a usar sempre os tons da Folha (papel claro ou grafite, detalhes em cinza), independentes do visual da equipe; a cor da faixa do app acompanha o tema (meta `theme-color` e `theme_color` no `manifest.webmanifest`, de `#0d5c63` para `#f7f7f5`).
+- **Testado:** cópia de estudo simulando o Vidro gravado, claro e escuro, sem erros.
+- **Publicado:** 28/11/2026, "Aprovado, publica". Commit `fcc34d5` no `main` (ramo `pacote-34-1-tons`). Banco na rev 947 antes e depois. Desfazer: reverter `fcc34d5`.

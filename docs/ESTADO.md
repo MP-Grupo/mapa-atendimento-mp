@@ -4,7 +4,7 @@ Atualizado em 28/11/2026 (Pacote 34, Ficha 07).
 
 ## Versão publicada
 
-- **Pacote 34 · Casa Folha** — 28/11/2026, commit `9020de3` no `main` (ver `docs/fichas/FICHA-07.md`).
+- **Pacote 34 · Casa Folha** — 28/11/2026, commits `9020de3` e `fcc34d5` (34.1: barra e topo sempre nos tons da Folha, faixa do app sem o verde) no `main` (ver `docs/fichas/FICHA-07.md`).
   - Barra lateral fixa em Folha nas telas largas (o botão Menu recolhe e abre; em tela estreita continua a gaveta), conteúdo encostado na barra, canto direito só com "+ Criar", "Recados" e o botão com o nome da pessoa (tema, salvamento, Desfazer, Salvar, Vera, Como usar, Ver como, Aparência, Painel e dados, Instalar, Trocar de usuário). Tela de entrada em Folha.
   - Só visual. Nenhuma seção criada, removida ou renomeada; nada gravado no banco (rev 947 antes e depois). Lembranças novas só no aparelho: barra aberta/recolhida e visual aplicado.
   - **Pendente do Gabriel:** em Aparência, escolher Folha e "Aplicar para todos" (a aparência da equipe no banco ainda é "Vidro", por isso o Mapa ainda abre com as araucárias fora da tela Hoje).
