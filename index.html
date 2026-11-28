@@ -14372,6 +14372,290 @@ document.addEventListener("change", e=>{ if(e.target && e.target.id==="hjRecado"
 })();
 /* ================= fim do Pacote 32 · HOJE DA ELLEN ================= */
 
+/* ================= Pacote 33 · SALA DO ALAN (Ficha 06, 28/11/2026) ================= */
+/* Desenho aprovado pelo Gabriel em 28/11. A tela Hoje (Começar, Durante e Encerrar o dia) abre também para o Alan. */
+/* Nada novo nos dados: usa o Protocolo da semana (S.prazos com "prot"), os prazos, a esteira do Jurídico, a Caixa rápida, */
+/* os post-its, a agenda e a Biblioteca. Protocolar, justificar e marcar peça continuam pelos botões de sempre (data-pt, data-pc2). */
+/* Grava só "o que travou" e as 3 prioridades em S.prefs["Alan"].dia e, se ele quiser, o resumo do dia como post-it para o Gabriel. */
+/* A Hoje do Gabriel e a da Ellen, e a Meu dia antiga, continuam iguais. O Gabriel confere pelo "Ver como Alan". */
+ui.hj.etB = ui.hj.etB || "";
+function hjAlan(){ return hjEu()==="Alan"; }
+const hjPodeBase2 = hjPode;
+hjPode = function(){ return hjPodeBase2() || hjAlan(); };
+
+/* ---------- Ajudantes: Jurídico, protocolo e prazos vistos pelo Alan ---------- */
+function hjaColsB(){ try{ return esAtivo() ? esCols("B") : []; }catch(e){ return []; } }
+function hjaCasos(col){ return csAll().filter(c=>c.coluna===col.id).sort((a,b)=>eqParado(b)-eqParado(a)); }
+function hjaAtivos(){ return hjaColsB().filter(c=>!c.fim).flatMap(col=>hjaCasos(col).map(c=>({c,col}))); }
+/* "Parado" só conta na primeira etapa (Em produção): depois de protocolado, o caso anda no ritmo do processo. */
+function hjaColProd(){ return hjaColsB().find(c=>!c.fim) || null; }
+function hjaParados(){ const b1=hjaColProd(); return hjaAtivos().filter(x=>b1 && x.col.id===b1.id && eqParado(x.c)>7).sort((a,b)=>eqParado(b.c)-eqParado(a.c)); }
+function hjaEtapa(){
+  const F=hjaColsB().filter(c=>!c.fim); if(!F.length) return null;
+  return F.find(c=>(c.k||c.id)===ui.hj.etB) || F.find(c=>hjaCasos(c).length) || F[0];
+}
+const HJA_ROTEIRO = {
+  B1: ["Conferir o kit e a ficha de repasse; confirmar \"Kit recebido\"", "Prescrição e decadência com data-base, anotadas no caso", "Produzir a peça (nome padrão P03_nº-do-processo_Peça.pdf)", "Revisar e protocolar; vincular todas as intimações abertas", "Confirmar o evento e mover para Protocolado", "Avisar o cliente: a partir daqui ele fala com quem conduz"],
+  B2: ["Lançar prazos e audiências do processo em Prazos", "Registrar os andamentos no cartão do caso", "Avisar o cliente a cada andamento importante", "Ao encerrar, mover para Concluído"]
+};
+function hjaRoteiro(col){ const P=col&&col.portao||[]; if(P.length) return {itens:P, rasc:false}; return {itens:HJA_ROTEIRO[col.k]||[], rasc:true}; }
+function hjaPz(p){ return (typeof pzN==="function") ? pzN(p) : p; }
+function hjaPrazos(){
+  const A=pzAll().map(hjaPz).filter(p=>!p.done); const d=p=>p.data?pzDias(p):null;
+  return {
+    abertos:A, venc:A.filter(p=>d(p)!==null && d(p)<0), hoje:A.filter(p=>d(p)===0), am:A.filter(p=>d(p)===1),
+    d7:A.filter(p=>d(p)!==null && d(p)>=0 && d(p)<=7), d14:A.filter(p=>d(p)!==null && d(p)>7 && d(p)<=14),
+    aConf:A.filter(p=>p.tipo==="prazo" && !p.conferido), aud:A.filter(p=>p.tipo==="audiencia" && d(p)!==null && d(p)>=0 && d(p)<=14).sort((a,b)=>a.data.localeCompare(b.data)), semData:A.filter(p=>!p.data)
+  };
+}
+function hjaProt(){
+  const eu=hjEu(); let sem="", L=[]; try{ sem=protSemanaAtual(); L=sem?protDaSemana(sem):[]; }catch(e){}
+  const feitos=L.filter(p=>p.done).length; let adi=0; try{ adi=L.filter(protAdiantado).length; }catch(e){}
+  let pend=[], am=[]; try{ pend=pcPend(eu); am=pcAmanha(eu); }catch(e){}
+  let atras=[]; try{ atras=protItens().filter(p=>!p.done && p.data && pzDias(p)<0); }catch(e){}
+  const dias=[]; if(sem){ for(let k=0;k<5;k++){ const iso=agSoma(sem,k); const it=L.filter(p=>p.data===iso); dias.push({iso, d:lmIsoDate(iso), n:it.length, ab:it.filter(p=>!p.done).length}); } }
+  const fora=sem?L.filter(p=>p.data<sem || (dias[4] && p.data>dias[4].iso)).length:0;
+  return {sem, L, feitos, adi, pend, am, atras, dias, fora, prox:L.find(p=>!p.done), radar:(S.protRadar&&S.protRadar.txt)||""};
+}
+function hjaAgenda(){
+  const eu=hjEu(); const hoje=[], sem=[], outros=[]; const base=new Date();
+  for(let k=0;k<7;k++){
+    const d=new Date(base); d.setDate(base.getDate()+k); const iso=isoDia(d); let it=[];
+    try{ it=calItens(iso)||[]; }catch(e){}
+    it.filter(x=>x.h && ["ev","sala","adm"].includes(x.k)).sort((a,b)=>String(a.h).localeCompare(String(b.h))).forEach(x=>{
+      const o={h:x.h, t:x.t||"", k:x.k, r:x.r||"", d, iso};
+      const meu = !x.r || x.r===eu || x.r==="Todos" || x.k==="sala";
+      if(!meu) outros.push(o); else if(k===0) hoje.push(o); else sem.push(o);
+    });
+  }
+  return {hoje, sem, outros};
+}
+function hjaKits(){ const eu=hjEu(); return tfLista().filter(t=>!t.done && t.resp===eu && /kit\s+recebido/i.test(t.txt||"")); }
+function hjaMsgs(){ const M=(S.biblioteca && Array.isArray(S.biblioteca.mensagens))?S.biblioteca.mensagens.filter(m=>(m.texto||"").trim()):[]; const j=M.filter(m=>/protocol|audi[êe]ncia|per[íi]cia|processo|pe[çc]a|documento|andamento/i.test(m.titulo||"")); return j.length?j:M; }
+function hjaProc(p){ return p.processo ? String(p.processo).replace(/\.8\.24\.\d{4}$/,"") : (p.caso||""); }
+function hjaProtLinha(p){
+  const P=p.prot||{}; const d=pzDias(p); const q=d<0?"atrasado "+(-d)+" dia"+(d===-1?"":"s"):d===0?"vence hoje":d===1?"amanhã":"em "+d+" dias";
+  const falta=[P.peca?"peça pronta":"peça por marcar", (P.intN?((Math.min(P.intV||0,P.intN))+"/"+P.intN+" intimações"):"")].filter(Boolean).join(" · ");
+  return `<li>${d<=0?`<span class="hj-ponto"></span>`:`<span class="hj-h">${esc(P.cod||"")}</span>`}<span class="hj-x">${d<=0?`<b>${esc(P.cod||"")}</b> · `:""}${esc(q)} · ${esc(hjaProc(p))}${p.partes?` <span class="hj-mu">· ${esc(p.partes)}</span>`:""} <span class="hj-mu">· ${esc(falta)}</span></span><button class="hj-l" data-pt="det" data-id="${p.id}">Abrir e protocolar</button></li>`;
+}
+
+/* ---------- Começar o dia (Alan) ---------- */
+function hjaManha(){
+  const passos=["Recados","Protocolo de hoje","Casos que chegaram","Publicações e prazos novos","Suas 3 tarefas"];
+  const i=Math.max(0, Math.min(4, ui.hj.passo||0));
+  let corpo="";
+  if(i===0){
+    const novos=pnNaoLidos(); const meus=pnAll().filter(n=>!n.feito && n.quem===hjEu()).length;
+    const peds=(typeof pdAbertos==="function")?pdAbertos().filter(p=>p.para===hjEu()||!p.para).length:0;
+    const av=mppAvisos().filter(a=>a.ativo!==false).length;
+    corpo = `<div class="hj-big">${novos.length?(novos.length===1?"1 recado esperando você.":novos.length+" recados esperando você."):"Nenhum recado novo."}</div><div class="hj-mu">Recados do Gabriel e da equipe. Clique em Ler para ver inteiro.</div>
+      <ul class="hj-lista">${novos.slice(0,5).map(n=>`<li><span class="hj-av">${hjIni(n.quem)}</span><span class="hj-x">${esc(String(n.texto||"").slice(0,90))} <span class="hj-mu">· de ${esc(n.quem)}</span></span><button class="hj-l" data-act="pnVer" data-id="${n.id}">Ler</button><button class="hj-l" data-act="pnLi" data-id="${n.id}">Entendi</button></li>`).join("")}
+      <li><span class="hj-av">${hjIni(hjEu())}</span><span class="hj-x">${meus} recado${meus===1?"":"s"} seu${meus===1?"":"s"} em aberto</span><button class="hj-l" data-go="postits">Ver</button></li>
+      ${peds?`<li><span class="hj-ponto"></span><span class="hj-x">${peds} pedido${peds>1?"s":""} esperando você</span><button class="hj-l" data-act="pdToggle">Abrir</button></li>`:""}
+      <li><span class="hj-h">aviso</span><span class="hj-x ${av?"":"hj-mu"}">${av?av+" aviso"+(av>1?"s":"")+" fixado"+(av>1?"s":"")+" para a equipe":"Nenhum aviso fixado"}</span></li></ul>`;
+  } else if(i===1){
+    const p=hjaProt(); const hj=p.pend.filter(x=>pzDias(x)===0), at=p.pend.filter(x=>pzDias(x)<0);
+    corpo = `<div class="hj-big">${hj.length?hj.length+" prazo"+(hj.length>1?"s vencem":" vence")+" hoje.":"Nenhum prazo do protocolo vence hoje."}${at.length?" "+at.length+" passa"+(at.length>1?"ram":"ou")+" sem marcação.":""}</div><div class="hj-mu">Os de hoje e os atrasados pedem "Protocolei" com o número do evento, ou o motivo de não protocolar. O Gabriel acompanha.</div>
+      <ul class="hj-lista">${p.pend.slice(0,4).map(hjaProtLinha).join("")}
+      ${p.pend.length>4?`<li><span class="hj-h">${p.pend.length-4}</span><span class="hj-x">outros sem marcação</span><button class="hj-l" data-pc2="abrir">Ver todos</button></li>`:""}
+      ${p.pend.length?`<li><span class="hj-h">marcar</span><span class="hj-x hj-mu">Protocolei, ou o motivo de não protocolar hoje</span><button class="hj-l" data-pc2="abrir">Abrir a janela</button></li>`:""}
+      ${p.am.length?`<li><span class="hj-h">amanhã</span><span class="hj-x hj-mu">${p.am.length} prazo${p.am.length>1?"s":""} amanhã${p.am.length>1?". Dá para adiantar algum hoje?":"."}</span><button class="hj-l" data-pt="abrir">Ver a semana</button></li>`:""}
+      ${!p.L.length?`<li><span class="hj-x hj-mu">Nenhuma semana de protocolo importada.</span><button class="hj-l" data-pt="abrir">Importar</button></li>`:""}</ul>`;
+  } else if(i===2){
+    const P=hjaParados(); const kits=hjaKits(); const cols=hjaColsB(); const b1=cols.find(c=>!c.fim); const prod=b1?hjaCasos(b1).length:0;
+    const outros=cols.filter(c=>!c.fim && c!==b1).reduce((n,c)=>n+hjaCasos(c).length,0);
+    const nm=b1?hjeEtNome(b1):"Em produção"; const emNm=/^em\s/i.test(nm)?nm.toLowerCase():"em "+nm.toLowerCase();
+    corpo = `<div class="hj-big">${prod} caso${prod===1?"":"s"} ${esc(emNm)}.${P.length?" "+P.length+" parado"+(P.length>1?"s":"")+" há mais de 7 dias.":""}</div><div class="hj-mu">Cada caso fechado chega com o kit da Ellen e a ficha de repasse do Gabriel. Confirme o recebimento e assuma.</div>
+      <ul class="hj-lista">${kits.length?`<li><span class="hj-h">${kits.length}</span><span class="hj-x">kit${kits.length>1?"s":""} recebido${kits.length>1?"s":""} para confirmar</span><button class="hj-l" data-cx="feito" data-id="${kits[0].id}">Confirmar o primeiro</button><button class="hj-l" data-hj="fila">Ver</button></li>`:""}
+      ${P.slice(0,4).map(x=>`<li><span class="hj-ponto"></span><span class="hj-x">${esc(x.c.titulo)}${esNome(x.c)?` <span class="hj-mu">· ${esc(esPrimeiro(x.c))}</span>`:""} <span class="hj-mu">· ${esc(hjeEtNome(x.col))} · ${eqParado(x.c)} dias${esRegs(x.c).length?"":" · sem registro"}</span></span><button class="hj-l" data-act="csAbrir" data-id="${x.c.id}">Abrir</button></li>`).join("")}
+      ${P.length>4?`<li><span class="hj-h">${P.length-4}</span><span class="hj-x">outros parados</span><button class="hj-l" data-go="casos">Ver a esteira</button></li>`:""}
+      ${outros?`<li><span class="hj-h">${outros}</span><span class="hj-x hj-mu">nas etapas seguintes do Jurídico</span><button class="hj-l" data-go="casos">Ver</button></li>`:""}
+      ${!cols.length?`<li><span class="hj-x hj-mu">As esteiras ainda não foram ativadas.</span></li>`:""}</ul>`;
+  } else if(i===3){
+    const z=hjaPrazos();
+    corpo = `<div class="hj-big">${z.aConf.length?z.aConf.length+" prazo"+(z.aConf.length>1?"s":"")+" com a data ainda por conferir no eproc.":"Todos os prazos têm a data conferida."}</div><div class="hj-mu">A Ellen cola as publicações do dia; o Mapa sugere a data em dias úteis. Você confirma e marca "data conferida". O Juridiq continua sendo a fonte oficial.</div>
+      <ul class="hj-lista">${z.aConf.length?`<li><span class="hj-h">${z.aConf.length}</span><span class="hj-x">prazo${z.aConf.length>1?"s":""} de publicação com data sugerida, a conferir</span><button class="hj-l" data-hja="lista">Conferir</button></li>`:""}
+      ${z.aud.length?`<li><span class="hj-h">${z.aud.length}</span><span class="hj-x">audiência${z.aud.length>1?"s ou perícias":" ou perícia"} nos próximos 14 dias: ${esc(fmtIso(z.aud[0].data))}${z.aud[0].hora?" às "+esc(z.aud[0].hora):""}</span><button class="hj-l" data-act="pzEdit2" data-id="${z.aud[0].id}">Ver</button></li>`:""}
+      <li><span class="hj-h">${z.d7.length}</span><span class="hj-x">prazo${z.d7.length===1?"":"s"} nos próximos 7 dias · ${z.d14.length} entre 8 e 14 dias${z.venc.length?` · <span class="hja-late">${z.venc.length} vencido${z.venc.length>1?"s":""}</span>`:""}</span><button class="hj-l" data-hja="lista">Ver todos</button></li>
+      ${z.semData.length?`<li><span class="hj-h">${z.semData.length}</span><span class="hj-x">sem data confirmada</span><button class="hj-l" data-hja="lista">Ver</button></li>`:""}
+      <li><span class="hj-h">novas</span><span class="hj-x hj-mu">Publicações do dia</span><button class="hj-l" data-act="pzNovoM">Colar</button></li></ul>`;
+  } else {
+    const pri=hjPri(); const L=pri.length?pri:hjTres(); const tot=cxMinhas().length, at=hjAtrasadas().length; const comCaso=cxMinhas().filter(t=>t.caso).length; const d=hjDia();
+    corpo = `<div class="hj-big">Comece por estas ${L.length||3}.</div><div class="hj-mu">${pri.length?"As que você escolheu ao encerrar o último dia.":"Suas tarefas mais antigas da Caixa rápida."} Você tem ${tot} tarefa${tot===1?"":"s"} aberta${tot===1?"":"s"}${at?", "+at+" passada"+(at>1?"s":"")+" do prazo":""}${comCaso?"; "+comCaso+" ligada"+(comCaso>1?"s":"")+" a um caso":""}.</div>
+      ${d&&d.travou&&d.em<isoDia()?`<div class="hj-mu" style="margin-top:6px">Ao encerrar o dia ${esc(fmtIso(d.em))}, você anotou que travou: “${esc(d.travou)}”.</div>`:""}
+      <ul class="hj-lista">${L.map(t=>hjLinha(t)).join("")||`<li><span class="hj-x hj-mu">Nada aberto na sua Caixa rápida.</span></li>`}</ul>
+      <div class="hj-mu" style="margin-top:10px">Na fila: ${Math.max(0,tot-L.length)} · <button class="hj-l hj-sub" data-hj="fila">Ver a fila</button></div>`;
+  }
+  return `<div class="hj-wrap hj-estreito"><div class="hj-mu">${esc(hjDataLonga())} · ${hjHM()}</div><h1 class="hj-h1">Bom dia, ${esc(hjEu())}.</h1><div class="hj-sub">Cinco passos, uns três minutos. Depois o Mapa abre na sua mesa.</div>
+    <div class="hj-passos">${passos.map((_,k)=>`<i class="${k<=i?"f":""}"></i>`).join("")}</div>
+    <div class="hj-cd"><div class="hj-n">Passo ${i+1} de 5 · ${passos[i]}</div>${corpo}
+    <div class="hj-acoes">${i?`<button class="hj-b" data-hj="ant">Voltar</button>`:""}<span class="hj-grow"></span><button class="hj-b hj-lnk" data-hj="pular">Pular tudo</button><button class="hj-b hj-pri" data-hj="prox">${i<4?"Próximo":"Começar o dia"}</button></div></div>
+    <div class="hj-ex">A Meu dia antiga continua no menu, em "Meu dia (como era)". O alerta "Protocolo de hoje" (10h, 14h e 16h30) continua igual.</div></div>`;
+}
+
+/* ---------- Durante o dia (Alan): a mesa ---------- */
+function hjaDurante(){
+  const eu=hjEu(); const p=hjaProt(); const z=hjaPrazos(); const cols=hjaColsB(); const col=hjaEtapa(); const A=hjaAtivos(); const par=hjaParados().length;
+  const meus=A.filter(x=>x.c.resp===eu).length;
+  const pri=hjPri(); const agora=pri[0]||hjTres()[0]; const depois=(pri.length?pri.slice(1):hjTres().slice(1));
+  const L=cxMinhas(); const at=hjAtrasadas().length; const vis=ui.hj.fila?L.slice(0,15):L.filter(t=>!agora||t.id!==agora.id).slice(0,3);
+  const ag=hjaAgenda(); const novos=pnNaoLidos().length; const M=hjaMsgs();
+  const peds=(typeof pdAbertos==="function")?pdAbertos().filter(x=>x.para===eu||!x.para).length:0;
+  const casosEt=col?hjaCasos(col):[]; const rot=col?hjaRoteiro(col):{itens:[],rasc:false};
+  const pct=p.L.length?Math.round(p.feitos*100/p.L.length):0; const limpa=p.L.length && p.feitos===p.L.length;
+  const protCard = p.L.length ? `
+    <div class="hja-sem">${p.dias.map(x=>`<button class="hja-dia${x.iso===isoDia()?" hj":""}${x.n&&!x.ab?" ok":""}" data-pt="abrir"><b>${HJ_DS[x.d.getDay()].slice(0,3)} ${esc(fmtIso(x.iso))}</b><span class="hja-q">${x.ab}</span><small>${x.n?(x.ab===x.n?(x.n===1?"prazo":"prazos"):x.ab+" de "+x.n+" por fazer"):"livre"}</small></button>`).join("")}</div>
+    <div class="hj-barra hja-barra"><i style="width:${pct}%"></i></div>
+    <div class="hj-mu hja-kpis">${limpa?"<b>Semana limpa! Tudo protocolado.</b>":p.feitos+" de "+p.L.length+" protocolados"}${p.atras.length?` · <span class="hja-late">${p.atras.length} atrasado${p.atras.length>1?"s":""}</span>`:""} · ${p.adi} adiantado${p.adi===1?"":"s"}${p.fora?" · "+p.fora+" fora da semana":""}${p.prox?` · próximo: <b>${esc(p.prox.prot.cod)}</b>, ${esc(pzLabel(p.prox))}`:""}</div>
+    <div class="hj-acoes" style="margin-top:12px">${p.prox?`<button class="hj-b hj-pri" data-pt="det" data-id="${p.prox.id}">Abrir e protocolar ${esc(p.prox.prot.cod)}</button>`:""}${p.pend.length?`<button class="hj-b" data-pc2="abrir">Protocolei / não vou hoje (${p.pend.length})</button>`:""}<button class="hj-l" data-pt="abrir">Abrir o quadro da semana</button>${p.radar?`<details class="hj-mais hja-radar"><summary class="hj-l">Radar da próxima semana</summary><div class="hje-dica" style="margin-top:8px">${esc(p.radar)}</div></details>`:""}</div>`
+    : `<div class="hj-mu">Nenhuma semana de protocolo importada.</div><div class="hj-linha"><button class="hj-l" data-pt="abrir">Importar a semana</button></div>`;
+  const b1=hjaColProd();
+  const est = cols.length ? `<div class="hje-est">${cols.map(c=>{ const n=hjaCasos(c); const pz=(b1&&c.id===b1.id)?n.filter(x=>eqParado(x)>7).length:0; const sel=col&&c.id===col.id; return `<button class="hje-et${sel?" on":""}${n.length?" tem":""}" data-hja="et" data-v="${esc(c.k||c.id)}" ${c.fim?'title="Casos concluídos"':""}><i>${n.length}</i><small>${esc(hjeEtNome(c))}${pz?`<br><span class="hje-par">${pz} parado${pz>1?"s":""}</span>`:""}</small></button>`; }).join("")}</div>`
+    : `<div class="hj-mu">As esteiras ainda não foram ativadas. O Gabriel ativa em Atendimentos e casos.</div>`;
+  const rotH = col ? `<div class="hj-n" style="margin-top:14px">Roteiro desta etapa · ${esc(hjeEtNome(col))}${rot.rasc?`<span class="hj-pill hja-rasc">rascunho, a fechar com o Alan</span>`:""}<span class="hj-grow"></span><span>${esc(col.dono||"")}</span></div>
+    ${col.dica?`<div class="hje-dica">${esc(col.dica)}</div>`:""}
+    ${rot.itens.length?`<ul class="hj-lista" style="margin-top:6px">${rot.itens.map((it,k)=>`<li><span class="hj-h">${k+1}</span><span class="hj-x">${esc(it)}</span>${!rot.rasc?`<span class="hj-mu">${(()=>{ const s=casosEt.filter(c=>esFalta(c,col).includes(it)).length; return s?s+" ainda sem":"todos ok"; })()}</span>`:""}</li>`).join("")}</ul>`:""}
+    <div class="hj-linha"><button class="hj-l" data-pt="abrir">Protocolo da semana</button><button class="hj-l" data-go="casos">Abrir a esteira</button><button class="hj-l" data-gtab="biblioteca">Modelos e mensagens</button><button class="hj-l" data-gtab="manual">Manual (POP)</button></div>
+    ${casosEt.length?`<div class="hj-n" style="margin-top:12px">Casos nesta etapa${b1&&col.id===b1.id?" · dos mais parados aos mais recentes":""}</div><ul class="hj-lista" style="margin:0">${casosEt.slice(0,5).map(c=>{ const d=eqParado(c); const r=esRegs(c); const prod=b1&&col.id===b1.id; return `<li>${d>7&&prod?`<span class="hj-ponto"></span>`:`<span class="hj-h">${d}d</span>`}<span class="hj-x">${esc(c.titulo)}${esNome(c)?` <span class="hj-mu">· ${esc(esPrimeiro(c))}</span>`:""} <span class="hj-mu">· ${esc(c.area||"sem área")}${c.resp&&c.resp!==eu?" · "+esc(c.resp):""}${d>7&&prod?" · "+d+" dias":""}${!r.length?" · sem registro":""}</span></span><button class="hj-l" data-act="csAbrir" data-id="${c.id}">Abrir</button></li>`; }).join("")}${casosEt.length>5?`<li><span class="hj-x hj-mu">+ ${casosEt.length-5} nesta etapa</span><button class="hj-l" data-go="casos">Ver todos</button></li>`:""}</ul>`:`<div class="hj-mu" style="margin-top:10px">Nenhum caso nesta etapa agora.</div>`}` : "";
+  const pzLi=(lab,n,extra)=>n?`<li><span class="hj-h">${lab}</span><span class="hj-x">${n} prazo${n===1?"":"s"}</span>${extra||""}</li>`:"";
+  return `<div class="hj-wrap"><div class="hj-mu">${esc(hjDataLonga())}</div><h1 class="hj-h1">Sua mesa</h1><div class="hj-sub">A semana de protocolo, a esteira do Jurídico e o que está na sua mão.</div>
+  <div class="hj-cd"><div class="hj-n">Protocolo da semana<span class="hj-grow"></span><span>${p.sem?"semana de "+esc(fmtIso(p.sem))+(p.dias[4]?" a "+esc(fmtIso(p.dias[4].iso)):"")+" · supervisão Gabriel":""}</span></div>${protCard}</div>
+  <div class="hj-cd"><div class="hj-n">Jurídico<span class="hj-grow"></span><span>${A.length} caso${A.length===1?"":"s"} ativo${A.length===1?"":"s"}${meus!==A.length?" · "+meus+" no seu nome":""}${par?" · "+par+" parado"+(par>1?"s":""):""}</span></div>${est}${rotH}</div>
+  <div class="hj-cols"><div class="hj-pilha">
+    <div class="hj-cd"><div class="hj-n">Agora</div>${agora?`<div class="hj-big hj-m">${esc(agora.txt||"")}${agora.pessoa&&psGet(agora.pessoa)?` <span class="hj-mu">· ${esc(psGet(agora.pessoa).nome)}</span>`:""}</div>
+      ${ui.cx.fw===agora.id||ui.cx.ed===agora.id?`<ul class="hj-lista">${hjLinha(agora)}</ul>`:`<div class="hj-acoes" style="margin-top:10px"><button class="hj-b hj-pri" data-cx="feito" data-id="${agora.id}">Feito</button><button class="hj-b" data-cx="encaminhar" data-id="${agora.id}">Encaminhar</button><button class="hj-b hj-lnk" data-cx="adiar" data-id="${agora.id}">Adiar</button></div>`}`:`<div class="hj-big hj-m">Nada aberto agora.</div>`}
+      ${depois.length?`<div class="hj-n" style="margin-top:18px">Depois</div><ul class="hj-lista" style="margin:0">${depois.map(t=>`<li><span class="hj-x">${esc(t.txt||"")}</span></li>`).join("")}</ul>`:""}</div>
+    <div class="hj-cd"><div class="hj-n">Minhas tarefas<span class="hj-grow"></span><span>${at} atrasada${at===1?"":"s"} · ${L.length} aberta${L.length===1?"":"s"}</span></div>
+      <input class="hj-in" id="cxIn" placeholder="Anotar: caso: o que fazer #dono prazo !  · Enter grava" autocomplete="off">
+      <div class="hj-prev" id="cxPrev">${ui.cx.aviso?esc(ui.cx.aviso):"Enter grava · cliente novo vira ficha “a completar” · sem cliente vai para Para triar"}</div>
+      <ul class="hj-lista">${vis.map(t=>hjLinha(t)).join("")||`<li><span class="hj-x hj-mu">Nada aberto. Anote acima o que surgir.</span></li>`}</ul>
+      <div class="hj-linha"><button class="hj-l" data-hj="fila">${ui.hj.fila?"Mostrar menos":"Ver a fila ("+L.length+")"}</button>${ui.hj.fila&&L.length>15?`<button class="hj-l" data-go="tarefas">Todas as tarefas</button>`:""}<span class="hj-grow"></span>
+        <select class="hj-sel" id="cxFolha" aria-label="Folha para imprimir"><option value="dia" ${ui.cx.folha==="dia"?"selected":""}>Folha do dia</option><option value="semana" ${ui.cx.folha==="semana"?"selected":""}>Folha da semana</option><option value="mes" ${ui.cx.folha==="mes"?"selected":""}>Folha do mês</option></select>
+        <button class="hj-l" data-cx="imprimir">Imprimir</button><button class="hj-l" data-cx="colar">Colar lista do papel</button></div></div>
+    <div class="hj-cd"><div class="hj-n">Prazos · próximos 14 dias<span class="hj-grow"></span><span>${z.d7.length+z.d14.length}</span></div><ul class="hj-lista" style="margin:0">
+      ${z.venc.length?`<li><span class="hj-ponto"></span><span class="hj-x">${z.venc.length} vencido${z.venc.length>1?"s":""} sem baixa</span><button class="hj-l" data-hja="lista">Ver</button></li>`:""}
+      ${pzLi("hoje", z.hoje.length, `<span class="hj-pill hja-late">vence hoje</span>`)}${pzLi("amanhã", z.am.length)}${pzLi("até 7 dias", z.d7.length-z.hoje.length-z.am.length)}${pzLi("8 a 14 dias", z.d14.length)}
+      ${z.aud.length?`<li><span class="hj-h">${esc(fmtIso(z.aud[0].data))}</span><span class="hj-x">audiência ou perícia${z.aud[0].hora?" às "+esc(z.aud[0].hora):""}${z.aud.length>1?" (+"+(z.aud.length-1)+")":""}</span><button class="hj-l" data-act="pzEdit2" data-id="${z.aud[0].id}">Ver</button></li>`:""}
+      ${!z.abertos.length?`<li><span class="hj-x hj-mu">Nenhum prazo em aberto.</span></li>`:""}</ul>
+      <div class="hj-linha"><button class="hj-l" data-hja="lista">Prazos e publicações${z.aConf.length?" · "+z.aConf.length+" a conferir":""}</button><button class="hj-l" data-act="pzNovoM">Colar publicações do dia</button></div></div>
+  </div><div class="hj-pilha">
+    <div class="hj-cd"><div class="hj-n">Agenda</div><ul class="hj-lista" style="margin:0">${ag.hoje.length?ag.hoje.map(x=>`<li><span class="hj-h">${esc(x.h)}</span><span class="hj-x">${esc(x.t)}</span></li>`).join(""):`<li><span class="hj-h">hoje</span><span class="hj-x hj-mu">livre</span></li>`}
+      ${ag.sem.slice(0,3).map(x=>`<li><span class="hj-h">${hjeDiaCurto(x)} ${esc(x.h)}</span><span class="hj-x">${esc(x.t)}</span></li>`).join("")}
+      ${ag.outros.slice(0,2).map(x=>`<li><span class="hj-h">${hjeDiaCurto(x)} ${esc(x.h)}</span><span class="hj-x hj-mu">${esc(x.r)} · ${esc(x.t)}</span></li>`).join("")}</ul>
+      <div class="hj-linha"><button class="hj-l" data-go="calendario">+ Compromisso</button><button class="hj-l" data-act="salaAbrir">Sala de reunião</button></div></div>
+    <div class="hj-cd"><div class="hj-n">Recados</div><div>${novos?novos+" esperando você":"Nenhum recado novo"}</div><div class="hj-linha"><button class="hj-l" data-go="postits">Abrir Recados</button><button class="hj-l" data-act="pnNovo">+ Recado</button></div></div>
+    <div class="hj-cd"><div class="hj-n">Pedidos ao Gabriel</div><div class="hj-mu">Decisão para o bloco das ${BLOCOS_HORA.join(" ou das ")}.${peds?" "+peds+" pedido"+(peds>1?"s":"")+" esperando você.":""}</div><div class="hj-linha"><button class="hj-l" data-act="rcNovoDec">Novo pedido</button><button class="hj-l" data-act="pdToggle">Ver os pedidos</button></div></div>
+    <div class="hj-cd"><div class="hj-n">Mensagens prontas</div><ul class="hj-lista" style="margin:0">${M.slice(0,5).map(m=>`<li><span class="hj-x">${esc(m.titulo||"(sem título)")}</span><button class="hj-l" data-act="msgCopy" data-id="${m.id}">Copiar</button></li>`).join("")||`<li><span class="hj-x hj-mu">Nenhuma mensagem na Biblioteca.</span></li>`}</ul>
+      <div class="hj-linha"><button class="hj-l" data-gtab="biblioteca">Abrir a Biblioteca</button></div></div>
+    <div class="hj-cd"><div class="hj-n">Atalhos</div><button class="hj-pill" data-go="casos">Casos</button><button class="hj-pill" data-go="pessoas">Pessoas</button><button class="hj-pill" data-an="abrirJanela">Anotar</button><button class="hj-pill" data-gtab="biblioteca">Biblioteca</button><button class="hj-pill" data-go="fluxos">Fluxos</button><button class="hj-pill" data-go="central">Gestão</button><button class="hj-pill" data-gtab="manual">Manual (POP)</button></div>
+  </div></div></div>`;
+}
+
+/* ---------- Encerrar o dia (Alan): resumo vai ao Gabriel como recado ---------- */
+function hjaFeitosHoje(){
+  const eu=hjEu(); const out=[];
+  try{ pzAll().filter(p=>p.done && p.doneBy===eu && hjMesmoDia(p.doneEm)).forEach(p=>out.push((p.prot?"Protocolado "+(p.prot.cod||""):"Prazo cumprido")+": "+hjaProc(p)+(p.prot&&protAdiantado(p)?" (adiantado)":""))); }catch(e){}
+  tfLista().filter(t=>t.done && t.doneBy===eu && hjMesmoDia(t.doneEm)).forEach(t=>out.push((/kit\s+recebido/i.test(t.txt||"")?"Kit confirmado: ":"Concluída: ")+(t.txt||"")));
+  tfLista().filter(t=>t.enc && t.enc.quem===eu && hjMesmoDia(t.enc.em)).forEach(t=>out.push("Encaminhada: "+(t.txt||"")+" → "+(t.resp||"")));
+  try{ csAll().forEach(c=>esRegs(c).filter(r=>r.quem===eu && hjMesmoDia(r.t)).forEach(r=>out.push("Registro no caso: "+c.titulo))); }catch(e){}
+  return out;
+}
+function hjaTravouAuto(){ let L=[]; try{ L=protItens().filter(p=>!p.done && pcJustHoje(p)).map(p=>(p.prot.cod||"")+": "+(pcJustHoje(p).motivo||"")); }catch(e){} return L; }
+function hjaCand(){ let am=[]; try{ am=pcAmanha(hjEu()); }catch(e){} return am.map(p=>({id:p.id, txt:(p.prot.cod||"")+" · vence amanhã · "+hjaProc(p), pz:true})).concat(cxMinhas().slice(0,8).map(t=>({id:t.id, txt:(t.txt||"")+(t.pessoa&&psGet(t.pessoa)?" · "+psGet(t.pessoa).nome:""), pz:false}))).slice(0,10); }
+function hjaPriTxt(id){ const t=cxTf(id); if(t) return (t.txt||"")+(t.pessoa&&psGet(t.pessoa)?" · "+psGet(t.pessoa).nome:""); const p=pzAll().find(x=>x.id===id); return p ? ((p.prot&&p.prot.cod?p.prot.cod+" · ":"")+hjaProc(p)) : ""; }
+function hjaResumo(){
+  const eu=hjEu(); const feitos=hjaFeitosHoje(); const auto=hjaTravouAuto();
+  const travou=(ui.hj.travou!=null ? ui.hj.travou : ((hjDia()&&hjDia().travou)||"")).trim();
+  const pri=(Array.isArray(ui.hj.pri)?ui.hj.pri:[]).map(hjaPriTxt).filter(Boolean);
+  const p=hjaProt(); const sexta=new Date().getDay()===5;
+  let t="Resumo do dia · "+eu+" · "+hjDataLonga()+"\n";
+  if(p.L.length) t+="Protocolo da semana: "+p.feitos+" de "+p.L.length+(p.adi?" · "+p.adi+" adiantado"+(p.adi>1?"s":""):"")+(p.atras.length?" · "+p.atras.length+" atrasado"+(p.atras.length>1?"s":""):"")+"\n";
+  t+="\nFiz:\n"+(feitos.length?feitos.map(x=>"• "+x).join("\n"):"• (nada marcado como feito no Mapa)");
+  t+="\n\nTravou:\n"+((auto.length||travou)?auto.map(x=>"• "+x).concat(travou?["• "+travou]:[]).join("\n"):"• nada");
+  t+="\n\nAmanhã:\n"+(pri.length?pri.map(x=>"• "+x).join("\n"):"• a definir");
+  if(sexta && p.radar) t+="\n\nRadar da próxima semana:\n"+p.radar;
+  return t;
+}
+function hjaFim(){
+  const eu=hjEu(); const p=hjaProt(); const feitos=hjaFeitosHoje();
+  const prot=feitos.filter(x=>/^Protocolado/.test(x)).length, kits=feitos.filter(x=>/^Kit/.test(x)).length, conc=feitos.filter(x=>/^Concluída/.test(x)).length;
+  const cand=hjaCand(); if(!Array.isArray(ui.hj.pri)) ui.hj.pri=cand.slice(0,3).map(x=>x.id);
+  const d=hjDia(); const encerrado=d && d.em===isoDia(); const sexta=new Date().getDay()===5;
+  const travou = ui.hj.travou!=null ? ui.hj.travou : ((encerrado && d.travou)||""); const auto=hjaTravouAuto();
+  const limpa=p.L.length && p.feitos===p.L.length;
+  return `<div class="hj-wrap hj-estreito"><div class="hj-mu">${esc(hjDataLonga())} · ${hjHM()}</div><h1 class="hj-h1">Encerrar o dia</h1><div class="hj-sub">${encerrado?"Você já encerrou hoje às "+hjHM(new Date(d.salvoEm||Date.now()))+". Pode ajustar e encerrar de novo.":"Dois minutos: o resumo vai para o Gabriel como recado."}</div>
+  <div class="hj-cd"><div class="hj-n">1 · O que você fez hoje</div><div class="hj-big hj-m">${prot} protocolado${prot===1?"":"s"}, ${kits} kit${kits===1?"":"s"} confirmado${kits===1?"":"s"}, ${conc} tarefa${conc===1?"":"s"} concluída${conc===1?"":"s"}.</div><div class="hj-mu">O Mapa conta o que foi marcado nele.${p.L.length?" Semana: "+p.feitos+" de "+p.L.length+" protocolados, "+p.adi+" adiantado"+(p.adi===1?"":"s")+".":""}</div>
+    <div class="hj-linha"><button class="hj-l" data-hja="copiar">Copiar o resumo</button>${p.pend.length?`<button class="hj-l" data-pc2="abrir">${p.pend.length} ainda sem marcação</button>`:""}</div></div>
+  <div class="hj-cd"><div class="hj-n">2 · O que travou</div>${auto.length?`<div class="hj-mu" style="margin-bottom:6px">Já registrado hoje: ${esc(auto.join("; "))}.</div>`:""}<textarea class="hj-in" id="hjaTravou" rows="2" placeholder="Ex.: falta documento do cliente para a peça do P05; peça do P07 ainda em revisão.">${esc(travou)}</textarea></div>
+  <div class="hj-cd"><div class="hj-n">3 · Para amanhã (até 3)</div><div class="hj-mu" style="margin-bottom:6px">${p.am.length?"Amanhã vencem "+p.am.length+" prazo"+(p.am.length>1?"s":"")+" do protocolo; eles vêm primeiro.":"Sugestão: as tarefas mais antigas."} Clique para trocar.</div>${cand.map(x=>{ const k=ui.hj.pri.indexOf(x.id); return `<div class="hj-chk${k>=0?" on":""}" data-hj="pri" data-id="${x.id}"><span class="hj-bx">${k>=0?k+1:""}</span><span>${esc(x.txt)}</span></div>`; }).join("")||`<div class="hj-mu">Nada aberto para escolher.</div>`}</div>
+  <div class="hj-cd"><div class="hj-n">4 · Resumo para o Gabriel</div><div class="hje-prev" id="hjaPrev">${esc(hjaResumo())}</div><label class="hje-opt"><input type="checkbox" id="hjaRecado" ${ui.hj.recado?"checked":""}> Enviar como recado para o Gabriel</label>
+    ${sexta?`<div class="hj-mu" style="margin-top:8px">Hoje é sexta: ${limpa?"semana limpa, tudo protocolado.":p.L.length?"a semana fechou com "+p.feitos+" de "+p.L.length+" protocolados.":"nenhuma semana importada."} ${p.radar?"O Radar da próxima semana entra no resumo.":"Deixe o Radar da próxima semana no Protocolo da semana."}</div>`:""}</div>
+  <div class="hj-acoes"><span class="hj-grow"></span><button class="hj-b hj-pri" data-hja="encerrar">${ui.hj.recado?"Encerrar e enviar o resumo":"Encerrar o dia"}</button></div></div>`;
+}
+function hjaSalvarDia(){
+  const eu=hjEu(); const travou=(($("#hjaTravou")||{}).value||"").trim(); const envia=!!(($("#hjaRecado")||{}).checked);
+  ui.hj.travou=travou; const resumo=hjaResumo();
+  snap();
+  if(!S.prefs || typeof S.prefs!=="object") S.prefs={};
+  if(!S.prefs[eu] || typeof S.prefs[eu]!=="object") S.prefs[eu]={};
+  S.prefs[eu].dia={em:isoDia(), parei:"", travou, pri:(ui.hj.pri||[]).slice(0,3), salvoEm:Date.now()};
+  if(envia) pnAll().push({id:uid(), t:Date.now(), quem:eu, pagina:"hoje", cliente:"", passo:"", para:"Gabriel", texto:resumo, cor:"amarelo", feito:false, feitoPor:"", feitoEm:0, pessoa:"", lidoPor:[]});
+  logA("encerrou o dia no Mapa"+(envia?" e mandou o resumo ao Gabriel":"")+(travou?"; travou: “"+travou+"”":""));
+  ui.hj.travou=null; save(); render();
+  toast(envia?"Dia encerrado. O resumo foi para o Gabriel como recado.":"Dia encerrado.", ()=>{ undo(); render(); });
+}
+
+/* ---------- Tela, menu e botões ---------- */
+const hjViewBase2 = hjView;
+hjView = function(){
+  if(!hjAlan()) return hjViewBase2();
+  if(!ui.hj.aba) ui.hj.aba=hjAbaPadrao();
+  const corpo = ui.hj.aba==="manha" ? hjaManha() : ui.hj.aba==="fim" ? hjaFim() : hjaDurante();
+  return `<div class="hj hje hja">${corpo}</div>`;
+};
+/* O menu do Alan é o do sócio: tudo que ele já tem, sem o que é só do master (Importar dados, Perfis da equipe). */
+function hjaMenuItens(){
+  const fora=new Set(["Importar dados","Perfis da equipe"]);
+  return HJ_MENU.map(([g,L])=>{
+    let I=L.filter(([n])=>!fora.has(n) && !/^Em breve/.test(n));
+    if(g==="Dia a dia") I=[I[0], ["Meu dia (como era)","go","hoje"]].concat(I.slice(1));
+    if(g==="Só sócios") I=I.filter(([n])=>n!=="Meu dia (como era)");
+    if(g==="Ajustes") I=I.concat([["Guia da rotina","act","help"]]);
+    return [g, I];
+  }).filter(([g,I])=>I.length);
+}
+const hjMenuBase2 = hjMenu;
+hjMenu = function(){
+  if(!hjAlan() || !ui.hj.menu) return hjMenuBase2();
+  const at={go:"data-go",act:"data-act",an:"data-an",gtab:"data-gtab"};
+  return `<div class="hj-sombra" data-hj="menu"></div><nav class="hj-menu" aria-label="Menu do Mapa"><b class="hj-marca" style="display:block;margin:0 8px 6px">Mapa M&amp;P</b>${hjaMenuItens().map(([g,L])=>`<div class="hj-g">${g}</div>`+L.map(([n,tipo,v])=>`<button class="hj-mi${tipo==="go"&&v===ui.view?" on":""}" ${at[tipo]}="${v}">${n}</button>`).join("")).join("")}</nav>`;
+};
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest("[data-hja]"); if(!b) return;
+  e.preventDefault();
+  const a=b.dataset.hja;
+  if(a==="et"){ ui.hj.etB=b.dataset.v; render(); }
+  else if(a==="lista"){ ui.prot.modo="lista"; try{ localStorage.setItem("mapa-pz-modo","lista"); }catch(x){} go("prazos"); }
+  else if(a==="copiar") copyText(hjaResumo(), "Resumo copiado.");
+  else if(a==="encerrar") hjaSalvarDia();
+});
+document.addEventListener("input", e=>{ if(e.target && e.target.id==="hjaTravou"){ ui.hj.travou=e.target.value; const p=$("#hjaPrev"); if(p) p.textContent=hjaResumo(); } });
+document.addEventListener("change", e=>{ if(e.target && e.target.id==="hjaRecado"){ ui.hj.recado=!!e.target.checked; const bt=document.querySelector("[data-hja='encerrar']"); if(bt) bt.textContent=ui.hj.recado?"Encerrar e enviar o resumo":"Encerrar o dia"; } });
+(function(){
+  const st=document.createElement("style"); st.id="hjaStyle";
+  st.textContent = ""
+  + ".hja-sem{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:8px}"
+  + ".hja-dia{text-align:left;border:none;background:var(--hs);border-radius:12px;padding:10px 10px 8px;min-height:84px;color:var(--ht);cursor:pointer}.hja-dia:hover{filter:brightness(.97)}"
+  + ".hja-dia.hj{outline:2px solid var(--ha)}.hja-dia.ok{opacity:.7}"
+  + ".hja-dia b{display:block;font-size:12px;font-weight:600}.hja-q{display:block;font-size:22px;font-weight:600;line-height:1.1;margin:4px 0 2px}.hja-dia small{color:var(--hm);font-size:11px;line-height:1.2;display:block}"
+  + ".hja-barra{display:block;width:100%;margin:10px 0 4px}.hja-kpis{font-size:12.5px}.hja-late{color:var(--hr)}"
+  + ".hja-rasc{margin-left:8px;font-size:11px;padding:2px 8px;border-radius:999px;background:var(--hs);color:var(--hm);border:none}"
+  + ".hja-radar summary{list-style:none}.hja-radar{display:inline-block}"
+  + "@media (max-width:860px){.hja-sem{grid-template-columns:repeat(2,1fr)}}";
+  document.head.appendChild(st);
+})();
+/* ================= fim do Pacote 33 · SALA DO ALAN ================= */
+
 
 /* ================= INÍCIO ================= */
 render();
