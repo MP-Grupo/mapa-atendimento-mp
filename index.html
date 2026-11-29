@@ -18089,6 +18089,114 @@ document.addEventListener("click", e=>{
   +"@media (max-width:640px){.p65-b{grid-template-columns:1fr;gap:2px}}";
  document.head.appendChild(st); })();
 /* ================= fim do Pacote 65 · O QUE MUDOU ================= */
+/* ================= Pacote 68 · PADRÃO DAS JANELAS NO VISUAL C (caso, tarefa, prazo, cobrança, pessoa e todas as que abrem; 29/11/2026, modo teste) ================= */
+/* Toda janela (modal) passa a ter a mesma estrutura das telas: caminho no topo ("Atendimentos e casos › Caso") › título › botão de */
+/* fechar; corpo que rola, com cada seção num cartão de cantos 6, borda 1, 14 px de respiro e sem sombra; rodapé fixo com os botões */
+/* (principal à direita, 32 px, cantos 8, texto 14 peso 500); campos de 34 px com cantos 8. Nada muda no conteúdo nem na ordem do que */
+/* cada janela mostra: só a moldura. O que outros pacotes acrescentam depois (prazos do caso, recados, análise, ligações) cai no lugar */
+/* certo por um observador. Vale para o tema claro e o escuro. Nada grava. Nenhuma seção de dados muda. */
+const P68_CRUMB = [
+  [/^Caso\b/, "Atendimentos e casos › Caso"],
+  [/^Cliente novo do WhatsApp/, "Atendimentos e casos › Cliente novo"],
+  [/^Passar ao jurídico/, "Atendimentos e casos › Passagem ao jurídico"],
+  [/^Novo caso$/, "Atendimentos e casos › Novo caso"],
+  [/^Colunas do funil/, "Atendimentos e casos › Colunas"],
+  [/^(Nova tarefa|Tarefa)$/, "Tarefas › Tarefa"],
+  [/^(Tarefas (recorrentes|excluídas|arquivadas)|Modelos de tarefa|Usar (o modelo|a sequência)|Novo modelo|Modelo$|Nova tarefa recorrente|Tarefa recorrente|Revisar pendências|Nova sequência)/, "Tarefas › Modelos e rotinas"],
+  [/^Prazo\b/, "Prazos › Prazo"],
+  [/^(Protocolo de hoje|Protocolado|Peça pronta|Sugestão do prazo)/, "Prazos › Protocolo"],
+  [/^(Registrar pagamento|Recibo de pagamento|Quem acessa Cobranças|Acordo|Nova cobrança|Cobrança)/, "Cobranças › Cobrança"],
+  [/^(Adicionar|Editar) pessoa/, "Pessoas › Pessoa"],
+  [/post-it/i, "Recados › Post-it"],
+  [/lembrete/i, "Lembretes › Lembrete"],
+  [/^Sala de reunião/, "Sala de reunião"],
+  [/^(Perfis da equipe|Acessos da equipe)/, "Equipe › Acessos"],
+  [/^(Cópias automáticas|Restaurar esta cópia|Versões)/, "Painel e dados › Cópias"],
+  [/^Personalizar o seu painel/, "Painel › Personalizar"],
+  [/^Criar$/, "Criar"]
+];
+function p68Crumb(root, titulo){
+  if(root.querySelector(".cb-top")) return "Cobranças › Cobrança";
+  const t=String(titulo||"");
+  for(const [re, c] of P68_CRUMB){ if(re.test(t)) return c; }
+  return "";
+}
+function p68Arrumar(root){
+  if(!root || root.dataset.p68==="1") return;
+  const h3=root.querySelector(":scope > h3"); if(!h3) return;
+  root.dataset.p68="1";
+  const head=document.createElement("div"); head.className="p68-head";
+  const tit=document.createElement("div"); tit.className="p68-tit";
+  const crumb=p68Crumb(root, h3.textContent);
+  if(crumb){ const c=document.createElement("div"); c.className="p68-crumb"; c.textContent=crumb; tit.appendChild(c); }
+  h3.replaceWith(head); tit.appendChild(h3); head.appendChild(tit);
+  head.insertAdjacentHTML("beforeend", `<button type="button" class="p68-x" data-p68="fechar" title="Fechar (Esc)" aria-label="Fechar">×</button>`);
+  const body=document.createElement("div"); body.className="p68-body";
+  const foot=root.querySelector(":scope > .mfoot");
+  Array.from(root.children).forEach(el=>{ if(el!==head && el!==foot) body.appendChild(el); });
+  root.insertBefore(body, foot||null);
+  if(!body.children.length) body.classList.add("vazio");
+}
+function p68Recolher(root){
+  const head=root.querySelector(":scope > .p68-head"), body=root.querySelector(":scope > .p68-body"), foot=root.querySelector(":scope > .mfoot");
+  if(!head || !body) return;
+  Array.from(root.children).forEach(el=>{ if(el!==head && el!==body && el!==foot){ body.appendChild(el); body.classList.remove("vazio"); } });
+  const tit=head.querySelector(".p68-tit");
+  if(tit) Array.from(tit.children).forEach(el=>{ if(!el.classList.contains("p68-crumb") && el.tagName!=="H3"){ body.insertBefore(el, body.firstChild); body.classList.remove("vazio"); } });
+}
+const p68ModalBase = modal;
+modal = function(title, body, buttons, wide){
+  p68ModalBase.apply(this, arguments);
+  try{ const root=$("#modalRoot .modal"); if(root) p68Arrumar(root); }catch(e){ console.warn("p68", e); }
+};
+(function(){
+  const alvo=document.getElementById("modalRoot"); if(!alvo || !window.MutationObserver) return;
+  let agendado=false;
+  new MutationObserver(()=>{
+    if(agendado) return; agendado=true;
+    requestAnimationFrame(()=>{ agendado=false; try{ const root=alvo.querySelector(".modal"); if(!root) return; if(root.dataset.p68!=="1") p68Arrumar(root); else p68Recolher(root); }catch(e){} });
+  }).observe(alvo, {childList:true, subtree:true});
+})();
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest('[data-p68="fechar"]'); if(!b) return;
+  e.preventDefault(); closeModal();
+});
+(function(){ const st=document.createElement("style"); st.id="p68Css"; st.textContent=`
+/* moldura */
+#modalRoot .modal-bg{padding:24px 16px;align-items:start;overflow:auto}
+#modalRoot .modal{padding:0;gap:0;max-width:640px;border-radius:12px;border:1px solid var(--line);box-shadow:0 24px 60px rgba(0,0,0,.18);max-height:calc(100vh - 48px);overflow:hidden;display:flex;flex-direction:column}
+#modalRoot .modal.wide{max-width:920px}
+/* cabeçalho: caminho › título › fechar */
+#modalRoot .p68-head{display:flex;align-items:flex-start;gap:12px;padding:14px 18px 12px;border-bottom:1px solid var(--line);background:var(--surface);flex:none}
+#modalRoot .p68-tit{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+#modalRoot .p68-crumb{font-size:12.5px;color:var(--muted)}
+#modalRoot .p68-head h3{margin:0;font-size:19px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+#modalRoot .p68-x{flex:none;width:32px;height:32px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--muted);font-size:20px;line-height:1;cursor:pointer;display:grid;place-items:center}
+#modalRoot .p68-x:hover{color:var(--fg);border-color:var(--accent)}
+/* corpo rolável: seções em cartões */
+#modalRoot .p68-body{flex:1 1 auto;overflow:auto;padding:14px 18px;display:flex;flex-direction:column;gap:12px;min-height:0}
+#modalRoot .p68-body.vazio{display:none}
+#modalRoot .p68-body>p:first-child{margin-top:0}
+#modalRoot .p68-body .cb-sec,#modalRoot .p68-body .ad-dados,#modalRoot .p68-body .p54-sec,#modalRoot .p68-body .p57-sec,#modalRoot .p68-body .p63-faixa{border:1px solid var(--line);border-radius:6px;padding:14px;margin:0;background:var(--surface);box-shadow:none}
+#modalRoot .p68-body .cb-sec{border-top:1px solid var(--line);padding-top:14px}
+#modalRoot .p68-body .ad-dados{background:var(--surface);border-radius:6px}
+#modalRoot .p68-body .cb-sec>h4,#modalRoot .p68-body .ad-cad{font-size:14px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--fg);margin:0 0 10px}
+#modalRoot .p68-body .cb-form{gap:10px 12px}
+#modalRoot .p68-body .df label,#modalRoot .p68-body .df>span.lab{font-size:12.5px;color:var(--muted)}
+#modalRoot .p68-body .inp,#modalRoot .p68-body .df input,#modalRoot .p68-body .df select{min-height:34px;padding:6px 10px;border-radius:8px;font-size:14px}
+#modalRoot .p68-body .df textarea,#modalRoot .p68-body textarea.inp{border-radius:8px;padding:8px 10px;font-size:14px}
+#modalRoot .p68-body .btn{border-radius:8px;font-weight:500}
+#modalRoot .p68-body .btn:not(.sm){min-height:32px;padding:0 12px;font-size:14px}
+#modalRoot .p68-body .btn.sm{min-height:28px;padding:0 10px;font-size:13px}
+#modalRoot .p68-body .ad-chip,#modalRoot .p68-body .seg button{border-radius:8px;font-weight:500}
+#modalRoot .p68-body .tag,#modalRoot .p68-body .etq,#modalRoot .p68-body .count{border-radius:99px;font-weight:600}
+/* rodapé fixo */
+#modalRoot .modal .mfoot{flex:none;margin:0;padding:10px 18px;border-top:1px solid var(--line);background:var(--surface);display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+#modalRoot .modal .mfoot .btn{min-height:32px;padding:0 14px;border-radius:8px;font-size:14px;font-weight:500}
+#modalRoot .modal .mfoot .btn.primary{order:9}
+@media (max-width:640px){#modalRoot .modal-bg{padding:8px}#modalRoot .modal{max-height:calc(100vh - 16px)}#modalRoot .p68-head,#modalRoot .p68-body,#modalRoot .modal .mfoot{padding-left:12px;padding-right:12px}}
+`; document.head.appendChild(st); })();
+/* ================= fim do Pacote 68 · PADRÃO DAS JANELAS ================= */
 /* ================= INÍCIO ================= */
 render();
 updUndo();
