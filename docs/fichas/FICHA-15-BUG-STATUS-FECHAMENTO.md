@@ -1,6 +1,6 @@
 # Ficha 15 · Bug do fechamento: o banco recusa "decidido" e "delegado" (item 0 da rodada de 29/11/2026)
 
-**Faixa vermelha** (SQL direto no banco). **Situação:** SQL pronto, **esperando o "aprovado" do Gabriel**. Precisa estar resolvido antes de **segunda, 30/11, 18h47** (hora da rotina do fechamento). Nada foi rodado.
+**Faixa vermelha** (SQL direto no banco). **Situação: aplicada em 29/11/2026 às 15h00, com o "aprovado" do Gabriel.** Regra conferida no banco (sete valores), nenhuma linha alterada; simulação sem gravar passou (`decidido` e `delegado` aceitos, desfeitos com rollback; 45 pendentes e 3 aprovados como antes). **Falta o passo 2 do teste:** decisão real do Gabriel na Hoje oficial, conferida no banco. Prazo da rotina: segunda, 30/11, 18h47.
 
 ## O problema, confirmado no código e no banco (29/11, só leitura)
 
