@@ -17177,6 +17177,78 @@ document.addEventListener("click", e=>{
    ".p58-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:10px}.p58-area .p58-tx{width:100%;margin-top:8px;font-family:inherit;font-size:13px;line-height:1.5;white-space:pre}";
  document.head.appendChild(st); })();
 /* ================= fim do Pacote 58 · DOCUMENTOS POR ÁREA EDITÁVEIS ================= */
+/* ================= Pacote 59 · COMO TRABALHAMOS: ETAPAS 9 E 10 POR DENTRO (29/11/2026, modo teste) ================= */
+/* Conteúdo decidido pelo Gabriel em 29/11 (complemento ao Pacote 59) para as etapas 9 (Acompanhamento e fim) e 10 (Setor de */
+/* cobranças do Grupo: carteira dos clientes credores, não honorários), no mesmo formato das outras etapas. */
+/* O que ele marcou "a definir" aparece como "a definir com os sócios", sem inventar regra. Só texto e tela: nenhuma seção de dados */
+/* muda, nada vai ao banco, nenhum nome de cliente, credor ou devedor nos textos. */
+(function(){
+  if(typeof P47==="undefined" || !P47[9] || !P47[10]) return;
+  const AD="a definir com os sócios";
+  const E9=P47[9], E10=P47[10];
+  E9.prazos=[
+    {q:"Movimentou no processo", t:"Quem conduz (Alan ou Evaldo) registra o andamento em linguagem simples no mesmo dia. Gabriel e Ellen também podem registrar, para ajudar. O agente resume a movimentação.", f:"Mapa (caso › Andamento do caso)"},
+    {q:"Status ao cliente", t:"A cada movimentação relevante e, sem novidade, pelo menos uma vez a cada 30 dias. O agente redige, a Ellen envia (botão \"Texto de status\" no caso). O agente nunca envia.", f:"Pacote 57"},
+    {q:"Cliente pergunta", t:"Responder o mais rápido possível. A meta é o status estar sempre pronto no caso, para a Ellen responder sem perguntar ao Gabriel. Dúvida jurídica sobe para quem conduz.", f:"decisão do Gabriel, 29/11"},
+    {q:"Caso parou (15 dias sem andamento)", t:"Entra na lista de segunda e o agente adianta: analisa e deixa o próximo passo pronto para decisão. Liga com \"Parados no seu nome\" e o comando DESAFOGA na Hoje do Gabriel.", f:"docs/skills/casos-parados · Pacote 55"},
+    {q:"Quando o caso termina · 1. Resultado registrado", t:"Resultado registrado no caso antes de qualquer contato; o agente explica o resultado em 5 linhas.", f:"Mapa (caso)"},
+    {q:"2. Notícia ao cliente", t:"O Gabriel ou quem conduziu o caso dá a notícia, em conversa.", f:"decisão do Gabriel, 29/11"},
+    {q:"3. Lista de encerramento", t:"Honorários finais conferidos, valores repassados, originais devolvidos, pasta arquivada, prazos zerados. A Ellen confere; o agente aponta o que falta.", f:"decisão do Gabriel, 29/11"},
+    {q:"4. Encerrar", t:"Qualquer um tem a opção. "+AD+": se a Ellen (papel equipe) encerra ou só propõe. Nenhuma permissão muda por enquanto; a pergunta fica em aberto.", f:"pergunta em aberto"},
+    {q:"5. Depois do fim", t:"Pedir indicação, avaliação ou feedback, e sempre registrar no histórico do cliente. "+AD+": em quantos meses voltar a falar com o cliente.", f:"pergunta em aberto"}];
+  E9.docs=["Andamento registrado no caso, em linguagem simples, no mesmo dia (com o nome do agente quando for agente).", "Status pronto no caso, para a Ellen responder sem perguntar.", "Lista de encerramento: honorários finais conferidos · valores repassados · originais devolvidos · pasta arquivada · prazos zerados.", "Histórico do cliente com a indicação, a avaliação ou o feedback pedidos depois do fim."];
+  E9.msgs=[
+    {titulo:"Status ao cliente (o agente redige, a Ellen envia)", texto:"Olá, <primeiro nome>! Passando para atualizar você sobre o seu caso.\n• Onde está: <etapa>.\n• Último andamento: <data> · <o que aconteceu, em linguagem simples>.\n• Próximo passo: <o que vem agora>.\n• Quem acompanha: <quem conduz>, com o Dr. Gabriel.\nQualquer dúvida, é só responder por aqui. Equipe M&P.", fonte:"Mapa (botão Texto de status no caso, Pacote 57)"},
+    {titulo:"Resultado do caso em 5 linhas (o agente escreve; a notícia vai em conversa)", texto:"1. O que foi decidido. 2. O que isso significa para o cliente. 3. O que ainda acontece (prazos, pagamentos, recursos). 4. O que o cliente precisa fazer. 5. Próximo contato.", fonte:"decisão do Gabriel, 29/11"},
+    {titulo:"Pedido de indicação, avaliação ou feedback", texto:AD+" (quando e com que texto). Sempre registrar no histórico do cliente.", fonte:"pergunta em aberto"}];
+  E9.decisoes=[
+    {d:"Caso parado: mandar ao agente (DESAFOGA), delegar, decidir agora ou arquivar.", q:"Gabriel (Hoje e lista de segunda)", f:"Pacotes 36, 53 e 55"},
+    {d:"Dúvida jurídica do cliente.", q:"Quem conduz", f:"decisão do Gabriel, 29/11"},
+    {d:"Dar a notícia do fim ao cliente.", q:"Gabriel ou quem conduziu", f:"decisão do Gabriel, 29/11"},
+    {d:"Encerrar o caso: a Ellen encerra ou só propõe?", q:AD, f:"pergunta em aberto (nenhuma permissão muda)"},
+    {d:"Em quantos meses voltar a falar com o cliente depois do fim?", q:AD, f:"pergunta em aberto"}];
+  E9.agentes=["vera","atendimento","analise"];
+  E9.pasta=["02 E-mails e anexos", "06 Resultados da IA (resumos e análises do agente)", "Ao encerrar: pasta arquivada e originais devolvidos (itens da lista de encerramento)"];
+  E9.dia={Ellen:"Envia o status quando há movimentação relevante ou a cada 30 dias; responde o cliente com o status pronto; confere a lista de encerramento.", Gabriel:"Hoje: Parados no seu nome (DESAFOGA), decisões D#; dá a notícia do fim quando o caso é dele.", Alan:"Registra o andamento no mesmo dia; sobe as dúvidas jurídicas do cliente; dá a notícia do fim nos casos que conduziu.", Evaldo:"Idem nos casos dele."};
+  E10.prazos=[
+    {q:"Limites do agente de cobrança (valem em tudo)", t:"Só fala com o próprio devedor; horário comercial; só mensagens aprovadas; sem ameaça nem constrangimento; apresenta-se como assistente virtual do setor de cobranças; para e passa a uma pessoa se o devedor contestar ou pedir atendimento humano; nunca recebe dinheiro, nunca altera valor fora do limite, nunca protocola; tudo fica registrado na cobrança.", f:"decisão do Gabriel, 29/11"},
+    {q:"1. Entrada da carteira", t:"O credor entrega a carteira; cada crédito vira uma cobrança com dono, agrupada por credor e separada por devedor. O Evaldo recebe, a Ellen cadastra.", f:"Mapa (Cobranças, C0)"},
+    {q:"2. Ficha do crédito", t:"O agente monta (valor atualizado, provas, risco de prescrição, o que falta); o Evaldo confere.", f:"Mapa (Cobranças, C0 a C3)"},
+    {q:"3. Contato com o devedor", t:"O agente contata o devedor com mensagens aprovadas. No período de teste, cada mensagem passa pelo Evaldo ou pela Ellen antes de sair; depois ele fica sozinho.", f:"decisão do Gabriel, 29/11"},
+    {q:"4. Negociação", t:"O agente negocia dentro do limite que o credor definir (desconto máximo e número de parcelas). Fora do limite, passa para o Evaldo.", f:"decisão do Gabriel, 29/11 · POP Cobrança (limites por credor)"},
+    {q:"5. Régua de 30 dias, 5 contatos", t:"Dia 0 apresentação · dia 3 lembrete · dia 7 proposta · dia 15 última tentativa amigável · dia 21 aviso formal (origem, valor, prazo, consequência). Dia 30 sem resposta: sobe para o advogado. Recusa ou contestação: sobe na hora. Crédito perto de prescrever não espera a régua. A validar com o Evaldo.", f:"decisão do Gabriel, 29/11"},
+    {q:"Onde a régua nova diverge do método C0 a C6 de hoje (sem alterar o método)", t:"(a) O aviso formal passa do dia 30 (notificação extrajudicial por e-mail, WhatsApp e AR, com 5 dias úteis) para o dia 21. (b) Subir ao advogado passa do dia 45 para o dia 30. (c) O método de hoje tem o lembrete preventivo D-5 (parcelas e acordos), que a régua nova não cita. (d) O método de hoje prevê 6 passos (D-5 a D+30) e a tela Cobranças tem os 5 modelos D0, D+3, D+7, D+15 e D+30; a régua nova tem 5 contatos com o aviso no 21. O resto bate: horário comercial, só com o devedor, sem constrangimento, acordo dentro da alçada, kit judicial quando sobe.", f:"POP Cobrança (régua de 28/11) × decisão de 29/11"},
+    {q:"6. WhatsApp e notificação", t:"A conversa do WhatsApp às vezes supre a notificação: por isso o aviso do dia 21 é formal e a conversa inteira fica guardada na pasta da cobrança.", f:"decisão do Gabriel, 29/11"},
+    {q:"7. Acordo", t:"O agente prepara termo e boleto; uma pessoa aprova antes de ir ao devedor.", f:"decisão do Gabriel, 29/11 · Mapa (Cobranças, C5)"},
+    {q:"8. Subiu", t:"Vira caso jurídico (etapas 7 e 8), com Evaldo, Alan ou Gabriel.", f:"Mapa (Cobranças, C6 · kit judicial)"},
+    {q:"9. Pagamento", t:"O devedor paga direto ao credor; o Grupo cobra os honorários do credor. Confirmação: comprovante do devedor registrado na cobrança e confirmação do credor no fechamento do mês; sem uma das duas, a parcela fica \"a confirmar\".", f:"decisão do Gabriel, 29/11"},
+    {q:"10. Prestação de contas ao credor", t:"Mensal, com um boleto de honorários por credor somando o mês. "+AD+" e com o contador: honorários proporcionais a cada parcela recebida ou na frente; nota fiscal.", f:"pergunta em aberto"},
+    {q:"Ideia futura (só citada)", t:"Portal do credor com login.", f:"sem ficha"}];
+  E10.docs=["Carteira do credor: cada crédito vira uma cobrança com dono (agrupada por credor, separada por devedor).", "Ficha do crédito montada pelo agente e conferida pelo Evaldo: valor atualizado, provas, risco de prescrição, o que falta.", "Conversa inteira do WhatsApp guardada na pasta da cobrança.", "Termo de acordo e boleto preparados pelo agente, aprovados por uma pessoa antes de ir ao devedor.", "Comprovante do devedor na cobrança e confirmação do credor no fechamento do mês (sem uma das duas: \"a confirmar\").", "Prestação de contas mensal e um boleto de honorários por credor."];
+  E10.msgs=[
+    {titulo:"Dia 0 · Apresentação", texto:"O agente se apresenta como assistente virtual do setor de cobranças, diz de que credor se trata, o valor em aberto e pergunta como o devedor prefere resolver. Texto aprovado antes de usar; no período de teste, cada envio passa pelo Evaldo ou pela Ellen.", fonte:"régua de 29/11"},
+    {titulo:"Dia 3 · Lembrete", texto:"Lembrete cordial do valor em aberto e das formas de pagamento ou parcelamento.", fonte:"régua de 29/11"},
+    {titulo:"Dia 7 · Proposta", texto:"Proposta dentro do limite do credor (desconto máximo e número de parcelas).", fonte:"régua de 29/11"},
+    {titulo:"Dia 15 · Última tentativa amigável", texto:"Último contato amigável antes do aviso formal.", fonte:"régua de 29/11"},
+    {titulo:"Dia 21 · Aviso formal", texto:"Origem do crédito, valor atualizado, prazo para resolver e a consequência (o caso sobe para o advogado). Fica guardado com a conversa, na pasta da cobrança.", fonte:"régua de 29/11"},
+    {titulo:"Modelos que já existem na tela Cobranças (método de hoje)", texto:"Botões \"Copiar\" em cada passo da régua atual (D0, D+3, D+7, D+15 e D+30), lembrete e cobrança de parcela do acordo, e o pedido de diligências ao credor. Continuam valendo até a régua nova ser validada com o Evaldo.", fonte:"Mapa (Cobranças)"}];
+  E10.decisoes=[
+    {d:"Limite de negociação por credor (desconto máximo e número de parcelas).", q:"Credor define; Gabriel registra", f:"decisão do Gabriel, 29/11"},
+    {d:"Proposta fora do limite.", q:"Evaldo", f:"decisão do Gabriel, 29/11"},
+    {d:"Recusa ou contestação do devedor: sobe na hora para uma pessoa.", q:"Evaldo (ou Alan/Gabriel se virar caso)", f:"decisão do Gabriel, 29/11"},
+    {d:"Aprovar termo de acordo e boleto antes de ir ao devedor.", q:"uma pessoa (Evaldo ou Ellen)", f:"decisão do Gabriel, 29/11"},
+    {d:"Fim do período de teste do agente (quando ele passa a mandar sozinho).", q:"Gabriel, com o Evaldo", f:"decisão do Gabriel, 29/11"},
+    {d:"Régua nova × método C0 a C6: validar o dia 21 e o dia 30.", q:"Evaldo", f:"a validar"},
+    {d:"Honorários proporcionais a cada parcela ou na frente; nota fiscal.", q:AD+" e com o contador", f:"pergunta em aberto"}];
+  E10.agentes=["cobranca"];
+  E10.pasta=["Pasta do credor em \"9 - COBRANÇAS\", uma subpasta por devedor", "Conversa do WhatsApp inteira, termo de acordo, boleto e comprovantes dentro da pasta da cobrança", "VALIDAÇÃO → PARA PROTOCOLO quando sobe (kit judicial)"];
+  E10.dia={Ellen:"Cadastra a carteira (uma cobrança por crédito); no período de teste, aprova mensagens do agente; confere comprovantes e a prestação de contas mensal.", Gabriel:"Entrada do credor e limites de negociação; aprova o que vira caso jurídico; acompanha pela Central.", Alan:"Revisa a peça quando a cobrança sobe para o jurídico.", Evaldo:"Recebe a carteira, confere a ficha do agente, aprova mensagens no período de teste, assume propostas fora do limite, recusas e contestações; é o dono da carteira."};
+  if(typeof P47_AG!=="undefined" && P47_AG.cobranca){
+    P47_AG.cobranca.entrega="Monta a ficha do crédito (valor atualizado, provas, risco de prescrição, o que falta), contata o devedor com mensagens aprovadas, negocia dentro do limite do credor, prepara termo e boleto para uma pessoa aprovar, e registra tudo na cobrança.";
+    P47_AG.cobranca.nunca="Falar com quem não é o devedor; mandar mensagem fora do horário comercial ou não aprovada; ameaçar ou constranger; receber dinheiro; alterar valor fora do limite; protocolar; seguir sozinho quando o devedor contesta ou pede atendimento humano.";
+  }
+})();
+/* ================= fim do Pacote 59 · COMO TRABALHAMOS: ETAPAS 9 E 10 ================= */
 /* ================= INÍCIO ================= */
 render();
 updUndo();
