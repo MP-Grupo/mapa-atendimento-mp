@@ -15229,6 +15229,63 @@ document.addEventListener("click", e=>{
 /* ================= fim do Pacote 36 · DECISÕES DE HOJE + FAXINA GUIADA ================= */
 
 
+/* ================= Pacote 39 · AVISO DE VERSÃO NOVA + limpeza do estilo guardado no aparelho (28/11/2026, modo teste) ================= */
+/* De tempos em tempos o Mapa compara o index.html publicado com o que está aberto. Quando muda, mostra a faixa "Versão nova" */
+/* e, ao atualizar, apaga o estilo antigo guardado no navegador (mp-ap-css e cia.), para ninguém ficar na aparência antiga. */
+/* Não grava nada no documento nem no banco. O sw.js continua sem cache. */
+const P39_CHAVES_ESTILO = ["mp-ap-css","mp-ap-accent","mp-ap-font","mp-ap-rascunho","mp-ap-teste"];
+ui.p39 = ui.p39 || {atual:"", nova:false, ultimo:0};
+function p39Hash(s){ let h=5381; for(let i=0;i<s.length;i++){ h=((h<<5)+h+s.charCodeAt(i))|0; } return s.length+"-"+(h>>>0).toString(36); }
+async function p39Buscar(){
+  try{
+    const base=location.pathname.replace(/[^/]*$/,"");
+    const r=await fetch(base+"index.html?v="+Date.now(), {cache:"no-store"});
+    if(!r.ok) return "";
+    return p39Hash(await r.text());
+  }catch(e){ return ""; }
+}
+function p39LimparEstilo(){ P39_CHAVES_ESTILO.forEach(k=>{ try{ localStorage.removeItem(k); }catch(e){} }); }
+function p39Faixa(){
+  if(!ui.p39.nova || $("#p39Faixa")) return;
+  document.body.insertAdjacentHTML("beforeend", `<div id="p39Faixa" class="p39-faixa" role="status"><span>Versão nova do Mapa disponível.</span><button class="p39-b" data-p39="atualizar">Clique para atualizar</button><button class="p39-x" data-p39="depois" title="Lembrar depois">×</button></div>`);
+}
+async function p39Checar(primeira){
+  ui.p39.ultimo=Date.now();
+  const h=await p39Buscar(); if(!h) return "";
+  if(primeira || !ui.p39.atual){
+    ui.p39.atual=h;
+    let ant=""; try{ ant=localStorage.getItem("mp-build")||""; }catch(e){}
+    if(ant && ant!==h){
+      /* Primeira abertura depois de uma publicação: o estilo guardado no aparelho é refeito a partir do que vale para todos. */
+      p39LimparEstilo();
+      try{ if(typeof apGet==="function" && typeof apAplicar==="function") apAplicar(apGet(), true); }catch(e){}
+    }
+    try{ localStorage.setItem("mp-build", h); }catch(e){}
+    return h;
+  }
+  if(h!==ui.p39.atual){ ui.p39.nova=true; p39Faixa(); }
+  return h;
+}
+setTimeout(()=>{ p39Checar(true); }, 15000);
+setInterval(()=>{ p39Checar(false); }, 10*60*1000);
+document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible" && Date.now()-ui.p39.ultimo>2*60*1000) p39Checar(false); });
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest("[data-p39]"); if(!b) return;
+  e.preventDefault();
+  if(b.dataset.p39==="atualizar"){ p39LimparEstilo(); try{ localStorage.removeItem("mp-build"); }catch(x){} location.reload(); return; }
+  if(b.dataset.p39==="depois"){ const f=$("#p39Faixa"); if(f) f.remove(); }
+});
+/* Gancho de diagnóstico (só leitura): no console, MAPA_P39.checar() força uma verificação. */
+window.MAPA_P39 = {checar:()=>p39Checar(false), hash:()=>ui.p39.atual};
+(function(){ const st=document.createElement("style"); st.id="p39Css"; st.textContent=
+   ".p39-faixa{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:400;display:flex;gap:10px;align-items:center;background:#1f2328;color:#fff;border-radius:14px;padding:10px 14px 10px 16px;box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:14px;max-width:calc(100vw - 24px)}"
+ + "html[data-theme='dark'] .p39-faixa{background:#f3f4f6;color:#1f2328}"
+ + ".p39-b{font:inherit;font-weight:600;border:none;border-radius:10px;padding:7px 12px;background:var(--accent,#41716f);color:#fff;cursor:pointer}"
+ + ".p39-x{font:inherit;border:none;background:none;color:inherit;opacity:.7;cursor:pointer;font-size:16px;padding:0 4px}.p39-x:hover{opacity:1}";
+ document.head.appendChild(st); })();
+/* ================= fim do Pacote 39 · AVISO DE VERSÃO NOVA ================= */
+
+
 /* ================= INÍCIO ================= */
 render();
 updUndo();
