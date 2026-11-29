@@ -16027,6 +16027,220 @@ esSecHTML = function(c){
    ".es-pz.p46-meta{color:var(--warn,#9a6b00);border-color:currentColor;font-weight:600}.es-pz.p46-late{font-weight:600}";
  document.head.appendChild(st); })();
 /* ================= fim do Pacote 46 · REGRAS DO RETORNO ================= */
+/* ================= Pacote 47 · COMO TRABALHAMOS EM PROFUNDIDADE: cada etapa abre por dentro (29/11/2026, modo teste) ================= */
+/* Cada um dos 10 cartões ganha "Abrir por dentro": Prazos · Documentos · Mensagens prontas · Decisões · O agente · Pasta do cliente · Um caso real · O dia de cada um. */
+/* Só conteúdo real: POPs (docs/pops), esteira completa, listas e mensagens do próprio Mapa e dados ao vivo (sem nomes: só iniciais). Onde não há conteúdo, "a escrever com o Gabriel". */
+/* Só leitura: nada é gravado. */
+ui.p47 = ui.p47 || {n:0, parte:"prazos"};
+const P47_AE = "a escrever com o Gabriel";
+const P47_PARTES = [["prazos","Prazos"],["docs","Documentos"],["msgs","Mensagens prontas"],["decisoes","Decisões"],["agente","O agente"],["pasta","Pasta do cliente"],["caso","Um caso real"],["dia","O dia de cada um"]];
+const P47_AG = {
+  vera:{n:"Vera · Assessora e WhatsApp", entrega:"Abre e fecha o dia do Gabriel, transforma e-mail e reuniões em tarefas, lista casos parados e as decisões D#; responde o WhatsApp no tom da casa.", nunca:"Enviar mensagem ao cliente sozinha; confirmar resultado, chance ou honorários; apagar ou mover dado sem lote com desfazer."},
+  analise:{n:"Agente de Análise", entrega:"Lê a pasta inteira (transcrições, e-mails, processo) e entrega linha do tempo, dossiê, viabilidade (Alta, Média, Baixa ou Depende de documentos) e estratégia.", nunca:"Jurisprudência sem \"a conferir\"; fato sem fonte; ler só parte do processo; mandar nada ao cliente."},
+  auditor:{n:"Agente Auditor", entrega:"Confere peça, contrato ou dossiê contra o processo inteiro e devolve relatório com contradições e pendências grifadas.", nunca:"Corrigir por conta própria; aprovar para protocolo; protocolar."},
+  atendimento:{n:"Agente de Atendimento", entrega:"Cadastro, pasta padrão, lista e cobrança de documentos (D+3, D+5, D+10), agenda e status do processo ao cliente.", nunca:"Enviar mensagem; dizer chance, valor, prazo ou \"ganhou\"; marcar reunião em horário ocupado; pedir documento que a área não exige."},
+  contratos:{n:"Agente de Contratos e Financeiro", entrega:"Contrato, procuração, assinatura, honorários, boleto e a régua de cobrança de honorários.", nunca:"Enviar contrato ou cobrança; negociar fora dos limites; emitir boleto; tocar no Financeiro do Gabriel."},
+  prazos:{n:"Agente de Prazos", entrega:"Lê publicações e intimações, cria o prazo \"a conferir\" ligado ao caso e monta o Protocolo da semana.", nunca:"Dar prazo como certo; protocolar; criar prazo em caso que a pessoa não pode ver."},
+  producao:{n:"Agente de Produção", entrega:"Pesquisa, minuta com os modelos da casa conferindo o processo inteiro, preparação de audiência e pacote de protocolo.", nunca:"Protocolar; assinar; jurisprudência sem \"a conferir\"; mexer em caso que a pessoa não pode ver."},
+  cobranca:{n:"Agente de Cobrança", entrega:"Ficha do crédito, prescrição com data-limite, cálculo com fontes oficiais, régua, acordo dentro dos limites, kit judicial e relatório ao credor.", nunca:"Falar com devedor ou credor; protocolar; acordo fora dos limites; cobrar valor já pago."}
+};
+function p47Amostra(){
+  return {id:"p47x", titulo:"Exemplo", pessoa:"", rotulo:"Cliente", registros:[], docsLista:[{txt:"RG e CPF (ou CNH)", ess:true, ok:false},{txt:"Comprovante de residência", ess:true, ok:false},{txt:"Contrato de honorários assinado", ess:false, ok:false}]};
+}
+function p47MsgDocs(fase){ try{ const c=p47Amostra(); if(!fase) return esDocsTexto(c); return (typeof p37Msg==="function") ? p37Msg({c, fase}) : ""; }catch(e){ return ""; } }
+function p47Bib(re){ const M=(S.biblioteca && Array.isArray(S.biblioteca.mensagens))?S.biblioteca.mensagens:[]; const m=M.find(x=>re.test(x.titulo||"") && (x.texto||"").trim()); return m ? {titulo:m.titulo, texto:m.texto, fonte:"Biblioteca do Mapa"} : null; }
+const P47 = {
+ 1:{prazos:[
+     {q:"No contato", t:"A Ellen registra no andamento o que a pessoa quer e passa para Agendamento quando marcar o horário.", f:"esteira de Atendimento, coluna 1"},
+     {q:"7 dias sem andamento", t:"O caso aparece como parado na Hoje da Ellen.", f:"Mapa (Hoje da Ellen)"},
+     {q:"Prazo para responder o primeiro contato", t:P47_AE, f:""}],
+    docs:["Ficha básica: nome completo, CPF, data de nascimento, endereço e um espaço para o relato (só na pasta, nunca no Mapa).", "No Mapa, a pessoa entra com nome e telefone; CPF e endereço ficam fora (regra da casa)."],
+    msgs:[()=>p47Bib(/primeiro|contato/i), {titulo:"Entrada pelo WhatsApp, Cliente chega no escritório, Cliente que já está na base", texto:"Roteiros prontos na tela Fluxos (passo a passo da Ellen).", fonte:"Fluxos"}],
+    decisoes:[{d:"Atender ou encaminhar (recusa cordial com o motivo registrado).", q:"Gabriel, na triagem", f:"POP Triagem e retorno"}, {d:"Conflito de interesse antes de agendar: como se verifica", q:P47_AE, f:"POP Triagem (a validar)"}],
+    agentes:["vera","atendimento"],
+    pasta:["00 Índice", "01 WhatsApp e áudios (conversa exportada)", "04 Documentos pessoais (ficha básica)"],
+    dia:{Ellen:"Recebe o contato, cadastra a pessoa, abre o caso em 1. Contato e cria a pasta padrão (botão copia os 7 nomes e abre o Drive).", Gabriel:"Só vê o resumo pelo WhatsApp \"Gabriel Atendimento\" quando a Ellen manda.", Alan:"—", Evaldo:"—"}},
+ 2:{prazos:[
+     {q:"Ao agendar", t:"Chave Pix ou link do Asaas; o horário só fica confirmado com o sinal de R$ 100,00. Consulta R$ 250,00, abatida na proposta se fechar.", f:"POP Triagem e retorno · portão da coluna 2"},
+     {q:"Véspera", t:"Lembrete ao cliente: "+P47_AE+" (hoje à mão).", f:""},
+     {q:"Depois da consulta", t:"Marcar \"Consulta feita e saldo pago\".", f:"portão da coluna 2"}],
+    docs:["Nenhum documento além do sinal; a lista da área é pedida na consulta (etapa 3) e cobrada na etapa 4."],
+    msgs:[{titulo:"Confirmação do horário e do sinal", texto:P47_AE, fonte:""}, {titulo:"Lembrete da véspera", texto:P47_AE, fonte:""}],
+    decisoes:[{d:"Confirmar horário e sala (agenda do Gabriel e Sala de reunião).", q:"Ellen", f:"Mapa (Agenda, Sala)"}],
+    agentes:["atendimento"],
+    pasta:["00 Índice (data da consulta e do sinal)"],
+    dia:{Ellen:"Agenda, manda o Pix ou link, confirma o sinal e reserva a sala. Vê a agenda do Gabriel na Hoje dela.", Gabriel:"Vê o compromisso na Agenda e na Hoje (Começar o dia).", Alan:"—", Evaldo:"—"}},
+ 3:{prazos:[
+     {q:"Na consulta", t:"Relato completo, pedir documentos, combinar o que o cliente envia; gravar no iPad e mandar à Ellen.", f:"POP Triagem, passo 1"},
+     {q:"Depois da consulta (Ellen)", t:"Transcrever, pedir o que falta, montar a pasta no Drive.", f:"POP Triagem, passo 2"},
+     {q:"Mesmo dia", t:"Colar a transcrição no caso: o Mapa monta o resumo em 3 partes (o que contou, o que pediu, o que ficou combinado) e a pessoa registra.", f:"Mapa (Pacote 42)"}],
+    docs:["Documentos pedidos na consulta entram na lista do caso; a lista padrão da área está no botão \"Usar a lista padrão\" (ver etapa 4)."],
+    msgs:[{titulo:"Resumo do caso para o Gabriel (antes da consulta)", texto:"A Ellen envia pelo WhatsApp \"Gabriel Atendimento\". Texto padrão: "+P47_AE, fonte:"POP Triagem, passo 0"}],
+    decisoes:[{d:"Quais documentos pedir e o que o cliente envia.", q:"Gabriel, na consulta", f:"POP Triagem, passo 1"}, {d:"Conflito de interesse.", q:"Gabriel, antes de agendar (como se verifica: "+P47_AE+")", f:"POP Triagem"}],
+    agentes:["analise"],
+    pasta:["01 WhatsApp e áudios (gravação e transcrição do Transcritor)", "00_Atendimentos (link do registro no histórico)"],
+    dia:{Ellen:"Transcreve (ou roda o Transcritor), cola no caso, pede o que falta e monta a pasta.", Gabriel:"Faz a consulta gravada; confere o resumo em 3 partes no histórico do caso.", Alan:"—", Evaldo:"—"}},
+ 4:{prazos:[
+     {q:"D+3, D+5, D+10 do pedido", t:"A Hoje da Ellen mostra \"Documentos a cobrar\" com a mensagem pronta; em D+10, ao registrar a cobrança, nasce uma tarefa para o Gabriel decidir se o caso segue, espera ou encerra.", f:"Mapa (Pacote 37)"},
+     {q:"Documentos (Ellen, até 3 dias)", t:"Só avança com tudo recebido.", f:"POP Triagem, passo 3"},
+     {q:"Todos os documentos recebidos (D0)", t:"Começa a contar o prazo do retorno: 5 dias úteis é a meta, 7 é o limite. No Mapa, ao marcar \"Todos os documentos recebidos\" na Viabilidade; nascem as tarefas \"Rodar viabilidade\" (Gabriel, D0 + 5 úteis) e \"Agendar o retorno\" (Ellen, D0 + 7 úteis).", f:"regra do Gabriel de 29/11 · Mapa"},
+     {q:"Estudo (Gabriel, até 5 dias úteis)", t:"Viabilidade Alta, Média, Baixa ou Depende de documentos; urgência; o que falta; próximo passo; contrato padrão da área.", f:"POP Triagem, passo 4"}],
+    docs:{areas:true},
+    msgs:[{titulo:"Pedido de documentos (o Mapa monta com o nome do cliente e a lista do caso)", gerar:()=>p47MsgDocs(0), fonte:"Mapa (caso › Copiar pedido para o WhatsApp)"}, {titulo:"Cobrança D+5 (lembrete)", gerar:()=>p47MsgDocs(2), fonte:"Mapa (Hoje da Ellen · Pacote 37)"}, {titulo:"Cobrança D+10 (mais firme)", gerar:()=>p47MsgDocs(3), fonte:"Mapa (Pacote 37)"}],
+    decisoes:[{d:"Viabilidade (Alta, Média, Baixa, Depende de documentos) e quem conduz.", q:"Gabriel", f:"POP Triagem, passo 4 · POP Distribuição"}, {d:"Em D+10 sem documentos: o caso segue, espera ou encerra.", q:"Gabriel (tarefa criada pelo Mapa)", f:"Mapa (Pacote 37)"}],
+    agentes:["atendimento","analise"],
+    pasta:["04 Documentos pessoais (o que o cliente manda)", "06 Resultados da IA (estudo do \"rode a pasta\")"],
+    dia:{Ellen:"Pede a lista padrão da área, marca o que chegou, cobra em 3, 5 e 10 dias com a mensagem pronta e marca \"Todos os documentos recebidos\".", Gabriel:"Recebe a tarefa \"Rodar viabilidade\" (meta 5 dias úteis); roda a pasta no Claude e registra o estudo.", Alan:"—", Evaldo:"—"}},
+ 5:{prazos:[
+     {q:"Meta: 5 dias úteis depois de todos os documentos", t:"O cartão do caso avisa quando a meta passa.", f:"regra de 29/11 · Mapa (Pacote 46)"},
+     {q:"Limite: 7 dias úteis", t:"Só depois do limite o cartão marca atraso. A Ellen agenda o retorno dentro desse prazo.", f:"regra de 29/11 · POP Triagem, passo 6"},
+     {q:"Preparar o retorno (Ellen)", t:"Procuração, contrato de honorários e breve relatório do estudo (sem entregar o estudo completo); agendar a reunião.", f:"POP Triagem, passo 5"},
+     {q:"No retorno (Gabriel)", t:"Viável: estudo e proposta abatendo os R$ 250,00. Não viável: parecer por escrito. Fechou ou não fechou no Mapa, dentro do Retorno.", f:"POP Triagem, passo 6 · Mapa (Pacote 43)"}],
+    docs:["Breve relatório do estudo (5 partes, modelo a aprovar): o que o cliente nos contou · o que analisamos · nossa avaliação em linguagem simples · caminho que recomendamos · próximos passos e prazo para decidir.", "Procuração e contrato de honorários (modelo da área).", "Boleto ou Pix dos honorários iniciais."],
+    msgs:[()=>p47Bib(/viab/i), {titulo:"Proposta e parecer por escrito", texto:P47_AE, fonte:"POP Triagem, passo 6"}],
+    decisoes:[{d:"Fechou ou não fechou; proposta abatendo os R$ 250,00.", q:"Gabriel, no retorno", f:"POP Triagem, passo 7 · Mapa (Pacote 43)"}, {d:"Modelo do breve relatório (5 partes).", q:"Gabriel (ainda a aprovar)", f:"POP Triagem"}],
+    agentes:["contratos"],
+    pasta:["06 Resultados da IA (estudo e breve relatório)", "05 Peças (procuração e contrato assinados): a validar com o Gabriel onde ficam"],
+    dia:{Ellen:"Prepara procuração, contrato e boleto (lista na etapa 4. Retorno e na 5), agenda o retorno dentro do limite.", Gabriel:"Dá o retorno, fecha ou não fecha no Mapa; o caso vai para a etapa 5 ou para Não fechou.", Alan:"—", Evaldo:"—"}},
+ 6:{prazos:[
+     {q:"Antes de passar", t:"Trava da etapa 5: honorários iniciais pagos, procuração assinada, contrato assinado.", f:"esteira de Atendimento, coluna 5"},
+     {q:"Ao passar", t:"Pacote de 9 itens conferido; quem conduz escolhido; tarefa \"Caso recebido do atendimento\" para o próximo dia útil e recado a quem conduz.", f:"Mapa (Pacote 41)"},
+     {q:"Depois do protocolo", t:"Quem conduz avisa o cliente: o cliente passa a falar com quem conduz.", f:"POP Distribuição · POP Repasse"}],
+    docs:["Pacote de 9 itens: relato do cliente · documentos recebidos · cadastro completo · pasta ligada · estudo · viabilidade dada · contrato assinado · honorários iniciais pagos · tudo assinado (procuração).", "Ficha de repasse em 13 partes (padrão M&P): identificação; de/para/cliente/status/data/prioridade; resumo executivo e ação mais urgente; status e pendências; dados do cliente; síntese dos fatos; enquadramento legal; estratégia e teses; entregáveis; prazos críticos (prescrição e decadência sempre); documentos em mãos e pendentes; cenários; confirmação de repasse."],
+    msgs:[{titulo:"Recado a quem recebe (o Mapa monta)", texto:"Caso “<título>” passou ao jurídico com você. Falta no pacote: <itens>. <recado>", fonte:"Mapa (Pacote 41)"}, {titulo:"Mensagem de apresentação de quem conduz ao cliente", texto:P47_AE, fonte:"POP Distribuição"}],
+    decisoes:[{d:"Quem conduz: Gabriel e Alan no escritório; Alan, Evaldo e Gabriel no Grupo. Um responsável por caso; a Ellen apoia, não conduz.", q:"Gabriel e Ellen, ao passar", f:"POP Distribuição · Mapa (Pacote 41)"}, {d:"Passar com item faltando (quem recebe vê a lista) ou segurar.", q:"Quem passa", f:"Mapa (Pacote 41)"}],
+    agentes:["auditor"],
+    pasta:["06 Resultados da IA (ficha de repasse) · subpasta do dossiê: a validar com o Gabriel", "05 Peças (procuração e contrato)"],
+    dia:{Ellen:"Monta a pasta, reúne documentos, confere os 9 itens e passa (ou o Gabriel passa).", Gabriel:"Escreve ou dispara a ficha de repasse; confirma a entrega; escolhe quem conduz.", Alan:"Recebe recado e tarefa; abre o caso com o pacote; confirma que assumiu.", Evaldo:"Idem, quando conduz (casos do Grupo e em conjunto)."}},
+ 7:{prazos:[
+     {q:"Ao receber", t:"Tarefa \"Caso recebido do atendimento: conferir o pacote e iniciar\" (próximo dia útil).", f:"Mapa (Pacote 41)"},
+     {q:"Durante a produção", t:"Minuta na pasta 05 Peças; auditoria antes de sair; selo \"minuta pronta, validar\" no prazo; ao marcar Peça pronta, o Mapa pergunta o que mudou na minuta.", f:"Mapa (Pacote 35) · POP do Alan"},
+     {q:"7 dias parado em Em produção", t:"Aparece em \"casos parados\" na Sala do Alan.", f:"Mapa (Pacote 33)"},
+     {q:"Meta de protocolar", t:"Data sugerida no arquivo da semana (adiantar antes do vencimento).", f:"Mapa (Protocolo da semana)"}],
+    docs:["Processo exportado do eproc (03) e peças da casa (05). Lista de modelos por área: "+P47_AE],
+    msgs:[{titulo:"Mensagens ao cliente durante a produção", texto:P47_AE, fonte:""}],
+    decisoes:[{d:"Validar e ajustar a minuta; aprovar a peça para protocolo.", q:"Quem conduz (Alan ou Evaldo); o Gabriel aprova o que sai assinado por ele", f:"POP do Alan · esteira completa"}, {d:"Pedir auditoria antes de protocolar.", q:"Quem fez a peça", f:"docs/agentes/auditor.md"}],
+    agentes:["producao","auditor"],
+    pasta:["03 Processo eproc", "05 Peças (minuta e peça final)", "06 Resultados da IA (relatório da auditoria)"],
+    dia:{Ellen:"Auxilia com documentos e cadastro; não conduz caso jurídico.", Gabriel:"Valida o que sai assinado por ele; vê a esteira do Jurídico pela Gestão.", Alan:"Produz com os modelos, pede auditoria, valida a minuta e marca Peça pronta.", Evaldo:"Idem nos casos dele e nas ações que nascem das cobranças."}},
+ 8:{prazos:[
+     {q:"Publicação do dia", t:"A Ellen cola em Prazos e publicações; o Mapa sugere a data em dias úteis (\"data a conferir\" até alguém marcar \"data conferida\"); dias corridos quando a observação diz corridos, penal ou criminal.", f:"Mapa (Prazos e publicações)"},
+     {q:"Semana (segunda a sexta)", t:"Protocolo da semana P1 a Pn por dia, com pasta, minuta, link do eproc e meta; Radar da próxima semana.", f:"Mapa (Protocolo da semana)"},
+     {q:"10h, 14h, 16h30 e de hora em hora depois das 17h", t:"Check-in do protocolo: \"Protocolei\" ou \"não vou hoje\" com motivo (aguardando documento ou informação do cliente; peça ainda em revisão; prazo prorrogado ou suspenso; já protocolado por outra pessoa; outro motivo).", f:"Mapa (check-in)"},
+     {q:"Ao protocolar", t:"Peça pronta, intimações vinculadas, nº do evento; a audiência marca-se como cumprida na linha.", f:"Mapa (Pacotes 29 a 38)"}],
+    docs:["Peça final (link na pasta 05), intimações a vincular, nº do evento gerado."],
+    msgs:[{titulo:"Cobrar Alan no WhatsApp", texto:"Botão na Hoje do Gabriel e da Ellen e no Protocolo da semana (texto montado pelo Mapa com os prazos sem baixa).", fonte:"Mapa"}, {titulo:"Enviar aos sócios (prazos do dia)", texto:"Botão em Prazos e publicações: monta o texto dos itens não enviados para o grupo dos sócios.", fonte:"Mapa"}],
+    decisoes:[{d:"Data conferida no eproc.", q:"Quem conduz", f:"Mapa"}, {d:"Protocolar ou \"não vou hoje\" com motivo.", q:"Alan ou Evaldo", f:"Mapa (check-in)"}, {d:"Semana de protocolo: importar e adiantar.", q:"Gabriel (importa) · Alan (executa)", f:"Ficha 08"}],
+    agentes:["prazos"],
+    pasta:["03 Processo eproc", "05 Peças", "pasta do prazo (link no card da semana)"],
+    dia:{Ellen:"Cola as publicações do dia; vê o Protocolo da semana para acompanhar e cobrar, sem protocolar.", Gabriel:"Importa a semana; vê os prazos sem confirmação na Hoje; cobra o Alan.", Alan:"Sala do Alan: Protocolo de hoje e da semana, check-in, Protocolar com o nº do evento.", Evaldo:"Idem nos prazos dele."}},
+ 9:{prazos:[
+     {q:"15 dias sem andamento", t:"Caso parado (rotina Casos parados, segunda 7h, no Claude do Gabriel).", f:"docs/skills/casos-parados"},
+     {q:"5 dias em Viabilidade sem parecer", t:"Também conta como parado.", f:"docs/skills/casos-parados"},
+     {q:"Todo dia", t:"Decisões D# do fechamento na Hoje do Gabriel (Decidir, Delegar, Nova data).", f:"Mapa (Pacote 36)"},
+     {q:"Encerramento, repasse e arquivo", t:P47_AE, f:"POP Repasse (rascunho)"}],
+    docs:["Andamentos no caso (histórico), com o nome do agente quando for agente.", "Texto de status ao cliente: "+P47_AE],
+    msgs:[{titulo:"Status do processo ao cliente", texto:P47_AE, fonte:"Ficha 04, item 6 (não construído)"}],
+    decisoes:[{d:"Caso parado: delegar, decidir agora ou arquivar.", q:"Gabriel (lista da Vera)", f:"docs/skills/casos-parados"}, {d:"Avisar o cliente nos momentos que importam.", q:"Quem conduz; Ellen envia", f:"esteira completa"}],
+    agentes:["vera","atendimento"],
+    pasta:["02 E-mails e anexos", "06 Resultados da IA"],
+    dia:{Ellen:"Avisa o cliente quando quem conduz pede; cobra documento que falta.", Gabriel:"Hoje: casos parados, decisões D#, faxina das atrasadas.", Alan:"Registra andamentos; vê os parados na Sala do Alan.", Evaldo:"Idem nos casos dele."}},
+ 10:{prazos:[
+     {q:"Régua decidida em 28/11", t:"D-5 lembrete preventivo (parcelas e acordos) · D0 primeiro contato cordial (\"valor em aberto\") · D+3 lembrete e parcelamento · D+7 proposta dentro da alçada · D+15 último contato amigável (aviso pré-jurídico) · D+30 notificação extrajudicial (e-mail, WhatsApp e AR, 5 dias úteis) · D+45 sem acordo: vira processo com quem conduz.", f:"POP Cobrança extrajudicial"},
+     {q:"Horário", t:"Dias úteis das 8h às 20h; só com o devedor, nunca com terceiros; sem constrangimento.", f:"POP Cobrança"},
+     {q:"Prescrição", t:"Data-limite sugerida pela lei de cada título; conferir sempre. Cálculo pelo IPCA e Taxa Legal a partir de 30/08/2024.", f:"POP Cobrança · Mapa"}],
+    docs:["Ficha do crédito (C0): credor, devedor, título, vencimento, valor; quadro de pagamentos (nunca cobrar valor já pago).", "Sem título ou prova escrita, sem vencimento ou sem devedor qualificável: lista de diligências ao credor (mensagem pronta no Mapa).", "Lista padrão da área Cobrança (etapa 4): título ou contrato, comprovante da entrega ou do serviço, planilha dos valores, comprovantes de pagamento parcial, conversas de cobrança, dados do devedor."],
+    msgs:[{titulo:"Pedido ao credor (diligências)", texto:"Botão \"Copiar pedido ao credor (WhatsApp)\" na ficha: lista o que falta para a cobrança andar.", fonte:"Mapa (Cobranças, C0)"}, {titulo:"Lembrete e cobrança de parcela do acordo", texto:"Botões \"Copiar lembrete\" e \"Copiar cobrança\" em cada parcela.", fonte:"Mapa (Cobranças, C5)"}, {titulo:"Os 5 modelos da régua (D0, D+3, D+7, D+15, D+30)", texto:P47_AE+" (ver docs/estudo/AGENTE-COBRANCA-CONTATO.md)", fonte:""}],
+    decisoes:[{d:"Limites de acordo por credor (desconto à vista, parcelas, entrada mínima, piso, valor que escala) e conflito de interesse.", q:"Gabriel", f:"POP Cobrança"}, {d:"Acordo dentro da alçada; fora dela, leva ao Gabriel com recomendação.", q:"Evaldo", f:"POP Cobrança"}, {d:"Kit judicial: Evaldo monta, Alan revisa, Gabriel aprova.", q:"os três", f:"POP Cobrança, C6"}, {d:"Responsável das 80 cobranças hoje no nome da Ellen: passar ao Evaldo.", q:"Gabriel (decisão aberta)", f:"POP Cobrança"}],
+    agentes:["cobranca"],
+    pasta:["Pasta do credor em \"9 - COBRANÇAS\"", "VALIDAÇÃO → PARA PROTOCOLO (kit judicial)", "Comprovante do protocolo na pasta"],
+    dia:{Ellen:"Documentos, procuração e ZapSign; registra no Mapa depois do protocolo.", Gabriel:"Entrada do credor, limites de acordo, aprovação do que vai a protocolo.", Alan:"Revisa a peça do kit judicial.", Evaldo:"Opera a régua, o acordo e o kit; protocola."}}
+};
+function p47Ini(nome){ const w=String(nome||"").trim().split(/\s+/).filter(x=>!/^(d[aeo]s?|e)$/i.test(x)); return w.slice(0,2).map(x=>x[0].toUpperCase()+".").join(" ") || "—"; }
+function p47CasoReal(n){
+  const mapa={1:["CTT"],2:["AGC"],3:["AGC"],4:["VIAB"],5:["RET"],6:["FECH"],7:["B1"],8:["B2"],9:["B2"]};
+  const h=isoDia();
+  if(n===10){
+    const L=(S.cobrancas||[]).slice().sort((a,b)=>(a.t||0)-(b.t||0)); const c=L[0]; if(!c) return "Nenhuma cobrança cadastrada.";
+    const dias=c.t?Math.floor((Date.now()-c.t)/864e5):null;
+    return `<p><b>Credor:</b> ${esc(p47Ini(c.credor))} · <b>devedor:</b> ${esc(p47Ini(c.devedor))} · etapa <b>${esc(c.etapa||"C0")}</b> · responsável ${esc(c.resp||"—")}${dias!=null?" · há "+dias+" dias no Mapa":""}.</p><p><b>Hoje:</b> ${(S.cobrancas||[]).filter(x=>(x.etapa||"C0")==="C0").length} de ${(S.cobrancas||[]).length} cobranças ainda na ficha (C0); nenhuma régua iniciada.</p><p><b>Com a esteira:</b> ficha liberada com limites do credor, régua D0 a D+45 rodando, acordo dentro da alçada e kit judicial só com aprovação.</p>`;
+  }
+  const ks=mapa[n]||[]; const cols=ks.map(k=>esK(k)).filter(Boolean); if(!cols.length) return "Etapa sem coluna correspondente na esteira do Mapa.";
+  let L=csAll().filter(c=>cols.some(col=>col.id===c.coluna)); if(n===9) L=L.filter(c=>eqParado(c)>=15);
+  L.sort((a,b)=>eqParado(b)-eqParado(a)); const c=L[0];
+  if(!c) return `<p class="muted">Nenhum caso nesta etapa hoje${n===9?" (parado há 15 dias ou mais)":""}.</p>`;
+  const D=esDocs(c); const regs=(c.registros||[]).slice().sort((a,b)=>(b.t||0)-(a.t||0)); const ult=regs[0];
+  const meta=[];
+  meta.push("cliente <b>"+esc(p47Ini(esNome(c)))+"</b>"); if(c.area) meta.push("área "+esc(c.area)); meta.push("na etapa há <b>"+eqParado(c)+" dias</b>");
+  if(D.length) meta.push("documentos "+D.filter(d=>d.ok).length+"/"+D.length); else if(n<=6) meta.push("sem lista de documentos");
+  meta.push(esPastaDe(c)?"pasta ligada":"sem pasta ligada");
+  if(ult) meta.push("último andamento em "+esc(fmtIso(ult.data||isoDia(new Date(ult.t||Date.now()))))+(ult.tipo?" ("+esc(ult.tipo)+")":""));
+  if(c.d0) meta.push("documentos completos em "+esc(fmtIso(c.d0))+" · retorno meta "+esc(fmtIso(c.viabAte))+" · limite "+esc(fmtIso(c.retornoAte)));
+  if(c.respJur) meta.push("conduz "+esc(c.respJur));
+  const E=(typeof P45_ETAPAS!=="undefined")?P45_ETAPAS.find(e=>e.n===n):null;
+  return `<p><b>Caso real, agora:</b> ${meta.join(" · ")}.</p><p><b>Hoje:</b> ${eqParado(c)>7?"parado há mais de 7 dias; ":""}${E?esc(E.oque):""}</p><p><b>Com a esteira:</b> ${E?esc(E.meta):""}</p><p class="muted" style="font-size:12px">Dados lidos do Mapa neste instante; só iniciais. ${L.length>1?L.length+" casos nesta etapa; mostrado o mais antigo.":""}</p>`;
+}
+function p47Docs(n){
+  const d=P47[n].docs;
+  if(d && d.areas){
+    const A=(typeof P37_DOCS!=="undefined")?P37_DOCS:null; if(!A) return `<p>${P47_AE}</p>`;
+    return `<p class="muted" style="margin:0 0 6px">Lista padrão por área (botão \"Usar a lista padrão\" no caso). Principais e complementares são só organização: <b>o prazo do retorno conta da entrega de todos.</b></p>`+Object.keys(A).map(k=>`<details class="p47-area"><summary><b>${esc(k)}</b> <span class="muted">· ${A[k].length} itens${k==="Geral"?" (entram em toda área)":""}</span></summary><ul>${A[k].map(([t,e])=>`<li>${esc(t)} <small class="muted">· ${e?"principal":"complementar"}</small></li>`).join("")}</ul></details>`).join("");
+  }
+  return `<ul class="p47-ul">${(d||[]).map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
+}
+function p47Msgs(n){
+  const L=(P47[n].msgs||[]).map(m=>typeof m==="function"?m():m).filter(Boolean);
+  if(!L.length) return `<p>${P47_AE}</p>`;
+  return L.map(m=>{ const txt=m.gerar?m.gerar():m.texto; return `<div class="p47-msg"><div class="p47-mh"><b>${esc(m.titulo||"")}</b>${m.fonte?`<small class="muted">· ${esc(m.fonte)}</small>`:""}${txt&&txt!==P47_AE?`<button class="lnk" data-p47="copiar" data-n="${n}" data-t="${esc(txt)}">Copiar</button>`:""}</div><pre class="p47-pre">${esc(txt||P47_AE)}</pre></div>`; }).join("");
+}
+function p47Parte(n, parte){
+  const E=P47[n]; if(!E) return "";
+  if(parte==="prazos") return `<ol class="p47-tl">${E.prazos.map(p=>`<li><b>${esc(p.q)}</b><div>${esc(p.t)}</div>${p.f?`<small class="muted">${esc(p.f)}</small>`:""}</li>`).join("")}</ol>`;
+  if(parte==="docs") return p47Docs(n);
+  if(parte==="msgs") return p47Msgs(n);
+  if(parte==="decisoes") return `<ul class="p47-ul">${E.decisoes.map(d=>`<li><b>${esc(d.d)}</b><div class="muted">quem decide: ${esc(d.q)}${d.f?" · "+esc(d.f):""}</div></li>`).join("")}</ul>`;
+  if(parte==="agente") return E.agentes.map(id=>{ const a=P47_AG[id]; if(!a) return ""; return `<div class="p47-ag"><b>${esc(a.n)}</b><div><b>Entrega:</b> ${esc(a.entrega)}</div><div><b>Limites, nunca:</b> ${esc(a.nunca)}</div></div>`; }).join("")+`<p class="muted" style="font-size:12px;margin:6px 0 0">Regra geral: o agente prepara, organiza e avisa; a pessoa decide, assina, protocola e fala com o cliente.</p>`;
+  if(parte==="pasta") return `<p class="muted" style="margin:0 0 6px">Pasta padrão: ${(typeof P37_PASTAS!=="undefined"?P37_PASTAS:[]).join(" · ")}</p><ul class="p47-ul">${E.pasta.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`;
+  if(parte==="caso") return p47CasoReal(n);
+  if(parte==="dia") return `<div class="p47-dia">${["Ellen","Gabriel","Alan","Evaldo"].map(p=>`<div class="p47-pd" style="--cp:${(typeof COR_PESSOA!=="undefined"&&COR_PESSOA[p])||"#6b7075"}"><b>${p}</b><div>${esc(E.dia[p]||"—")}</div></div>`).join("")}</div>`;
+  return "";
+}
+function p47Painel(n){
+  const E=(typeof P45_ETAPAS!=="undefined")?P45_ETAPAS.find(e=>e.n===n):null; const parte=ui.p47.parte||"prazos";
+  return `<section class="p47-pn" id="p47Painel"><div class="p47-ph"><span class="p45-n">${n}</span><div><b>${esc(E?E.nome:"Etapa "+n)}</b><div class="muted" style="font-size:12.5px">${E?esc(E.quem):""}</div></div><span class="grow"></span>
+      <button class="btn sm" data-p47="ir" data-n="${n-1}" ${n>1?"":"disabled"}>‹ Etapa anterior</button><button class="btn sm" data-p47="ir" data-n="${n+1}" ${n<10?"":"disabled"}>Próxima etapa ›</button><button class="btn sm" data-p47="fechar">Fechar</button></div>
+    <div class="p47-tabs">${P47_PARTES.map(([k,nome])=>`<button class="p47-tab${parte===k?" on":""}" data-p47="parte" data-k="${k}">${nome}</button>`).join("")}</div>
+    <div class="p47-corpo">${p47Parte(n, parte)}</div></section>`;
+}
+function p47Montar(){
+  const c=$("#content"); if(!c) return;
+  c.querySelectorAll(".p45-c").forEach((el,i)=>{ const n=i+1; el.classList.toggle("p47-on", ui.p47.n===n); if(!el.querySelector("[data-p47='abrir']")) el.insertAdjacentHTML("beforeend", `<button class="p47-abrir" data-p47="abrir" data-n="${n}">${ui.p47.n===n?"Fechar":"Abrir por dentro ›"}</button>`); });
+  const old=$("#p47Painel"); if(old) old.remove();
+  if(ui.p47.n){ const g=c.querySelector(".p45-grid"); if(g) g.insertAdjacentHTML("beforebegin", p47Painel(ui.p47.n)); }
+}
+const p47RenderBase = render;
+render = function(){ p47RenderBase(); if(ui.view!=="comotrab") return; try{ p47Montar(); }catch(e){ console.warn("p47", e); } };
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest("[data-p47]"); if(!b) return;
+  e.preventDefault(); const a=b.dataset.p47;
+  if(a==="abrir"){ const n=+b.dataset.n; ui.p47.n = ui.p47.n===n ? 0 : n; p47Montar(); const p=$("#p47Painel"); if(p) p.scrollIntoView({behavior:"smooth", block:"start"}); return; }
+  if(a==="ir"){ const n=+b.dataset.n; if(n>=1 && n<=10){ ui.p47.n=n; p47Montar(); const p=$("#p47Painel"); if(p) p.scrollIntoView({behavior:"smooth", block:"start"}); } return; }
+  if(a==="fechar"){ ui.p47.n=0; p47Montar(); return; }
+  if(a==="parte"){ ui.p47.parte=b.dataset.k; p47Montar(); return; }
+  if(a==="copiar"){ copyText(b.dataset.t||"", "Mensagem copiada."); return; }
+});
+(function(){ const st=document.createElement("style"); st.id="p47Css"; st.textContent=
+   ".p47-abrir{font:inherit;font-size:12.5px;border:1px solid var(--line);background:none;color:var(--accent,#41716f);border-radius:8px;padding:4px 10px;margin-top:8px;cursor:pointer}.p45-c.p47-on{outline:2px solid var(--accent,#41716f)}"
+ + ".p47-pn{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin:0 0 14px;background:var(--card,var(--panel,transparent))}"
+ + ".p47-ph{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}.p47-ph .p45-n{width:32px;height:32px;font-size:14px}"
+ + ".p47-tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:8px;margin-bottom:10px}.p47-tab{font:inherit;font-size:13px;border:1px solid var(--line);background:none;color:var(--muted);border-radius:99px;padding:5px 12px;cursor:pointer}.p47-tab.on{background:var(--accent,#41716f);border-color:var(--accent,#41716f);color:#fff;font-weight:600}"
+ + ".p47-corpo{font-size:13.5px;line-height:1.5}.p47-tl{margin:0;padding-left:18px}.p47-tl li{margin:0 0 8px}.p47-tl li>b{display:block}.p47-ul{margin:0;padding-left:18px}.p47-ul li{margin:0 0 6px}"
+ + ".p47-area{border:1px solid var(--line);border-radius:8px;padding:6px 10px;margin:0 0 6px}.p47-area summary{cursor:pointer}.p47-area ul{margin:6px 0 0;padding-left:18px}"
+ + ".p47-msg{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:0 0 8px}.p47-mh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:4px}.p47-pre{white-space:pre-wrap;font:inherit;font-size:13px;margin:0;color:var(--text)}"
+ + ".p47-ag{border-left:4px solid #6b4fa0;padding:6px 10px;margin:0 0 8px;background:rgba(107,79,160,.06);border-radius:0 8px 8px 0}.p47-ag>b{display:block;margin-bottom:2px;color:#6b4fa0}html[data-theme='dark'] .p47-ag>b{color:#c9b8e8}"
+ + ".p47-dia{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}.p47-pd{border:1px solid var(--line);border-left:5px solid var(--cp);border-radius:10px;padding:8px 10px}.p47-pd>b{display:block;margin-bottom:2px}";
+ document.head.appendChild(st); })();
+/* ================= fim do Pacote 47 · COMO TRABALHAMOS EM PROFUNDIDADE ================= */
 
 
 /* ================= INÍCIO ================= */
