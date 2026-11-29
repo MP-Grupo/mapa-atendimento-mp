@@ -16658,27 +16658,36 @@ document.addEventListener("click", e=>{
 
 
 /* ================= Pacote 53 · DECISÕES DE HOJE MOSTRAM A ANÁLISE DO AGENTE (29/11/2026, modo teste) ================= */
-/* Quando a decisão D# vem com acao.link ou acao.resumo (o comando DESAFOGA grava isso na tabela fechamento_itens), o bloco */
-/* "Decisões de hoje" mostra o resumo em até 3 linhas, o botão "Abrir análise" (caminho do Dropbox vira endereço do site, */
-/* só para o master por enquanto) e "Abrir caso". O caso_titulo da própria decisão aparece ao lado. */
-/* Sem análise (acao vazio), tudo fica como no Pacote 36. Pendentes de dias anteriores continuam aparecendo. */
-/* Nada é gravado: só leitura do campo acao, que já existe na tabela. Nenhuma seção nova no documento. */
+/* Quando a decisão D# vem com acao.link, acao.resumo ou acao.opcoes (o comando DESAFOGA grava isso na tabela fechamento_itens), */
+/* o bloco "Decisões de hoje" mostra o resumo em até 3 linhas, "Abrir pasta" (pasta do caso; o arquivo da análise fica como */
+/* botão secundário, porque pasta renomeada quebra o link do arquivo), "Abrir caso" e o caso_titulo ao lado. Links só para o master por enquanto. */
+/* Perguntas do agente: acao.opcoes = [{id:"a", txt:"..."}] viram botões, com um campo curto "obs" (ex.: o % do acordo). */
+/* Clicar numa opção grava status "decidido" e obs = "opção a: ... · obs: ..." na mesma linha; o agente lê isso na retomada e não pergunta de novo. */
+/* Sem análise (acao vazio), tudo fica como no Pacote 36. Pendentes de dias anteriores continuam aparecendo. Nenhuma seção nova. */
+/* Pré-requisito no banco: o CHECK de status aceitar "decidido" e "delegado" (item 0 da rodada; SQL na Ficha 15). */
 function p53Master(){ return (typeof souMasterReal==="function") ? souMasterReal() : ui.papel==="master"; }
 function p53Acao(d){
   const a=d && d.acao; if(!a || typeof a!=="object") return null;
   const link=String(a.link||"").trim(), resumo=String(a.resumo||"").trim();
-  return (link||resumo) ? {link, resumo} : null;
+  const opcoes=Array.isArray(a.opcoes) ? a.opcoes.map((o,i)=>({id:String((o&&o.id)||String.fromCharCode(97+i)), txt:String((o&&(o.txt||o.texto))||(typeof o==="string"?o:"")).trim()})).filter(o=>o.txt) : [];
+  return (link||resumo||opcoes.length) ? {link, resumo, opcoes} : null;
 }
+function p53Seg(link){ return String(link).replace(/^\s*dropbox\s*[:]?\s*/i, "").replace(/^\/+/, "").replace(/\/+$/, "").split("/").filter(Boolean); }
+function p53EhArquivo(link){ if(!link || /^https?:\/\//i.test(link)) return false; const s=p53Seg(link); return /\.[a-z0-9]{2,5}$/i.test(s[s.length-1]||""); }
 /* "Dropbox /5 - PASTA CLIENTES/Fulano/06 - Resultados da IA/ANALISE.docx" vira https://www.dropbox.com/home/<pasta>?preview=<arquivo> */
 function p53Url(link){
   if(!link) return "";
   if(/^https?:\/\//i.test(link)) return link;
-  const p=String(link).replace(/^\s*dropbox\s*[:]?\s*/i, "").replace(/^\/+/, "").replace(/\/+$/, "");
-  const seg=p.split("/").filter(Boolean);
-  const ult=seg[seg.length-1]||"";
-  const arquivo=/\.[a-z0-9]{2,5}$/i.test(ult);
+  const seg=p53Seg(link); const ult=seg[seg.length-1]||""; const arquivo=/\.[a-z0-9]{2,5}$/i.test(ult);
   const pasta=(arquivo?seg.slice(0,-1):seg).map(s=>encodeURIComponent(s)).join("/");
   return "https://www.dropbox.com/home/"+pasta+(arquivo?"?preview="+encodeURIComponent(ult):"");
+}
+/* Só a pasta (sem o arquivo) */
+function p53Pasta(link){
+  if(!link) return "";
+  if(/^https?:\/\//i.test(link)) return link.replace(/\?preview=.*$/, "");
+  const seg=p53Seg(link); const arquivo=/\.[a-z0-9]{2,5}$/i.test(seg[seg.length-1]||"");
+  return "https://www.dropbox.com/home/"+(arquivo?seg.slice(0,-1):seg).map(s=>encodeURIComponent(s)).join("/");
 }
 /* Leitura: a mesma do Pacote 36, agora trazendo o campo acao. */
 p36Carregar = function(force){
@@ -16701,21 +16710,34 @@ p36Item = function(d){
   const a=p53Acao(d); if(!a) return h;
   const c=p36Caso(d);
   const titulo=String(d.caso_titulo||(c&&c.titulo)||"").slice(0,70);
+  const pasta=(c&&c.pastaUrl)||p53Pasta(a.link);
+  const links = p53Master()
+    ? `${pasta?`<a class="hj-b hj-pri" href="${esc(pasta)}" target="_blank" rel="noopener">Abrir pasta</a>`:""}${p53EhArquivo(a.link)?`<a class="hj-b" href="${esc(p53Url(a.link))}" target="_blank" rel="noopener" title="O arquivo da análise; se a pasta mudar de nome, use Abrir pasta">Abrir arquivo</a>`:""}`
+    : ((a.link||pasta)?`<span class="hj-mu">A análise está na pasta do cliente (link só para o Gabriel por enquanto).</span>`:"");
+  const ops = a.opcoes.length ? `<div class="p53-ops"><span class="hj-mu">O agente pergunta:</span>${a.opcoes.map(o=>`<button class="hj-b" data-p53="opt" data-id="${d.id}" data-o="${esc(o.id)}">${esc(o.id)}) ${esc(o.txt)}</button>`).join("")}<input class="hj-in p53-obs" id="p53Obs-${d.id}" placeholder="obs (ex.: 20%)"></div><div class="hj-mu p53-dica">Clicar numa opção grava a decisão (com a obs) e o agente segue na retomada sem perguntar de novo.</div>` : "";
   const bloco=`<div class="p53-an"><div class="p53-ct">Análise do agente${titulo?" · "+esc(titulo):""}</div>
-    <div class="p53-res">${esc(a.resumo||"Resumo não informado; a análise está na pasta do cliente.")}</div>
-    <div class="p53-acts">${a.link&&p53Master()?`<a class="hj-b hj-pri" href="${esc(p53Url(a.link))}" target="_blank" rel="noopener">Abrir análise</a>`:""}${c?`<button class="hj-b" data-act="csAbrir" data-id="${c.id}">Abrir caso</button>`:""}${a.resumo.length>160?`<button class="hj-l" data-p53="mais">ver tudo</button>`:""}${a.link&&!p53Master()?`<span class="hj-mu">A análise está na pasta do cliente (link só para o Gabriel por enquanto).</span>`:""}</div></div>`;
+    ${a.resumo?`<div class="p53-res">${esc(a.resumo)}</div>`:""}
+    <div class="p53-acts">${links}${c?`<button class="hj-b" data-act="csAbrir" data-id="${c.id}">Abrir caso</button>`:""}${a.resumo.length>160?`<button class="hj-l" data-p53="mais">ver tudo</button>`:""}</div>${ops}</div>`;
   h=h.replace('<li class="p36-li', '<li class="p36-li p53-li');
   return h.replace(/<\/li>\s*$/, bloco+"</li>");
 };
+function p53Responder(d, oid){
+  const a=p53Acao(d); const o=a && a.opcoes.find(x=>x.id===oid); if(!o) return;
+  const inp=$("#p53Obs-"+d.id); const obs=inp ? inp.value.trim() : "";
+  const patch={status:"decidido", obs:p36Obs(d, "opção "+o.id+": "+o.txt+(obs?" · obs: "+obs:"")), decidido_por:p36Eu(), decidido_em:new Date().toISOString()};
+  p36Gravar(d.id, patch, ()=>{ logA("decidiu "+(d.codigo||"D?")+" (opção "+o.id+")"+(obs?": “"+obs+"”":"")); save(); toast("Decisão "+(d.codigo||"")+" gravada: opção "+o.id+". O agente lê na retomada."); });
+}
 document.addEventListener("click", e=>{
   const b=e.target.closest && e.target.closest("[data-p53]"); if(!b) return;
   e.preventDefault();
-  if(b.dataset.p53==="mais"){ const an=b.closest(".p53-an"); if(!an) return; an.classList.toggle("aberta"); b.textContent=an.classList.contains("aberta")?"menos":"ver tudo"; }
+  if(b.dataset.p53==="mais"){ const an=b.closest(".p53-an"); if(!an) return; an.classList.toggle("aberta"); b.textContent=an.classList.contains("aberta")?"menos":"ver tudo"; return; }
+  if(b.dataset.p53==="opt"){ const d=(ui.p36.L||[]).find(x=>String(x.id)===String(b.dataset.id)); if(d) p53Responder(d, b.dataset.o); }
 });
 (function(){ const st=document.createElement("style"); st.id="p53Css"; st.textContent=
    ".p36-cd .hj-lista>li.p53-li{flex-wrap:wrap}.p53-an{flex-basis:100%;margin:6px 0 2px;padding:8px 10px;border-left:3px solid var(--hl);background:var(--hc);border-radius:8px}"
  + ".p53-ct{font-size:12px;color:var(--hm);margin-bottom:4px}.p53-res{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;line-height:1.4;white-space:pre-line}"
- + ".p53-an.aberta .p53-res{display:block;-webkit-line-clamp:unset}.p53-acts{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;align-items:center}.p53-acts a.hj-b{text-decoration:none;display:inline-block}";
+ + ".p53-an.aberta .p53-res{display:block;-webkit-line-clamp:unset}.p53-acts{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;align-items:center}.p53-acts a.hj-b{text-decoration:none;display:inline-block}"
+ + ".p53-ops{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}.p53-obs{width:150px;display:inline-block;margin:0;padding:6px 8px}.p53-dica{margin-top:4px;font-size:12px}";
  document.head.appendChild(st); })();
 /* ================= fim do Pacote 53 · DECISÕES DE HOJE MOSTRAM A ANÁLISE ================= */
 /* ================= INÍCIO ================= */
