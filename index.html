@@ -17650,6 +17650,154 @@ html[data-theme='dark'] .p62-v .p61-tag.pz,html[data-theme='dark'] .p62-v .p61-t
 .p62-v .p61-hero{border-bottom:1px solid var(--hl)}
 `; document.head.appendChild(st); })();
 /* ================= fim do Pacote 62 · AJUSTES VISUAIS ================= */
+/* ================= Pacote 63 · CLIENTE NOVO DO WHATSAPP (29/11/2026, modo teste) ================= */
+/* Um botão para a Ellen cadastrar o cliente no mesmo dia em que o grupo do WhatsApp nasce: nome, assunto e dono, numa janela só. */
+/* Cria a pessoa (como a janela "Adicionar pessoa" cria: papel Cliente, origem WhatsApp) e o caso (como a janela "Novo caso" cria), */
+/* na primeira etapa da esteira de Atendimento ("1. Contato"), com um registro "grupo criado em DD/MM". Se já existir pessoa com o */
+/* mesmo nome, usa a ficha que existe em vez de duplicar. O caso nasce marcado "só no WhatsApp" (campo novo soWhats dentro do caso, */
+/* aditivo): enquanto a conversa fica só no grupo, ele não conta como parado em lugar nenhum (Parados no seu nome, Hoje da Ellen, */
+/* Sala do Alan, Equipe, relatório do dia). A marca sai sozinha quando o caso muda de etapa, ou pelo botão "Cliente veio para a */
+/* esteira" dentro do caso. Onde fica: + Criar (primeiro item), topo de Atendimentos e casos, atalhos da Hoje do Gabriel e da Ellen. */
+/* Grava pelos caminhos de sempre (snap, save, logA). Nenhuma seção criada, removida ou renomeada. */
+function p63Col(){
+  const F=funil();
+  if(typeof esAtivo==="function" && esAtivo()){ return esK("CTT") || esK("AG") || esCols("A")[0] || F[0]; }
+  return F[0];
+}
+function p63Donos(){ return TF_RESP.filter(r=>r!=="Sócios"); }
+function p63Etapa(col){ return String((col&&col.nome)||"").replace(/^\d+\.\s*/,""); }
+function p63Nomes(){ return psAll().map(p=>String(p.nome||"").trim()).filter(Boolean).sort((a,b)=>a.localeCompare(b)); }
+function p63Modal(){
+  if(!ui.me){ whoModal(false); return; }
+  closeModal();
+  const col=p63Col();
+  const dono=p63Donos().includes(ui.me) ? ui.me : "Gabriel";
+  modal("Cliente novo do WhatsApp", `<div class="cb-form p63-form">
+    <p class="muted cb-span p63-dica">Cadastre no mesmo dia em que o grupo do WhatsApp nasce. Cria a pessoa e o caso de uma vez, em <b>${esc(p63Etapa(col)||"Contato")}</b>. Enquanto a conversa fica só no grupo, o caso não entra em "Parados".</p>
+    <div class="df cb-span"><label>Nome do cliente</label><input class="inp" id="p63Nome" list="p63Lista" placeholder="Como está no WhatsApp" autocomplete="off"><datalist id="p63Lista">${p63Nomes().map(n=>`<option value="${esc(n)}">`).join("")}</datalist><small class="muted p63-ja" id="p63Ja"></small></div>
+    <div class="df cb-span"><label>Assunto</label><input class="inp" id="p63Assunto" placeholder="Ex.: Divórcio · Revisão do contrato de aluguel"></div>
+    <div class="df cb-span"><label>Dono</label><select class="inp" id="p63Dono">${p63Donos().map(r=>`<option ${r===dono?"selected":""}>${esc(r)}</option>`).join("")}</select></div>
+  </div>`, [{label:"Cancelar"},{label:"Cadastrar", cls:"primary", fn:()=>p63Gravar()}]);
+  setTimeout(()=>{ const i=$("#p63Nome"); if(i) i.focus(); }, 30);
+}
+function p63Aviso(){
+  const i=$("#p63Nome"), s=$("#p63Ja"); if(!i || !s) return;
+  const p=psPorNome(i.value);
+  s.textContent = p ? "Já existe uma ficha com esse nome: o caso novo entra nela, sem duplicar." : "";
+}
+function p63Gravar(){
+  const iN=$("#p63Nome"), iA=$("#p63Assunto"), iD=$("#p63Dono"); if(!iN || !iA || !iD) return false;
+  const nome=iN.value.trim(), ass=iA.value.trim(), dono=iD.value||ui.me||"Gabriel";
+  if(!nome){ toast("Escreva o nome do cliente."); iN.focus(); return false; }
+  if(!ass){ toast("Escreva o assunto."); iA.focus(); return false; }
+  if(esSensivel(nome) || esSensivel(ass)){ toast("Parece ter senha ou CPF: isso não entra no Mapa."); return false; }
+  snap();
+  const agora=Date.now(), hoje=isoDia(), quem=ui.me||"?";
+  let p=psPorNome(nome), pNova=false;
+  if(!p){
+    p={id:uid(), t:agora, quem, nome, papel:"Cliente", tipo:"PF", tel:"", email:"", cidade:"", origem:"WhatsApp", interesse:false, doc:"", nasc:"", end:"", fixado:"", obs:""};
+    psAll().push(p); pNova=true;
+  }
+  const col=p63Col();
+  const c={id:uid(), t:agora, quem, registros:[], titulo:ass, pessoa:p.id, coluna:col.id, resp:dono, area:"", etiquetas:[], origem:"WhatsApp", movidoEm:agora, canal:"whatsapp", soWhats:true, soWhatsEm:hoje};
+  c.registros.push({id:uid(), t:agora, quem, txt:"Cliente novo pelo WhatsApp: grupo criado em "+fmtIso(hoje)+". Dono: "+dono+". Por enquanto a conversa fica só no grupo."});
+  csAll().push(c);
+  logA("cadastrou cliente novo do WhatsApp: “"+ass+"”"+(pNova?" (pessoa nova)":" (ficha que já existia)"), "");
+  save(); render();
+  toast((pNova?"Pessoa e caso criados":"Caso criado na ficha que já existia")+" em "+(p63Etapa(col)||"Contato")+".", ()=>{ undo(); render(); });
+  return true;
+}
+function p63Sair(c, motivo){
+  c=csGet(c.id)||c; if(!c || !c.soWhats) return;
+  snap();
+  c.soWhats=false; c.soWhatsFim=isoDia();
+  (c.registros=c.registros||[]).push({id:uid(), t:Date.now(), quem:ui.me||"?", txt:"Saiu do \"só no WhatsApp\": "+(motivo||"o cliente passou a ser atendido na esteira")+"."});
+  logA("marcou que o caso “"+c.titulo+"” saiu do só WhatsApp");
+  save();
+}
+/* ---------- Onde o botão aparece ---------- */
+Object.assign(PACT, { p63Novo:()=>p63Modal() });
+if(typeof ACT!=="undefined") Object.assign(ACT, { p63Novo:()=>p63Modal() });
+const p63CriarBase = criarMenu;
+criarMenu = function(){
+  p63CriarBase.apply(this, arguments);
+  const g=document.querySelector("#modalRoot .cr-g");
+  if(g && !g.querySelector('[data-act="p63Novo"]')) g.insertAdjacentHTML("afterbegin", `<button class="cr-b p63-cr" data-act="p63Novo" data-crm="1">Cliente novo do WhatsApp</button>`);
+};
+const p63CasosBase = viewCasos;
+viewCasos = function(){
+  const h=p63CasosBase.apply(this, arguments);
+  const alvo=`<button class="btn primary" data-act="csNovo"`;
+  const i=h.indexOf(alvo); if(i<0) return h;
+  return h.slice(0,i)+`<button class="btn" data-act="p63Novo" title="Cria pessoa e caso de uma vez, no dia em que o grupo nasce">Cliente novo do WhatsApp</button>`+h.slice(i);
+};
+const p63HjDuranteBase = hjDurante;
+hjDurante = function(){
+  const h=p63HjDuranteBase.apply(this, arguments);
+  const alvo=`<button class="hj-pill" data-act="atNovo">+ Novo cliente</button>`;
+  return h.indexOf(alvo)>=0 ? h.replace(alvo, `<button class="hj-pill" data-act="p63Novo">+ Cliente novo do WhatsApp</button>`+alvo) : h;
+};
+const p63HjeDuranteBase = hjeDurante;
+hjeDurante = function(){
+  const h=p63HjeDuranteBase.apply(this, arguments);
+  const alvo=`<div class="hj-linha"><button class="hj-l" data-hje="msgEt">Mensagem pronta da etapa</button>`;
+  return h.indexOf(alvo)>=0 ? h.replace(alvo, `<div class="hj-linha"><button class="hj-l" data-act="p63Novo">+ Cliente novo do WhatsApp</button><button class="hj-l" data-hje="msgEt">Mensagem pronta da etapa</button>`) : h;
+};
+/* ---------- Caso só no WhatsApp nunca conta como parado ---------- */
+const p63ParadoBase = eqParado;
+eqParado = function(c){ return (c && c.soWhats) ? 0 : p63ParadoBase.apply(this, arguments); };
+if(typeof p55Lista==="function"){
+  const p63P55Base = p55Lista;
+  p55Lista = function(){ return p63P55Base.apply(this, arguments).filter(c=>!c.soWhats); };
+}
+const p63CardBase = esCard;
+esCard = function(c, ativo){
+  let h=p63CardBase.apply(this, arguments);
+  if(!c || !c.soWhats) return h;
+  h=h.replace('class="kb-d late"', 'class="kb-d"');
+  const alvo=`<span class="grow"></span>`;
+  const i=h.indexOf(alvo);
+  return i<0 ? h : h.slice(0,i)+`<span class="etq p63-etq" title="A conversa está só no grupo do WhatsApp por enquanto; não conta como parado">WhatsApp</span>`+h.slice(i);
+};
+const p63MoverBase = esMover;
+esMover = function(c, destId){
+  const antes=c ? (csGet(c.id)||c).coluna : null;
+  p63MoverBase.apply(this, arguments);
+  const cc=c ? csGet(c.id) : null;
+  if(cc && cc.soWhats && antes!==null && cc.coluna!==antes){ p63Sair(cc, "o caso mudou de etapa"); }
+};
+/* ---------- Dentro do caso: aviso e botão para encerrar o "só WhatsApp" ---------- */
+function p63Faixa(c){
+  if(!c || !c.soWhats) return "";
+  return `<div class="p63-faixa" id="p63Faixa"><span class="etq p63-etq">WhatsApp</span><span>Só no grupo do WhatsApp desde ${esc(fmtIso(c.soWhatsEm||isoDia(new Date(c.t||Date.now()))))} · não conta como parado.</span><span class="grow"></span><button class="btn sm" data-p63="sair" data-id="${c.id}" title="Marca que o cliente passou a ser atendido na esteira; a partir daí o caso conta como qualquer outro">Cliente veio para a esteira</button></div>`;
+}
+const p63ModalBase = csModal;
+csModal = function(c, pre){
+  p63ModalBase.apply(this, arguments);
+  try{
+    const cc=c && c.id ? (csGet(c.id)||c) : null; if(!cc || !cc.soWhats) return;
+    const root=$("#modalRoot .modal"); if(!root || root.querySelector("#p63Faixa")) return;
+    const f=root.querySelector(".cb-form"); if(f) f.insertAdjacentHTML("beforebegin", p63Faixa(cc));
+  }catch(e){ console.warn("p63", e); }
+};
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest("[data-p63]"); if(!b) return;
+  e.preventDefault();
+  if(b.dataset.p63==="sair"){
+    const c=csGet(b.dataset.id); if(!c) return;
+    p63Sair(c, "o cliente passou a ser atendido na esteira");
+    render(); closeModal();
+    if(typeof csModalEs==="function") csModalEs(c); else csModal(c);
+    toast("Pronto: a partir de agora este caso conta como qualquer outro.");
+  }
+});
+document.addEventListener("input", e=>{ if(e.target && e.target.id==="p63Nome") p63Aviso(); });
+(function(){ const st=document.createElement("style"); st.id="p63Css"; st.textContent=
+   ".p63-dica{margin:0 0 4px;font-size:13px;line-height:1.45}.p63-ja{display:block;margin-top:4px;min-height:1em}.p63-cr{border-color:var(--accent);color:var(--accent)}"
+  +".p63-etq{background:rgba(31,107,69,.10);color:#1f6b45;border-color:rgba(31,107,69,.25)}html[data-theme='dark'] .p63-etq{background:rgba(120,200,160,.14);color:#9fdcbb;border-color:rgba(120,200,160,.3)}"
+  +".p63-faixa{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 12px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font-size:13px;background:var(--surface)}";
+ document.head.appendChild(st); })();
+/* ================= fim do Pacote 63 · CLIENTE NOVO DO WHATSAPP ================= */
 /* ================= INÍCIO ================= */
 render();
 updUndo();
