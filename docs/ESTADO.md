@@ -1,11 +1,11 @@
 # Estado atual do Mapa
 
-Atualizado em 29/11/2026, 00h25 (ver `docs/HANDOFF-2026-11-28.md`). Banco na **rev 960**.
+Atualizado em 29/11/2026, 01h (ver `docs/HANDOFF-2026-11-28.md`). Banco na **rev 960**.
 
 ## Em teste, não publicado (28/11)
 
-- Pacotes 37 a 40: **publicados em 29/11, 00h** (abaixo). Nova fila (Pacotes 41 a 45) em ramos de teste; ver `docs/HANDOFF-2026-11-28.md`, seção 2.
-- **Ficha 11 · tela Equipe** aprovada pelo Gabriel em 29/11 para esta rodada (Pacote 44).
+- **Pacotes 41 a 45** (fila de 29/11, madrugada), um ramo cada, testados na cópia de estudo sem banco, aguardando "aprovado, publica" um por vez. Ordem recomendada: **45** (tela Como trabalhamos, só leitura) → **44** (tela Equipe com os 10 agentes; cria a seção `agentes`) → **42** (transcrição da consulta vira resumo em 3 partes) → **43** (fechamento do Gabriel no Retorno; Ellen vê o Protocolo da semana para acompanhar e cobrar) → **41** (Passar ao jurídico com o pacote de 9 itens, quem conduz e aviso a quem recebe). Detalhe: `docs/fichas/FICHA-12-PACOTES-41-45.md`.
+- Desenhos prontos para decisão: `docs/estudo/VERA-ENTRADA-WHATSAPP.md` e `docs/estudo/AGENTE-COBRANCA-CONTATO.md`.
 - Skill `casos-parados` ajustada no mesmo ramo (revisões em lote não contam como andamento; Protocolado com pendência entra na lista).
 - O Pacote 35 foi publicado em 28/11 à noite (abaixo).
 - **Ficha S1 · Sala:** SQL pronto em `docs/fichas/FICHA-S1-SALA.md`. **Adiada, sem data, por decisão do Gabriel em 28/11: a Rafa e a Lys precisam da Sala livre** (não são do grupo e não podem digitar senha). Nada da S1 foi rodado. Caminho possível quando voltar: o código ir embutido no link (`sala.html#c=CODIGO`, que o `sala.html` já lê e guarda), sem ninguém digitar nada. A porta segue aberta.
@@ -55,7 +55,8 @@ Atualizado em 29/11/2026, 00h25 (ver `docs/HANDOFF-2026-11-28.md`). Banco na **r
 
 ## Últimas fichas
 
-- **Ficha 11** — tela Equipe com os 10 agentes (28/11/2026, para aprovar).
+- **Ficha 12** — Pacotes 41 a 45 (29/11/2026, em teste).
+- **Ficha 11** — tela Equipe com os 10 agentes (aprovada em 29/11/2026; construída como Pacote 44).
 - **Ficha 10** — Pacotes 37 a 40 (publicados em 29/11/2026).
 - **Ficha 09** — Pacote 36, Decisões de hoje + faxina guiada (publicada em 28/11/2026).
 - **Ficha 08** — Pacote 35, Prazos adiantados + caso no prazo (S2), publicada em 28/11/2026. **Ficha S1** (Sala) adiada sem data.

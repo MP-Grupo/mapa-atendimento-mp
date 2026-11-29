@@ -32,7 +32,7 @@ Falta: confirmação e lembrete automáticos ao cliente (Agente de Atendimento);
 | Registrar atendimento no caso (tipo, data, link do arquivo, resumo) | caso › Histórico de atendimento | `casos[].registros` |
 | Transcritor M&P (modo pasta) grava a transcrição na pasta do cliente | fora do Mapa (`docs/estudo/TRANSCRITOR-MODO-PASTA.md`) | arquivo .txt na pasta |
 
-Em teste (Pacote 42): colar a transcrição no caso e ela virar andamento com o roteiro do resumo (o que contou, o que pediu, o que ficou combinado). Falta: o resumo feito por agente, sem ninguém editar.
+**Em teste (Pacote 42, ramo `pacote-42-transcricao`):** colar a transcrição no caso; o Mapa monta o roteiro do resumo em 3 partes (por regras simples) e a pessoa registra. Falta: o resumo feito por agente, sem ninguém editar.
 
 ## 4. Documentos e viabilidade (Ellen cobra, Gabriel estuda)
 
@@ -52,7 +52,7 @@ Falta: Agente de Análise dentro do Mapa (botão no caso, via Edge Function).
 | Colunas 4. Retorno e 5. Fechamento, com portão (honorários, procuração, contrato) e trava para o jurídico | Atendimentos e casos; caso › Etapa | `funil`, `casos[].chk` |
 | Mensagens de retorno (viável / não viável) | Hoje da Ellen › Mensagem pronta da etapa | `biblioteca.mensagens` |
 
-Em teste (Pacote 43): o fechamento como passo do Gabriel dentro do Retorno; a Ellen prepara contrato, procuração e boleto. Falta: Agente de Contratos e Financeiro (contrato, procuração, assinatura, boleto no Asaas).
+**Em teste (Pacote 43, ramo `pacote-43-esteira-ajustada`):** bloco "Fechamento · passo do Gabriel" no Retorno (Fechou / Não fechou) e a lista do que a Ellen prepara (contrato, procuração, boleto). Falta: Agente de Contratos e Financeiro.
 
 ## 6. Passagem ao jurídico (Gabriel e Ellen passam)
 
@@ -61,7 +61,7 @@ Em teste (Pacote 43): o fechamento como passo do Gabriel dentro do Retorno; a El
 | Botão "Passar ao jurídico" (só com os 3 itens do portão) | caso › Etapa 5. Fechamento | `casos[].coluna`, `casos[].jur` |
 | Responsável jurídico (Alan ou Evaldo) e "em conjunto com o Grupo" | caso › Editar dados · **pronto (Pacote 35)** | `casos[].respJur`, `conjunto` |
 
-Em teste (Pacote 41): o botão mostra o pacote de 9 itens (relato, documentos, cadastro, pasta, estudo, viabilidade, contrato, boleto, tudo assinado), pergunta quem conduz e avisa quem recebe (recado e tarefa). Falta: Agente Auditor conferindo o pacote.
+**Em teste (Pacote 41, ramo `pacote-41-passagem`):** o botão da etapa 5 confere o pacote de 9 itens, pergunta quem conduz (Alan, Evaldo ou Gabriel) e avisa quem recebe com recado e tarefa. Falta: Agente Auditor conferindo o pacote.
 
 ## 7. Produção (Alan e Evaldo; Gabriel em alguns)
 
@@ -82,7 +82,7 @@ Falta: botão "Produzir" e "Auditar" no caso (agentes via API).
 | Botão "Abrir no eproc", caso ligado ao prazo | **pronto (Pacote 35)**; link a confirmar com o Alan | `prazos[].casoId`, `eproc` |
 | "Cumprida" visível na linha da audiência; só iniciais nos cards | **pronto (Pacotes 38 e 40, 29/11)** | exibição |
 
-Em teste (Pacote 43): a Ellen vê o Protocolo da semana para acompanhar e cobrar, sem protocolar. Falta: Agente de Prazos lendo o DJEN (API devolveu 403; teste no navegador pendente).
+**Em teste (Pacote 43):** a Ellen vê o Protocolo da semana inteiro para acompanhar e cobrar, sem os botões de protocolar; cartão na Hoje dela. Falta: Agente de Prazos lendo o DJEN (API devolveu 403; teste no navegador pendente).
 
 ## 9. Acompanhamento e fim (quem conduz; Ellen avisa o cliente)
 
@@ -114,4 +114,4 @@ Falta: régua rodando (D0 a D+30) com responsável definido (80 cobranças sem d
 | Painel e dados: cópias automáticas, baixar e restaurar cópia | Painel e dados › Dados (nunca sai) |
 | Permissões por papel e acesso às áreas | `perfis`, `areaAcesso` |
 
-Em teste: tela **Equipe** com as pessoas e os 10 agentes (Pacote 44, Ficha 11) e tela **Como trabalhamos** com as 10 etapas (Pacote 45). Falta: menu em salas (34 telas → 10), versão para celular, dados sensíveis em tabela protegida (S4).
+**Em teste:** tela **Equipe** com as pessoas e os 10 agentes (Pacote 44, ramo `pacote-44-equipe`, Ficha 11) e tela **Como trabalhamos** com as 10 etapas (Pacote 45, ramo `pacote-45-como-trabalhamos`). Falta: menu em salas (34 telas → 10), versão para celular, dados sensíveis em tabela protegida (S4).
