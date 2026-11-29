@@ -39,7 +39,7 @@ Falta: confirmação e lembrete automáticos ao cliente (Agente de Atendimento);
 | Já faz | Onde | Dados |
 |---|---|---|
 | Lista de documentos do caso, essencial/complementar, pedido pronto para o WhatsApp | caso › Documentos pedidos ao cliente | `casos[].docsLista` |
-| Lista padrão por área, data do pedido, cobrança D+3/D+5/D+10 na Hoje da Ellen com mensagem pronta e tarefa ao Gabriel em D+10 | Hoje da Ellen › Documentos a cobrar | `docsLista[].pedidoEm`, `cobradoEm[]` · **pronto (Pacote 37, 29/11)** |
+| Lista padrão por área, data do pedido, cobrança D+3/D+5/D+10 na Hoje da Ellen com mensagem pronta e tarefa ao Gabriel em D+10 | Hoje da Ellen › Documentos a cobrar | `docsLista[].pedidoEm`, `cobradoEm[]` · **pronto (Pacote 37, 29/11)** · lista por área editável em Ajustes **em teste (Pacote 58)** |
 | Prazo de viabilidade e retorno (D0, viabilidade até, retorno até) | caso › Etapa | `casos[].d0`, `viabAte`, `retornoAte` |
 | "Rode a pasta" (análise completa da pasta) | skill no Claude do Gabriel (`docs/skills/rode-a-pasta`) | resultado em `06 Resultados da IA` e, pela ponte, no caso |
 
@@ -89,10 +89,10 @@ Falta: Agente de Análise dentro do Mapa (botão no caso, via Edge Function).
 | Já faz | Onde | Dados |
 |---|---|---|
 | Andamentos e histórico do caso; casos parados na Hoje do Gabriel, da Ellen e do Alan | caso; Hoje (Começar o dia) | `casos[].registros`, `movidoEm` |
-| Decisões D# do fechamento com Decidir, Delegar e Nova data; faxina das atrasadas | Hoje do Gabriel · **pronto (Pacote 36)** | tabela `fechamento_itens`, `tarefas`, `prefs["Gabriel"].dec` |
+| Decisões D# do fechamento com Decidir, Delegar e Nova data; faxina das atrasadas | Hoje do Gabriel · **pronto (Pacote 36)** · análise do agente na decisão (opções viram botões) e no caso (estado da conversa) **em teste (Pacotes 53 e 54; precisa da Ficha 15)** | tabela `fechamento_itens`, `tarefas`, `prefs["Gabriel"].dec` |
 | Skill casos parados (segunda 7h) | Claude do Gabriel (`docs/skills/casos-parados`) | lê o Mapa, grava pela ponte |
 
-Falta: "Texto de status" ao cliente (Agente de Atendimento); encerramento e repasse com POP próprio (`docs/pops/POP-REPASSE-AO-JURIDICO.md` é rascunho).
+**Em teste (Pacotes 55, 57 e 59):** "Parados no seu nome" com o comando DESAFOGA em lote na Hoje do Gabriel; recados dentro do caso e botão "Texto de status" para a Ellen copiar; etapas 9 e 10 por dentro com as regras decididas em 29/11. Falta: encerramento e repasse com POP próprio (`docs/pops/POP-REPASSE-AO-JURIDICO.md` é rascunho); perguntas "a definir com os sócios".
 
 ## 10. Setor de cobranças (Evaldo e Ellen; carteira dos credores do Grupo)
 
@@ -113,6 +113,6 @@ Falta: régua rodando (D0 a D+30) com responsável definido (80 cobranças sem d
 | Recados (post-its), chat, pedidos, avisos fixados | Recados; Chat da equipe; Pedidos |
 | Painel e dados: cópias automáticas, baixar e restaurar cópia | Painel e dados › Dados (nunca sai) |
 | Permissões por papel e acesso às áreas | `perfis`, `areaAcesso` |
-| Central de controle (só master): semana por pessoa, alertas, produção, acessos só leitura | **pronto (Pacote 49, 29/11)** |
+| Central de controle (só master): semana por pessoa, alertas, produção, acessos só leitura | **pronto (Pacote 49, 29/11)**; indicadores (casos em produção no nome do Gabriel, análises aguardando decisão) e atribuição de responsável em lote com "aprovado" e desfazer **em teste (Pacote 56)** |
 
 **Pronto (29/11):** tela **Equipe** com as pessoas e os 10 agentes (Pacote 44, Ficha 11) e tela **Como trabalhamos** com as 10 etapas (Pacote 45). **Pronto (29/11, 13h):** Faz / Nunca em cada agente (Pacote 48) e cada etapa do Como trabalhamos aberta por dentro, em 8 partes (Pacote 47; 13 textos ainda "a escrever com o Gabriel"). Falta: menu em salas (34 telas → 10), versão para celular, dados sensíveis em tabela protegida (S4).

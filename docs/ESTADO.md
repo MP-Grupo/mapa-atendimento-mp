@@ -1,9 +1,13 @@
 # Estado atual do Mapa
 
-Atualizado em 29/11/2026, 13h35 (ver `docs/HANDOFF-2026-11-28.md`). Banco na **rev 967** (51 seções).
+Atualizado em 29/11/2026, 14h55 (ver `docs/HANDOFF-2026-11-28.md`). Banco na **rev 971** (51 seções); cópia exata em `Dropbox/backup/Mapa/2026-11-29-1401.json`.
 
 ## Em teste, não publicado (28/11)
 
+- **Pacotes 53 a 59** (rodada C de 29/11: agente que desafoga os casos + pendências), um ramo cada, testados na cópia de estudo sem banco como Gabriel, Ellen, Alan e Evaldo, aguardando "aprovado, publica" um por vez. Ordem sugerida: **55** (Parados no seu nome + comando DESAFOGA em lote) → **53** (decisões com a análise, opções do agente viram botões) → **54** (análise e estado da conversa no caso) → **56** (Central: indicadores e atribuição em lote com "aprovado") → **57** (recados no caso e Texto de status) → **58** (documentos por área editáveis em Ajustes) → **59** (Como trabalhamos, etapas 9 e 10 com o texto do Gabriel). Detalhe: `docs/fichas/FICHA-16-PACOTES-53-59.md`.
+- **Ficha 15 · bug do fechamento** (faixa vermelha): o banco recusa `decidido` e `delegado`; SQL de uma linha de regra e o desfazer prontos em `docs/fichas/FICHA-15-BUG-STATUS-FECHAMENTO.md`, **esperando o "aprovado"**; precisa estar feito antes de segunda 30/11, 18h47. Pré-requisito do Pacote 53.
+- **3 propostas visuais da Hoje** (rodada visual, item 9): na cópia de estudo, com dados reais só em leitura: `http://localhost:5503/?como=Gabriel&visual=a` (calendário no centro), `&visual=b` (painel de cartões com números grandes) e `&visual=c` (ousada, com movimento e profundidade). Prints em `C:\Users\gabri\mapa-estudo\prints\visual-*.jpg`. Esperando a escolha do Gabriel; depois o estilo vai tela por tela, em teste.
+- **Só desenho:** `docs/estudo/AGENTE-ANALISE-VIA-API.md` (primeiro agente pela API: Chamar na Equipe, Edge Function com chave em Secrets e teto, leitura do Dropbox, custo de ~US$ 0,76 a 1,76 por análise no Opus 5.5) e as Fichas 17 (13 prazos com nome completo) e 18 (renomear a coluna "5. Fechamento"), sem executar.
 - Regras decididas em 29/11 já gravadas em `docs/ESTEIRA-COMPLETA.md` e `docs/pops/POP-TRIAGEM-E-RETORNO.md`.
 - Desenhos prontos para decisão: `docs/estudo/VERA-ENTRADA-WHATSAPP.md` e `docs/estudo/AGENTE-COBRANCA-CONTATO.md`.
 - Skill `casos-parados` ajustada no mesmo ramo (revisões em lote não contam como andamento; Protocolado com pendência entra na lista).
@@ -62,6 +66,10 @@ Atualizado em 29/11/2026, 13h35 (ver `docs/HANDOFF-2026-11-28.md`). Banco na **r
 
 ## Últimas fichas
 
+- **Ficha 18** — Renomear a coluna "5. Fechamento" (29/11/2026, desenho).
+- **Ficha 17** — 13 prazos com nome completo gravado (29/11/2026, desenho).
+- **Ficha 16** — Pacotes 53 a 59, agente que desafoga + pendências (29/11/2026, em teste).
+- **Ficha 15** — Bug do fechamento: CHECK de status (29/11/2026, SQL esperando "aprovado").
 - **Ficha 14** — Pacotes 49 a 52 e 39b (29/11/2026, publicados às 13h20 a 13h31).
 - **Ficha 13** — Pacotes 46 a 48 (29/11/2026, publicados às 12h58 a 13h03).
 - **Ficha 12** — Pacotes 41 a 45 (publicados em 29/11/2026).
