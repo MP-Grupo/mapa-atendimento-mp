@@ -1,6 +1,6 @@
 # Ficha 14 · Pacotes 49 a 52 e 39b (fila de 29/11/2026, 12h30)
 
-**Pedida por:** Gabriel (rodada de 29/11, segunda mensagem da tarde, autonomia por faixa) · **Base:** decisões do Gabriel de 29/11 gravadas em `docs/ESTEIRA-COMPLETA.md` (etapas 6, 7 e 8) · **Situação:** construídos em ramos de teste e testados na cópia de estudo sem banco. **Nada publicado.** Prints enviados ao Gabriel no chat.
+**Pedida por:** Gabriel (rodada de 29/11, segunda mensagem da tarde, autonomia por faixa) · **Base:** decisões do Gabriel de 29/11 gravadas em `docs/ESTEIRA-COMPLETA.md` (etapas 6, 7 e 8) · **Situação:** **publicados em 29/11/2026, 13h20 a 13h31, na ordem 39b → 50 → 51 → 52 → 49** (ver "Publicação" no fim). Prints enviados ao Gabriel no chat.
 
 | Pacote | Ramo | Para quem | Ordem recomendada de publicação |
 |---|---|---|---|
@@ -69,4 +69,16 @@ Grava só `prazos[].prot.verAntes {quem, em, liberadoEm}`. Nenhuma seção nova.
 - 52: "Puxar as 1 sem dono para o Gabriel" em Prazos; cartão "Suas audiências" na Hoje do Gabriel com a audiência de 02/12 e "sem roteiro"; campo do roteiro e pedido de preparação copiado; como Ellen, cartão "Avisar clientes dos protocolos" com a mensagem pronta e "Avisei".
 - 49: Central com as 4 abas; semana por pessoa (Alan 16 prazos); alertas (10 vencendo sem minuta, 3 documentos parados, 47 sem dono); produção com "Quero ver antes de protocolar" marcado no P1; acessos com áreas, agentes e regras; como Alan o item do menu não aparece.
 
-Nenhum dos cinco foi testado no site oficial.
+Antes de cada envio, o `index.html` unido (com os pacotes já no ar) foi aberto na cópia de estudo sem banco: Gabriel, Ellen, Alan e Evaldo, mais as telas Atendimentos e casos (50), Cobranças (51), Prazos (52) e a Central com as 4 abas (49), sem erro. No site oficial, só a abertura (tela de entrada, sem erro no console) foi conferida depois de cada publicação.
+
+## Publicação (29/11/2026, 13h20 a 13h31)
+
+| Pacote | Merge no `main` | Hora | Conflito no fim do `index.html` | Site |
+|---|---|---|---|---|
+| 39b | `e429c48` | 13h20 | esperado, união (47 antes, 39b depois) | no ar em 50 s |
+| 50 | `25eb5b7` | 13h23 | esperado, união | no ar em 40 s |
+| 51 | `1d4de7b` | 13h25 | esperado, união | no ar em 40 s |
+| 52 | `5ead011` | 13h27 | esperado, união | no ar em 50 s |
+| 49 | `0e6408d` | 13h30 | esperado, união | no ar em 40 s |
+
+Base: cópia de 29/11 13h14 (`mapa-atendimento-copia-2026-11-29T16h14.json`), contagem idêntica ao banco na rev 965. Contagem depois de cada um: 51 seções, nenhum número menor (rev 965 → 967 às 13h24 por uso normal: `log` 1021 → 1026, `tarefas` 167 → 170; o resto idêntico). Procedimento novo, em duas etapas: `preparar.sh <ramo>` (merge sem commit, união, trava de sintaxe com `node --check` nos 4 blocos de script, INÍCIO único), teste na cópia de estudo, `confirmar.sh <marcador> "<msg>"` (commit, push, espera do Pages). Na Central (49), a aba Acessos só lê a tabela `perfis` e o quadro `areaAcesso`; conferido no código do arquivo unido: as únicas gravações do bloco são `prazos[].prot.verAntes` ("quero ver antes" e "vi, pode protocolar"). Ordem dos blocos no fim do arquivo: 36, 40, 39, 38, 37, 45, 44, 42, 43, 41, 48, 46, 47, 39b, 50, 51, 52, 49. Desfazer qualquer um: `git revert -m 1 <merge>` e `git push`.
