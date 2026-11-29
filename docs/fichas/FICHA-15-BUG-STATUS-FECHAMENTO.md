@@ -1,6 +1,6 @@
 # Ficha 15 · Bug do fechamento: o banco recusa "decidido" e "delegado" (item 0 da rodada de 29/11/2026)
 
-**Faixa vermelha** (SQL direto no banco). **Situação: aplicada em 29/11/2026 às 15h00, com o "aprovado" do Gabriel.** Regra conferida no banco (sete valores), nenhuma linha alterada; simulação sem gravar passou (`decidido` e `delegado` aceitos, desfeitos com rollback; 45 pendentes e 3 aprovados como antes). **Falta o passo 2 do teste:** decisão real do Gabriel na Hoje oficial, conferida no banco. Prazo da rotina: segunda, 30/11, 18h47.
+**Faixa vermelha** (SQL direto no banco). **Situação: aplicada em 29/11/2026 às 15h00, com o "aprovado" do Gabriel.** Regra conferida no banco (sete valores), nenhuma linha alterada; simulação sem gravar passou (`decidido` e `delegado` aceitos, desfeitos com rollback; 45 pendentes e 3 aprovados como antes). **Teste real feito às 15h13:** o Gabriel decidiu a D9 (dia 26/11) na Hoje oficial com "Decidir com frase"; no banco a linha ficou `status = decidido`, `decidido_por = Gabriel`, `obs = "Gabriel (Mapa, 29/11 15:13): decidido: feito"`, `aplicado_em` vazio (a rotina da Vera aplica na segunda, 30/11, 18h47). **Ficha concluída.**
 
 ## O problema, confirmado no código e no banco (29/11, só leitura)
 
