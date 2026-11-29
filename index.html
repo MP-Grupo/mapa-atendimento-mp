@@ -15381,6 +15381,144 @@ document.addEventListener("click", e=>{
  + ".p38-ck{accent-color:var(--accent);width:16px;height:16px;margin-right:2px}";
  document.head.appendChild(st); })();
 /* ================= fim do Pacote 38 · BOTÕES QUE TRAVAM ================= */
+/* ================= Pacote 37 · ESTEIRA DE ENTRADA: pasta padrão, checklist por área e cobrança de documentos (Ficha 04 reescrita, 28/11/2026, modo teste) ================= */
+/* Reaproveita o que já existe: pessoas[].pastas, casos[].pastaUrl (esPastaDe), casos[].docsLista {txt, ess, ok} e a mensagem esDocsTexto. */
+/* Novo, tudo aditivo: campos pedidoEm e cobradoEm[] dentro de cada documento da lista; casos[].docsEscalado; listas padrão por área em constante do código. */
+/* Nenhuma seção nova no documento. */
+const P37_PASTAS = ["00 Índice","01 WhatsApp e áudios","02 E-mails e anexos","03 Processo eproc","04 Documentos pessoais","05 Peças","06 Resultados da IA"];
+try{ PASTAS_PADRAO.splice(0, PASTAS_PADRAO.length, ...P37_PASTAS); }catch(e){}
+const P37_DOCS = {
+  "Geral": [["RG e CPF (ou CNH)", true], ["Comprovante de residência", true], ["Procuração assinada", true], ["Contrato de honorários assinado", false]],
+  "Cobrança": [["Título, contrato ou nota do serviço", true], ["Comprovante da entrega ou do serviço prestado", true], ["Planilha dos valores e vencimentos", true], ["Comprovantes de pagamento parcial", false], ["Conversas de cobrança (prints)", false], ["Dados do devedor (nome completo, endereço, telefone)", true]],
+  "Família": [["Certidão de casamento ou de nascimento dos filhos", true], ["Comprovantes de renda (holerite, extrato, declaração)", true], ["Comprovantes das despesas dos filhos", false], ["Conversas de WhatsApp relevantes", false], ["Documentos dos bens (matrícula, CRLV)", false]],
+  "Sucessões": [["Certidão de óbito", true], ["Certidões de casamento e nascimento dos herdeiros", true], ["Documentos dos bens (matrículas, extratos, CRLV)", true], ["Certidões negativas (federal, estadual, municipal)", false], ["Testamento, se houver", false]],
+  "Trabalhista": [["CTPS digital (PDF)", true], ["Contrato de trabalho e termo de rescisão", true], ["Holerites ou contracheques", true], ["Extrato do FGTS", false], ["Cartões-ponto ou escala", false], ["Conversas e e-mails com a empresa", false], ["Nome e telefone de testemunhas", false]],
+  "Previdenciário": [["CNIS (Meu INSS)", true], ["Carta de indeferimento do INSS", true], ["Laudos, exames e atestados", true], ["CTPS", false], ["PPP, se atividade especial", false]],
+  "Consumidor": [["Contrato ou pedido", true], ["Comprovantes de pagamento", true], ["Protocolos de atendimento", true], ["Prints das conversas", false], ["Notas fiscais e fotos", false]],
+  "Empresarial": [["Contrato social e alterações", true], ["Cartão CNPJ", true], ["Contratos em discussão", true], ["Certidões da empresa", false], ["Balanço ou extratos", false], ["Atas e deliberações", false]],
+  "Criminal": [["Cópia do inquérito ou do processo", true], ["Intimações recebidas", true], ["Nome e contato de testemunhas", false], ["Provas (vídeos, áudios, prints)", false]],
+  "Imobiliário": [["Matrícula atualizada do imóvel", true], ["Contrato de compra ou promessa", true], ["Comprovantes de pagamento", true], ["Carnê do IPTU", false], ["Contrato de financiamento", false]],
+  "Tributário": [["Notificações ou autos de infração", true], ["Guias e comprovantes de pagamento", true], ["Extratos do e-CAC ou da prefeitura", false], ["Contrato social", false]],
+  "Cível": [["Contrato ou documento que originou a questão", true], ["Comprovantes de pagamento", true], ["Conversas e e-mails (prints)", false], ["Fotos, laudos ou orçamentos", false]]
+};
+function p37Norm(s){ return String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase(); }
+function p37ListaDe(area){
+  const a=p37Norm(area);
+  for(const k of Object.keys(P37_DOCS)){ if(k==="Geral") continue; if(a && a.includes(p37Norm(k).slice(0,6))) return {area:k, docs:P37_DOCS.Geral.concat(P37_DOCS[k])}; }
+  return {area:"Geral", docs:P37_DOCS.Geral};
+}
+function p37PastaPadrao(nome){
+  copyText(P37_PASTAS.join("\n"), "Nomes das 7 pastas copiados. No Drive, crie a pasta de "+(nome||"cliente")+", cole as subpastas e depois cole o link aqui.");
+  try{ window.open("https://drive.google.com/drive/my-drive", "_blank", "noopener"); }catch(e){}
+}
+function p37Dias(iso){ return iso ? -diasAte(iso) : 0; }
+function p37Fase(dias){ return dias>=10 ? 3 : dias>=5 ? 2 : dias>=3 ? 1 : 0; }
+function p37Pendentes(){
+  return csAll().map(c=>{
+    if(csFim(c)) return null;
+    const D=esDocs(c).filter(d=>!d.ok && d.pedidoEm); if(!D.length) return null;
+    const ped=D.map(d=>d.pedidoEm).sort()[0]; const dias=p37Dias(ped); const fase=p37Fase(dias);
+    const cob=Math.max(0, ...D.map(d=>Array.isArray(d.cobradoEm)?d.cobradoEm.length:0));
+    return {c, D, ped, dias, fase, cob, devida: fase>0 && fase>cob};
+  }).filter(x=>x && x.fase>0).sort((a,b)=>(b.devida-a.devida) || (b.dias-a.dias));
+}
+function p37Msg(x){
+  let t=esDocsTexto(x.c); if(!t) return "";
+  if(x.fase===2) t=t.replace("Para seguirmos com o seu caso, precisamos destes documentos:", "Passando para lembrar: para seguirmos com o seu caso, ainda precisamos destes documentos:");
+  if(x.fase>=3) t=t.replace("Para seguirmos com o seu caso, precisamos destes documentos:", "Ainda não recebemos os documentos abaixo e sem eles não conseguimos avançar com o seu caso. Consegue nos enviar nos próximos dias?");
+  return t;
+}
+function p37Cobrei(c){
+  const hoje=isoDia(); snap();
+  esDocs(c).forEach(d=>{ if(!d.ok && d.pedidoEm){ if(!Array.isArray(d.cobradoEm)) d.cobradoEm=[]; d.cobradoEm.push(hoje); } });
+  const x=p37Pendentes().find(y=>y.c.id===c.id);
+  logA("cobrou os documentos de “"+c.titulo+"” ("+(x?x.cob:"?")+"ª vez)");
+  if(x && x.fase>=3 && !c.docsEscalado){
+    c.docsEscalado=hoje;
+    tfAll().push({id:uid(), t:Date.now(), quem:ui.me||"?", area:"", txt:"Cliente sem mandar documentos há "+x.dias+" dias: decidir se o caso segue, espera ou encerra", resp:"Gabriel", data:p36ProxUtil(), dataComp:"", done:false, status:"pendente", obs:"Criada pela cobrança de documentos (D+10)", pessoa:c.pessoa||"", caso:c.id, prio:"alta", origem:"docs"});
+    logA("abriu tarefa para o Gabriel decidir sobre os documentos de “"+c.titulo+"”");
+  }
+  save(); render(); toast("Cobrança de hoje registrada."+(x&&x.fase>=3&&c.docsEscalado===hoje?" O Gabriel recebeu uma tarefa para decidir.":""), ()=>{ undo(); render(); });
+}
+function p37Pedir(c){
+  const hoje=isoDia(); let n=0; esDocs(c).forEach(d=>{ if(!d.ok && !d.pedidoEm){ d.pedidoEm=hoje; n++; } });
+  if(n) logA("marcou "+n+" documento"+(n>1?"s":"")+" como pedido"+(n>1?"s":"")+" hoje em “"+c.titulo+"”");
+  return n;
+}
+function p37BlocoEllen(){
+  const L=p37Pendentes(); const dev=L.filter(x=>x.devida).length;
+  const rot=f=>f>=3?"D+10":f===2?"D+5":"D+3";
+  return `<div class="hj-cd" id="p37Docs"><div class="hj-n">Documentos a cobrar<span class="hj-grow"></span><span>${dev?dev+" para cobrar hoje":"nada para cobrar hoje"}${L.length>dev?" · "+(L.length-dev)+" em espera":""}</span></div>
+    <ul class="hj-lista" style="margin-top:4px">${L.map(x=>`<li>${x.devida?`<span class="hj-ponto"></span>`:`<span class="hj-h">${rot(x.fase)}</span>`}<span class="hj-x">${esc(x.c.titulo)}${esNome(x.c)?` <span class="hj-mu">· ${esc(esPrimeiro(x.c))}</span>`:""} <span class="hj-mu">· ${x.D.length} documento${x.D.length>1?"s":""} pedido${x.D.length>1?"s":""} há ${x.dias} dias${x.cob?" · cobrado "+x.cob+"x":""}${x.devida?" · <b>"+rot(x.fase)+", cobrar hoje</b>":""}</span></span>
+      <span class="p36-acts"><button class="hj-l" data-p37="msg" data-id="${x.c.id}">Copiar mensagem</button>${x.devida?`<button class="hj-l" data-p37="cobrei" data-id="${x.c.id}">Cobrei hoje</button>`:""}<button class="hj-l" data-act="csAbrir" data-id="${x.c.id}">Abrir</button></span></li>`).join("")||`<li><span class="hj-x hj-mu">Quando um pedido de documentos completar 3, 5 e 10 dias sem resposta, o cliente aparece aqui com a mensagem pronta.</span></li>`}</ul></div>`;
+}
+
+/* ---------- Encaixes ---------- */
+const p37PastasBlocoBase = pastasBloco;
+pastasBloco = function(p){
+  let h=p37PastasBlocoBase(p);
+  const m=`<p class="muted" style="font-size:12px;margin:8px 0 0">Padrão de pastas:`;
+  if(h.indexOf(m)>=0) h=h.replace(m, `<div class="row" style="gap:6px;margin-top:8px"><button class="btn sm" data-p37="pastaPadrao" data-nome="${esc(p.nome||"")}">Criar pasta padrão no Drive</button><span class="muted" style="font-size:12px">copia os nomes das 7 subpastas e abre o Drive</span></div>`+m);
+  return h;
+};
+const p37EsSecBase = esSecHTML;
+esSecHTML = function(c){
+  let h=p37EsSecBase(c);
+  const url=esPastaDe(c);
+  const m1=`<div class="es-reg"><h4 style="margin:0">Histórico de atendimento`;
+  if(h.indexOf(m1)>=0) h=h.replace(m1, `<div class="row" style="gap:6px;margin:-4px 0 10px;flex-wrap:wrap"><button class="btn sm" data-p37="pastaPadrao" data-nome="${esc(esPrimeiro(c))}">Criar pasta padrão no Drive</button>${url?`<a class="btn sm" href="${esc(url)}" target="_blank" rel="noopener">Abrir pasta</a>`:""}<span class="muted" style="font-size:12px">${P37_PASTAS.join(" · ")}</span></div>`+m1);
+  const D=esDocs(c); const semPedido=D.filter(d=>!d.ok && !d.pedidoEm).length; const lp=p37ListaDe(c.area);
+  const m2=`<div class="row es-docadd"`;
+  const status=D.filter(d=>d.pedidoEm).length?`<p class="muted" style="font-size:12px;margin:4px 0 0">${D.filter(d=>!d.ok && d.pedidoEm).map(d=>esc(d.txt)+" · pedido "+esc(fmtIso(d.pedidoEm))+(Array.isArray(d.cobradoEm)&&d.cobradoEm.length?" · cobrado "+d.cobradoEm.length+"x":"")).join(" · ")}</p>`:"";
+  if(h.indexOf(m2)>=0) h=h.replace(m2, `${status}<div class="row" style="gap:6px;margin:8px 0 4px;flex-wrap:wrap"><button class="btn sm" data-p37="docsPadrao" data-id="${c.id}">${D.length?"Acrescentar":"Usar"} a lista padrão (${esc(lp.area)})</button>${semPedido?`<button class="btn sm" data-p37="docsPedir" data-id="${c.id}">Marcar como pedidos hoje (${semPedido})</button>`:""}<span class="muted" style="font-size:12px">A cobrança em D+3, D+5 e D+10 aparece na Hoje da Ellen.</span></div>`+m2);
+  return h;
+};
+const p37EsCardBase = esCard;
+esCard = function(c, ativo){
+  let h=p37EsCardBase(c, ativo); const url=esPastaDe(c); if(!url) return h;
+  const a=`<a class="es-pasta p37-pasta" href="${esc(url)}" target="_blank" rel="noopener" data-p37="abrirPasta" title="Abrir a pasta do cliente">pasta ↗</a>`;
+  const span=`<span class="es-pasta" title="Tem pasta do cliente">pasta</span>`;
+  if(h.indexOf(span)>=0) return h.replace(span, a);
+  const k=h.indexOf(`<div class="kb-f">`); if(k<0) return h;
+  const g=h.indexOf(`<span class="grow"></span>`, k); if(g<0) return h;
+  return h.slice(0,g)+a+h.slice(g);
+};
+const p37HjeDuranteBase = hjeDurante;
+hjeDurante = function(){
+  let h=p37HjeDuranteBase();
+  const m=`<div class="hj-cd"><div class="hj-n">Pendências e missões`;
+  if(h.indexOf(m)>=0) h=h.replace(m, p37BlocoEllen()+m);
+  return h;
+};
+
+document.addEventListener("click", e=>{
+  const a=e.target.closest && e.target.closest("[data-p37='abrirPasta']");
+  if(a){ e.stopPropagation(); return; }
+}, true);
+document.addEventListener("click", e=>{
+  const cp=e.target.closest && e.target.closest("[data-es='docCopiar']");
+  if(cp){ const c=csGet(cp.dataset.id); if(c){ snap(); const n=p37Pedir(c); if(n){ save(); setTimeout(()=>{ render(); const cc=csGet(c.id); if(cc && $("#esSec")) esRefresh(cc); },0); } } return; }
+  const b=e.target.closest && e.target.closest("[data-p37]"); if(!b) return;
+  const a=b.dataset.p37; if(a==="abrirPasta") return;
+  e.preventDefault();
+  const c=b.dataset.id ? csGet(b.dataset.id) : null;
+  if(a==="pastaPadrao"){ p37PastaPadrao(b.dataset.nome||""); return; }
+  if(a==="docsPadrao" && c){
+    const lp=p37ListaDe(c.area); const D=esDocs(c); const ja=new Set(D.map(d=>p37Norm(d.txt)));
+    const novos=lp.docs.filter(([txt])=>!ja.has(p37Norm(txt)));
+    if(!novos.length){ toast("A lista padrão já está toda no caso."); return; }
+    snap(); novos.forEach(([txt, ess])=>D.push({txt, ess:!!ess, ok:false}));
+    logA("incluiu a lista padrão de documentos ("+lp.area+", "+novos.length+" itens) no caso “"+c.titulo+"”");
+    save(); render(); const cc=csGet(c.id); if(cc && $("#esSec")) esRefresh(cc); toast(novos.length+" documentos incluídos ("+lp.area+").", ()=>{ undo(); render(); }); return;
+  }
+  if(a==="docsPedir" && c){ snap(); const n=p37Pedir(c); save(); render(); const cc=csGet(c.id); if(cc && $("#esSec")) esRefresh(cc); toast(n?n+" documento"+(n>1?"s":"")+" marcado"+(n>1?"s":"")+" como pedido"+(n>1?"s":"")+" hoje.":"Nada para marcar.", ()=>{ undo(); render(); }); return; }
+  if(a==="msg" && c){ const x=p37Pendentes().find(y=>y.c.id===c.id); const t=x?p37Msg(x):esDocsTexto(c); if(t) copyText(t, "Mensagem copiada. Cole no WhatsApp do cliente."); return; }
+  if(a==="cobrei" && c){ p37Cobrei(c); return; }
+});
+(function(){ const st=document.createElement("style"); st.id="p37Css"; st.textContent=
+   ".p37-pasta{text-decoration:none;color:var(--accent)!important;border-color:var(--accent)!important}.p37-pasta:hover{background:var(--accent-soft,rgba(13,92,99,.12))}";
+ document.head.appendChild(st); })();
+/* ================= fim do Pacote 37 · ESTEIRA DE ENTRADA ================= */
 
 
 /* ================= INÍCIO ================= */
