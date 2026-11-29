@@ -16535,6 +16535,126 @@ document.addEventListener("click", e=>{
   if(a==="avisei"){ p52Avisei(p); return; }
 });
 /* ================= fim do Pacote 52 · PRAZOS E AUDIÊNCIAS ================= */
+/* ================= Pacote 49 · CENTRAL DE CONTROLE (só master; 29/11/2026, modo teste) ================= */
+/* Um lugar só para o Gabriel controlar o sistema e o escritório: (a) semana por pessoa; (b) alertas só do que saiu do trilho; */
+/* (c) produção: peças em andamento e protocoladas, por responsável, com auditoria, o que mudou, links e "quero ver antes de protocolar"; */
+/* (d) acessos: quem vê o quê hoje, por pessoa e por área, só leitura (mudar permissão é faixa vermelha: ficha e "aprovado"). */
+/* Novo, aditivo: prazos[].prot.verAntes {quem, em, liberadoEm}. Tudo o mais é leitura do que já existe. */
+ui.p49 = ui.p49 || {aba:"semana", perfis:null, perfisEm:0};
+const P49_PESSOAS = ["Gabriel","Alan","Evaldo","Ellen"];
+function p49Master(){ return (typeof souMasterReal==="function") ? souMasterReal() : ui.papel==="master"; }
+function p49Sem(){ let s=""; try{ s=protSemanaAtual(); }catch(e){} return s; }
+function p49Prot(){ const s=p49Sem(); try{ return s ? protDaSemana(s) : []; }catch(e){ return []; } }
+function p49Resp(p){ return p.resp || "Alan"; }
+function p49Ini(s){ return (typeof p47Ini==="function") ? p47Ini(s) : String(s||"").split(/\s+/).map(w=>w[0]?w[0].toUpperCase()+".":"").join(" "); }
+function p49Cli(p){ return (typeof p52Cliente==="function") ? p52Cliente(p) : ((typeof p40Partes==="function")?p40Partes(p.partes):String(p.partes||"")); }
+function p49CasoDe(p){ try{ return (typeof p35CasoDe==="function") ? p35CasoDe(p) : null; }catch(e){ return null; } }
+/* (a) Semana por pessoa */
+function p49Semana(){
+  const h=isoDia(); const S0=p49Prot(); const todos=pzAll().map(pzN);
+  const linhas=P49_PESSOAS.map(n=>{
+    const L=S0.filter(p=>p49Resp(p)===n); const feitos=L.filter(p=>p.done).length; let adi=0; try{ adi=L.filter(protAdiantado).length; }catch(e){}
+    const venc=todos.filter(p=>!p.done && p.data && p.data<h && (p.resp||"Alan")===n).length;
+    const aud=todos.filter(p=>p.tipo==="audiencia" && !p.done && p.data && pzDias(p)>=0 && pzDias(p)<=14 && (p.resp||"Gabriel")===n).length;
+    const T=tfLista().filter(t=>!t.done && t.resp===n); const at=T.filter(t=>t.data && t.data<h).length;
+    const casos=csAll().filter(c=>!csFim(c) && (c.respJur===n || (!c.respJur && c.resp===n))).length;
+    return {n, prazos:L.length, feitos, adi, venc, aud, tarefas:T.length, at, casos};
+  });
+  return `<div class="p49-sec"><h3>Semana de ${esc(p49Sem()?fmtIso(p49Sem()):"—")} por pessoa</h3>
+    <table class="p49-tab"><tr><th>Pessoa</th><th>Prazos da semana</th><th>Protocolados</th><th>Adiantados</th><th>Vencidos sem baixa</th><th>Audiências (14 dias)</th><th>Tarefas abertas</th><th>Casos que conduz</th></tr>
+    ${linhas.map(l=>`<tr><td><span class="p49-dot" style="background:${(typeof COR_PESSOA!=="undefined"&&COR_PESSOA[l.n])||"#999"}"></span><b>${l.n}</b></td><td>${l.prazos}</td><td>${l.feitos}${l.prazos?` <small class="muted">de ${l.prazos}</small>`:""}</td><td>${l.adi}</td><td class="${l.venc?"p49-ruim":""}">${l.venc}</td><td>${l.aud}</td><td>${l.tarefas}${l.at?` <small class="p49-ruim">· ${l.at} atrasadas</small>`:""}</td><td>${l.casos}</td></tr>`).join("")}</table>
+    <p class="muted" style="font-size:12px;margin:6px 0 0">Prazos da semana = Protocolo da semana importado; vencidos = qualquer prazo com data passada e sem baixa; casos = responsável jurídico (ou responsável do caso quando não há).</p></div>`;
+}
+/* (b) Alertas: só o que saiu do trilho */
+function p49Alertas(){
+  const h=isoDia(); const A=[]; const todos=pzAll().map(pzN);
+  todos.filter(p=>p.prot && !p.done && p.data && pzDias(p)<=2 && !(p.prot.minuta||p.prot.minutaPronta)).forEach(p=>A.push({k:"Vencendo sem minuta", t:(p.prot.cod||"")+" · "+p49Cli(p)+" · vence "+fmtIso(p.data), quem:p49Resp(p), act:`data-pt="det" data-id="${p.id}"`, rot:"Abrir"}));
+  todos.filter(p=>!p.done && p.data && p.data<h).forEach(p=>A.push({k:"Sem baixa", t:(p.prot&&p.prot.cod?p.prot.cod+" · ":"")+p49Cli(p)+" · venceu "+fmtIso(p.data), quem:p49Resp(p), act:p.prot?`data-pt="det" data-id="${p.id}"`:`data-act="pzEdit2" data-id="${p.id}"`, rot:"Abrir"}));
+  csAll().filter(c=>!csFim(c) && (esColDe(c).esteira||"A")==="B" && !c.respJur).forEach(c=>A.push({k:"Sem dono", t:"Caso “"+c.titulo+"” no Jurídico sem responsável jurídico", quem:"—", act:`data-act="csAbrir" data-id="${c.id}"`, rot:"Abrir"}));
+  try{ (S.cobrancas||[]).filter(c=>!c.resp && !/pago|encerr/i.test(c.etapa||"")).slice(0,50).forEach(c=>A.push({k:"Sem dono", t:"Cobrança "+p49Ini(c.credor)+" × "+p49Ini(c.devedor)+" sem responsável", quem:"—", act:`data-act="cbVer" data-id="${c.id}"`, rot:"Abrir"})); }catch(e){}
+  try{ if(typeof p50SemConfirmar==="function") p50SemConfirmar().filter(x=>x.atrasado).forEach(x=>A.push({k:"Caso recebido e não confirmado", t:"“"+x.c.titulo+"” com "+p41Conduz(x.c)+" desde "+fmtIso(x.c.passagem.em), quem:p41Conduz(x.c), act:`data-act="csAbrir" data-id="${x.c.id}"`, rot:"Abrir"})); }catch(e){}
+  try{ if(typeof p37Pendentes==="function") p37Pendentes().filter(x=>x.devida || x.dias>=10).forEach(x=>A.push({k:"Documentos parados", t:"“"+x.c.titulo+"” · "+x.D.length+" documento(s) há "+x.dias+" dias"+(x.cob?" · cobrado "+x.cob+"x":""), quem:"Ellen", act:`data-act="csAbrir" data-id="${x.c.id}"`, rot:"Abrir"})); }catch(e){}
+  tfLista().filter(t=>!t.done && t.origem==="passagem-pend").forEach(t=>A.push({k:"Pacote liberado com pendência", t:t.txt, quem:t.resp, act:`data-act="tfEdit2" data-id="${t.id}"`, rot:"Abrir"}));
+  todos.filter(p=>p.prot && p.prot.verAntes && !p.prot.verAntes.liberadoEm && !p.done).forEach(p=>A.push({k:"Você pediu para ver antes", t:(p.prot.cod||"")+" · "+p49Cli(p), quem:p49Resp(p), act:`data-pt="det" data-id="${p.id}"`, rot:"Ver agora"}));
+  const grupos={}; A.forEach(a=>{ (grupos[a.k]=grupos[a.k]||[]).push(a); });
+  const ordem=["Vencendo sem minuta","Sem baixa","Caso recebido e não confirmado","Pacote liberado com pendência","Documentos parados","Sem dono","Você pediu para ver antes"];
+  return `<div class="p49-sec"><h3>Alertas <span class="muted" style="font-weight:400;font-size:13px">· só o que saiu do trilho · ${A.length} item${A.length===1?"":"s"}</span></h3>
+    ${A.length?ordem.filter(k=>grupos[k]).map(k=>`<div class="p49-grp"><b>${esc(k)}</b> <span class="muted">· ${grupos[k].length}</span><ul>${grupos[k].slice(0,30).map(a=>`<li>${esc(a.t)} <span class="muted">· ${esc(a.quem)}</span> <button class="lnk" ${a.act}>${esc(a.rot)}</button></li>`).join("")}${grupos[k].length>30?`<li class="muted">mais ${grupos[k].length-30}</li>`:""}</ul></div>`).join(""):`<p class="muted" style="margin:0">Nada fora do trilho agora.</p>`}</div>`;
+}
+/* (c) Produção */
+function p49Producao(){
+  const h=isoDia(); const todos=pzAll().map(pzN);
+  const L=todos.filter(p=>p.prot && (!p.done || (p.prot.protEm && diasAte(p.prot.protEm)>=-7))).sort((a,b)=>(a.done-b.done)||(a.data||"9").localeCompare(b.data||"9"));
+  const porResp={}; L.forEach(p=>{ (porResp[p49Resp(p)]=porResp[p49Resp(p)]||[]).push(p); });
+  const linha=p=>{ const P=p.prot; const c=p49CasoDe(p); const ma=c&&c.minutaAgente; const aud = ma && ma.auditoriaOk ? `<span class="p49-selo ok">auditoria ok</span>` : (ma && ma.auditoriaUrl ? `<span class="p49-selo">auditoria pendente</span>` : `<span class="p49-selo mu">sem auditoria registrada</span>`);
+    const mudou = P.ajuste ? `${esc(P.ajuste.tipo||"")}${P.ajuste.motivo?" · "+esc(P.ajuste.motivo):""} <small class="muted">(${esc(P.ajuste.quem||"")})</small>` : `<span class="muted">—</span>`;
+    const st = p.done ? `<span class="p49-selo ok">protocolado ${esc(fmtIso(P.protEm||""))}${P.protEv?" · ev. "+esc(P.protEv):""}</span>` : (P.peca ? `<span class="p49-selo">peça pronta</span>` : (P.minutaPronta||P.minuta ? `<span class="p49-selo">minuta pronta, validar</span>` : `<span class="p49-selo mu">sem minuta</span>`));
+    const va = P.verAntes ? (P.verAntes.liberadoEm ? `<span class="muted">visto ${esc(fmtIso(P.verAntes.liberadoEm))}</span>` : `<span class="p49-selo warn">quero ver antes</span> <button class="lnk" data-p49="liberar" data-id="${p.id}">Vi, pode protocolar</button>`) : (!p.done ? `<button class="lnk" data-p49="verAntes" data-id="${p.id}">Quero ver antes de protocolar</button>` : "");
+    return `<tr class="${p.done?"ok":""}"><td><b>${esc(P.cod||"")}</b><br><small class="muted">${esc(fmtIso(p.data||""))}</small></td><td>${esc(p49Cli(p))}<br><small class="muted">${esc(String(p.processo||"").replace(/\.8\.24\.\d{4}$/,""))}</small>${c?`<br><button class="lnk" data-act="csAbrir" data-id="${c.id}">caso</button>`:""}</td><td>${st}</td><td>${aud}</td><td>${mudou}</td><td>${P.minuta?`<a class="lnk" href="${esc(P.minuta)}" target="_blank" rel="noopener">minuta</a>`:""}${P.pecaUrl?` · <a class="lnk" href="${esc(P.pecaUrl)}" target="_blank" rel="noopener">peça</a>`:""}${!P.minuta&&!P.pecaUrl?`<span class="muted">—</span>`:""}</td><td>${va} <button class="lnk" data-pt="det" data-id="${p.id}">abrir</button></td></tr>`; };
+  const agentes=csAll().filter(c=>c.minutaAgente && c.minutaAgente.url).map(c=>`<li>${esc(c.titulo)} · ${esc(c.respJur||c.resp||"")} · <a class="lnk" href="${esc(c.minutaAgente.url)}" target="_blank" rel="noopener">minuta do agente</a> · ${esc(c.minutaAgente.status||"aguardando")}${c.minutaAgente.auditoriaOk?" · auditoria ok":""} <button class="lnk" data-act="csAbrir" data-id="${c.id}">caso</button></li>`);
+  return `<div class="p49-sec"><h3>Produção <span class="muted" style="font-weight:400;font-size:13px">· peças em andamento e protocoladas nos últimos 7 dias</span></h3>
+    ${Object.keys(porResp).sort().map(n=>`<div class="p49-grp"><b>${esc(n)}</b> <span class="muted">· ${porResp[n].length}</span><table class="p49-tab"><tr><th>Prazo</th><th>Cliente · processo</th><th>Situação</th><th>Auditoria</th><th>O que mudou na minuta</th><th>Links</th><th></th></tr>${porResp[n].map(linha).join("")}</table></div>`).join("")||`<p class="muted" style="margin:0">Nenhuma peça no Protocolo da semana.</p>`}
+    ${agentes.length?`<div class="p49-grp"><b>Minutas do agente nos casos</b><ul>${agentes.join("")}</ul></div>`:""}
+    <p class="muted" style="font-size:12px;margin:6px 0 0">"Quero ver antes de protocolar" marca o prazo: o responsável vê o aviso no card e, ao clicar em Protocolar, o Mapa pergunta se o Gabriel já viu. Auditoria e minuta do agente vêm do caso (Pacote 51).</p></div>`;
+}
+/* (d) Acessos: só mostra */
+function p49Perfis(){
+  const st=ui.p49; if(!SB){ return; }
+  if(st.perfis || st.carregando) return; st.carregando=true;
+  SB.from("perfis").select("nome,papel,email").order("criado_em").then(r=>{ st.carregando=false; st.perfis = r.error ? {erro:r.error.message} : (r.data||[]); if(ui.view==="controle") render(); }, e=>{ st.carregando=false; st.perfis={erro:String(e&&e.message||e)}; });
+}
+function p49Acessos(){
+  const P=["Ellen","Alan","Evaldo"]; const val=(a,p)=>{ const m=(S.areaAcesso||{})[a]; return m&&typeof m[p]==="boolean"?m[p]:(AREAS_AC[a].padrao[p]!==false); };
+  let cb={}; try{ cb=(typeof cbAcessoMap==="function")?cbAcessoMap():{}; }catch(e){}
+  const perfis=ui.p49.perfis;
+  const ag=(typeof P44_AGENTES!=="undefined")?P44_AGENTES:[];
+  return `<div class="p49-sec"><h3>Acessos <span class="muted" style="font-weight:400;font-size:13px">· quem vê o quê hoje · só leitura</span></h3>
+    <p class="cb-alert" style="margin:0 0 8px">Mudar qualquer permissão é faixa vermelha: ficha própria e "aprovado" do Gabriel. Esta tela só mostra.</p>
+    <div class="p49-grp"><b>Papéis no banco (tabela perfis)</b> ${SB?(perfis?(perfis.erro?`<span class="muted">não consegui ler: ${esc(perfis.erro)}</span>`:`<table class="p49-tab"><tr><th>Nome</th><th>Papel</th><th>Conta</th></tr>${perfis.map(x=>`<tr><td>${esc(x.nome||"")}</td><td>${esc(x.papel||"")}</td><td class="muted">${esc(String(x.email||"").replace(/(.{2}).+(@.+)/,"$1…$2"))}</td></tr>`).join("")}</table>`):`<span class="muted">lendo…</span>`):`<span class="muted">cópia de estudo: sem banco</span>`}</div>
+    <div class="p49-grp"><b>Acesso às áreas</b> <span class="muted">· o Gabriel (master) vê tudo</span><table class="p49-tab"><tr><th>Área</th>${P.map(p=>`<th>${p}</th>`).join("")}</tr>${Object.entries(AREAS_AC).map(([a,d])=>`<tr><td>${esc(d.n)}</td>${P.map(p=>`<td>${val(a,p)?"✓":"<span class='muted'>—</span>"}</td>`).join("")}</tr>`).join("")}<tr><td>Cobranças</td>${P.map(p=>`<td>${cb[p]!==false?"✓":"<span class='muted'>—</span>"}</td>`).join("")}</tr></table></div>
+    <div class="p49-grp"><b>Quem chama cada agente</b><table class="p49-tab"><tr><th>Agente</th>${["Gabriel"].concat(P).map(p=>`<th>${p}</th>`).join("")}</tr>${ag.map(a=>`<tr><td>${esc(a.nome)}</td>${["Gabriel"].concat(P).map(p=>`<td>${p==="Gabriel"||(a.ve||[]).includes(p)?"✓":"<span class='muted'>—</span>"}</td>`).join("")}</tr>`).join("")}</table></div>
+    <div class="p49-grp"><b>Regras fixas do papel</b><ul><li>master: controla tudo e libera acessos.</li><li>socio (Alan, Evaldo): valida, publica e exclui.</li><li>equipe (Ellen): usa e propõe; não exclui nem valida; em Prazos só acompanha e cobra (Pacote 43).</li></ul></div></div>`;
+}
+function p49View(){
+  const aba=ui.p49.aba||"semana"; if(aba==="acessos") p49Perfis();
+  const abas=[["semana","Semana por pessoa"],["alertas","Alertas"],["producao","Produção"],["acessos","Acessos"]];
+  return `<div class="phead"><div><div class="crumb">Só sócios › Central de controle</div><h1>Central de controle</h1><p>Um lugar só para controlar o sistema e o escritório. Só o Gabriel vê.</p></div><div class="row" style="gap:8px"><button class="btn" data-go="equipe">Equipe</button><button class="btn" data-go="central">Painel de gestão</button></div></div>
+    <div class="p47-tabs">${abas.map(([k,n])=>`<button class="p47-tab${aba===k?" on":""}" data-p49="aba" data-k="${k}">${n}</button>`).join("")}</div>
+    ${aba==="semana"?p49Semana():aba==="alertas"?p49Alertas():aba==="producao"?p49Producao():p49Acessos()}`;
+}
+/* "Quero ver antes": aviso no card e pergunta ao protocolar */
+const p49CardBase = protCard;
+protCard = function(p){ let h=p49CardBase(p); const V=p.prot&&p.prot.verAntes; if(V && !V.liberadoEm && !p.done) h=h.replace(`<div class="pt-proc">`, `<div class="pt-obs p49-va">O Gabriel quer ver antes de protocolar (${esc(fmtIso(V.em))}).</div><div class="pt-proc">`); return h; };
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest("[data-pt='prot'],[data-pt='okDet']"); if(!b) return;
+  const p=pzAll().find(x=>x.id===b.dataset.id); const V=p&&p.prot&&p.prot.verAntes; if(!V || V.liberadoEm || p49Master()) return;
+  if(!confirm("O Gabriel pediu para ver esta peça antes do protocolo e ainda não liberou. Protocolar mesmo assim?")){ e.preventDefault(); e.stopImmediatePropagation(); }
+}, true);
+try{ const g=HJ_MENU.find(x=>x[0]==="Só sócios"); if(g && !g[1].some(i=>i[2]==="controle")) g[1].unshift(["Central de controle","go","controle"]); }catch(e){}
+const p49RenderBase = render;
+render = function(){
+  if(ui.view==="controle" && !p49Master()) ui.view="dia";
+  p49RenderBase();
+  try{ if(!p49Master()) document.querySelectorAll('[data-go="controle"]').forEach(el=>el.remove()); }catch(e){}
+  if(ui.view!=="controle") return;
+  try{ const c=$("#content"); if(c) c.innerHTML=p49View(); const t=$("#hjTela"); if(t) t.textContent="Central de controle"; }catch(e){ console.warn("p49", e); }
+};
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest("[data-p49]"); if(!b) return;
+  e.preventDefault(); const a=b.dataset.p49;
+  if(a==="aba"){ ui.p49.aba=b.dataset.k; render(); return; }
+  const p=pzAll().find(x=>x.id===b.dataset.id); if(!p || !p.prot) return;
+  if(a==="verAntes"){ snap(); p.prot.verAntes={quem:ui.me||"?", em:isoDia(), liberadoEm:""}; logA("pediu para ver "+(p.prot.cod||"")+" antes do protocolo"); save(); render(); toast("Marcado: o responsável vê o aviso no card."); return; }
+  if(a==="liberar"){ snap(); p.prot.verAntes.liberadoEm=isoDia(); logA("viu "+(p.prot.cod||"")+" e liberou o protocolo"); save(); render(); toast("Liberado."); return; }
+});
+(function(){ const st=document.createElement("style"); st.id="p49Css"; st.textContent=
+   ".p49-sec{margin:0 0 18px}.p49-sec h3{font-size:15px;margin:0 0 8px}.p49-grp{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0 0 8px}.p49-grp ul{margin:4px 0 0;padding-left:18px}.p49-grp li{margin:0 0 4px;font-size:13px}"
+ + ".p49-tab{width:100%;border-collapse:collapse;font-size:13px}.p49-tab th{text-align:left;font-weight:600;color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.03em;padding:6px 8px;border-bottom:1px solid var(--line)}.p49-tab td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:top}.p49-tab tr.ok td{opacity:.75}"
+ + ".p49-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}.p49-ruim{color:var(--danger,#b4553f);font-weight:600}"
+ + ".p49-selo{font-size:11px;border:1px solid var(--line);border-radius:99px;padding:1px 7px;white-space:nowrap}.p49-selo.ok{border-color:#2f7d4f;color:#2f7d4f}.p49-selo.warn{border-color:var(--warn,#9a6b00);color:var(--warn,#9a6b00)}.p49-selo.mu{color:var(--muted)}"
+ + ".p49-va{color:var(--warn,#9a6b00);font-weight:600}";
+ document.head.appendChild(st); })();
+/* ================= fim do Pacote 49 · CENTRAL DE CONTROLE ================= */
 
 
 /* ================= INÍCIO ================= */
