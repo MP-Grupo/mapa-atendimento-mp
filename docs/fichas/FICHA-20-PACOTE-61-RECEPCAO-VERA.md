@@ -1,6 +1,6 @@
-# Ficha 20 · Pacote 61 · Recepção da Vera (29/11/2026, em teste)
+# Ficha 20 · Pacote 61 · Recepção da Vera (29/11/2026, publicada às 16h27)
 
-**Pedida por:** Gabriel (29/11, 16h08): "a abertura da Vera vira uma recepção", em ramo de teste, sem publicar. **Situação:** construída no ramo `pacote-61-recepcao` (1 commit), testada na cópia de estudo sem banco como Gabriel, Ellen, Alan e Evaldo. **Nada publicado; nada no banco.**
+**Pedida por:** Gabriel (29/11, 16h08): "a abertura da Vera vira uma recepção", em ramo de teste, sem publicar. **Situação:** construída no ramo `pacote-61-recepcao` (1 commit), testada na cópia de estudo sem banco como Gabriel, Ellen, Alan e Evaldo. **Publicada no `main` em 29/11/2026, 16h27** (merge `97cd6f5`), com "Aprovado, publica o Pacote 61" do Gabriel. Cópia-base: `Dropbox/backup/Mapa/2026-11-29-1612.json` (rev 989; o banco não mudou entre a cópia e a publicação, impressão digital idêntica). Teste dos quatro na cópia de estudo antes do envio; site aberto sem erro no console; contagem depois igual (51 seções, rev 989). Desfazer: `git revert -m 1 97cd6f5`. **Pendente:** conferir no site, com o Gabriel, a regra de uma vez por dia (gravação de `recepcaoEm` e segunda abertura direta).
 
 ## O que faz
 

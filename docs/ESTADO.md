@@ -1,10 +1,10 @@
 # Estado atual do Mapa
 
-Atualizado em 29/11/2026, 15h55 (ver `docs/HANDOFF-2026-11-28.md`, seção 0). No ar: **até o Pacote 60** (Ficha 16 publicada às 15h35 a 15h49; Pacote 60 às 16h14). Banco na **rev 989** (51 seções); cópia exata do banco (rev 989) em `Dropbox/backup/Mapa/2026-11-29-1612.json`, gerada só lendo o banco e conferida pela impressão digital do documento inteiro. Regra de status de `fechamento_itens` ampliada em 29/11 às 15h00 (Ficha 15, concluída).
+Atualizado em 29/11/2026, 15h55 (ver `docs/HANDOFF-2026-11-28.md`, seção 0). No ar: **até o Pacote 61** (Ficha 16 publicada às 15h35 a 15h49; Pacote 60 às 16h14; Pacote 61 às 16h27). Banco na **rev 989** (51 seções); cópia exata do banco (rev 989) em `Dropbox/backup/Mapa/2026-11-29-1612.json`, gerada só lendo o banco e conferida pela impressão digital do documento inteiro. Regra de status de `fechamento_itens` ampliada em 29/11 às 15h00 (Ficha 15, concluída).
 
 ## Em teste, não publicado (28/11)
 
-- **Pacote 61 · Recepção da Vera** (29/11, 16h25): ramo `pacote-61-recepcao`, sem push, testado na cópia de estudo como Gabriel, Ellen, Alan e Evaldo. A abertura da Vera vira uma recepção no visual C: saudação com nome e data; primeiro, em destaque, o que está atrasado de quem entrou (tarefas e prazos vencidos, cliente em iniciais, há quantos dias; clicar abre o item); depois compromissos, prazos e decisões do dia (e o que a abertura antiga já dizia); um botão só, "Entrar"; uma vez por dia no primeiro acesso da pessoa (`prefs[pessoa].entrada.recepcaoEm`, sem seção nova); reabrir pelo botão "Recepção da Vera" na Hoje e em ⋯. Prints em `C:/Users/gabri/mapa-estudo/prints/p61-recepcao-gabriel.jpg` e `C:/Users/gabri/mapa-estudo/prints/p61-recepcao-ellen.jpg`. Detalhe: `docs/fichas/FICHA-20-PACOTE-61-RECEPCAO-VERA.md`. Aguarda o olhar do Gabriel e "aprovado, publica".
+- ~~Pacote 61~~ **publicado em 29/11, 16h27** (merge `97cd6f5`; ver "Versão publicada" e `docs/fichas/FICHA-20-PACOTE-61-RECEPCAO-VERA.md`). Pendente: conferir no site a regra de uma vez por dia com o Gabriel.
 - ~~Pacote 60~~ **publicado em 29/11, 16h14** (merge `c2e0b56`; ver "Versão publicada" e `docs/fichas/FICHA-19-PACOTE-60-HOJE-VISUAL-C.md`).
 - ~~Pacotes 53 a 59~~ **publicados em 29/11, 15h35 a 15h49** (ordem 55 → 53 → 54 → 56 → 57 → 58 → 59; ver "Versão publicada" abaixo e `docs/fichas/FICHA-16-PACOTES-53-59.md`).
 - **Ficha 15 · bug do fechamento: aplicada em 29/11 às 15h00** com o "aprovado" do Gabriel (o CHECK aceita `decidido` e `delegado`; 0 linhas alteradas; simulação sem gravar passou). Teste real feito às 15h13: a D9 ficou `decidido` no banco com a frase do Gabriel. **Concluída.** Desfazer em `docs/fichas/FICHA-15-BUG-STATUS-FECHAMENTO.md`.
@@ -25,6 +25,10 @@ Atualizado em 29/11/2026, 15h55 (ver `docs/HANDOFF-2026-11-28.md`, seção 0). N
 
 ## Versão publicada
 
+- **Pacote 61 · Recepção da Vera** — 29/11/2026, 16h27, merge `97cd6f5` no `main`, com "Aprovado, publica o Pacote 61" do Gabriel. Base: cópia `Dropbox/backup/Mapa/2026-11-29-1612.json` (rev 989; o banco não mudou até a publicação). Antes do envio, o arquivo unido passou pela trava de sintaxe e abriu na cópia de estudo como Gabriel, Ellen, Alan e Evaldo (recepção de cada um só com o que é seu), sem erro. Contagem depois: 51 seções, idêntica (rev 989). Site abre sem erro no console. Detalhe em `docs/fichas/FICHA-20-PACOTE-61-RECEPCAO-VERA.md`.
+  - **Muda para todos:** a janela de entrada da Vera vira recepção no visual C: saudação com nome e data; primeiro, em destaque, o que está atrasado de quem entrou (tarefas e prazos vencidos, cliente em iniciais, há quantos dias; clicar abre o item); depois compromissos, prazos e, para o Gabriel, decisões do dia; um botão só, "Entrar". Aparece uma vez por dia, no primeiro acesso de cada pessoa (grava `prefs[pessoa].entrada.recepcaoEm`, campo novo no objeto que já existia; nenhuma seção nova); reabrir pelo botão "Recepção da Vera" no alto da Hoje ou em ⋯ › Recepção da Vera. A voz continua (⋯ › Entrada e Vera).
+  - **Pendente:** conferir no site, com o Gabriel, que a primeira abertura grava `recepcaoEm` e que a segunda entra direto.
+  - Desfazer: `git revert -m 1 97cd6f5` no `main`.
 - **Pacote 60 · Hoje do Gabriel no visual C** — 29/11/2026, 16h14, merge `c2e0b56` no `main`, com "Aprovado, publica o Pacote 60" do Gabriel. Base: cópia `Dropbox/backup/Mapa/2026-11-29-1612.json` (rev 989, idêntica ao banco pela impressão digital). Antes do envio, o arquivo unido passou pela trava de sintaxe e abriu na cópia de estudo como Gabriel (visual novo, botões Visual clássico e Menos movimento), Ellen, Alan e Evaldo (Hoje igual à de antes, nenhum elemento do 60), sem erro. Contagem depois: 51 seções, idêntica à de antes (rev 989, nada mudou). Site abre sem erro no console. Detalhe em `docs/fichas/FICHA-19-PACOTE-60-HOJE-VISUAL-C.md`.
   - Só visual e organização da aba "Durante o dia" da Hoje do master real: faixa de abertura (relógio, data, resumo, primeira decisão), faixa da semana, números grandes, "O que precisa de você hoje", calendário do mês que abre e fecha, duas colunas e fileira de apoio; três correções (itens; "desde DD/MM" sem quebra; título de caso só com inicial ou primeiro nome, na exibição). Nada gravado; nenhuma seção criada, removida ou renomeada. Ellen, Alan e Evaldo não mudam.
   - Desfazer: `git revert -m 1 c2e0b56` no `main`.
@@ -76,7 +80,7 @@ Atualizado em 29/11/2026, 15h55 (ver `docs/HANDOFF-2026-11-28.md`, seção 0). N
 
 ## Últimas fichas
 
-- **Ficha 20** — Pacote 61, Recepção da Vera (29/11/2026, em teste).
+- **Ficha 20** — Pacote 61, Recepção da Vera (29/11/2026, publicado às 16h27).
 - **Ficha 19** — Pacote 60, Hoje do Gabriel no visual C (29/11/2026, publicado às 16h14).
 - **Ficha 18** — Renomear a coluna "5. Fechamento" (29/11/2026, desenho).
 - **Ficha 17** — 13 prazos com nome completo gravado (29/11/2026, desenho).
