@@ -1,10 +1,11 @@
 # Estado atual do Mapa
 
-Atualizado em 28/11/2026, 23h20 (ver `docs/HANDOFF-2026-11-28.md`). Banco na **rev 958**.
+Atualizado em 28/11/2026, 23h55 (ver `docs/HANDOFF-2026-11-28.md`). Banco na **rev 959**.
 
 ## Em teste, não publicado (28/11)
 
-- Nada em teste do Pacote 36: publicado em 28/11, 23h40 (abaixo). Pacotes 37 a 40 em ramos de teste (ver seção abaixo quando existirem).
+- **Pacotes 37 a 40** (rodada longa de 28/11 à noite), um ramo cada, testados na cópia de estudo sem banco, aguardando "aprovado, publica" um por vez. Ordem recomendada: **40** (só iniciais nos cards do Protocolo, só exibição) → **39** (faixa "Versão nova, clique para atualizar" e limpeza do estilo guardado no aparelho) → **38** (responsável da cobrança em 1 clique, Cumprida visível em Prazos, delegar tarefas em lote) → **37** (pasta padrão no Drive, lista de documentos por área, cobrança D+3/D+5/D+10 na Hoje da Ellen). Detalhe: `docs/fichas/FICHA-10-PACOTES-37-40.md`.
+- **Ficha 11 · tela Equipe** (escritório virtual com os 10 agentes) escrita, esperando o "aprovado" para a rodada seguinte.
 - Skill `casos-parados` ajustada no mesmo ramo (revisões em lote não contam como andamento; Protocolado com pendência entra na lista).
 - O Pacote 35 foi publicado em 28/11 à noite (abaixo).
 - **Ficha S1 · Sala:** SQL pronto em `docs/fichas/FICHA-S1-SALA.md`. **Adiada, sem data, por decisão do Gabriel em 28/11: a Rafa e a Lys precisam da Sala livre** (não são do grupo e não podem digitar senha). Nada da S1 foi rodado. Caminho possível quando voltar: o código ir embutido no link (`sala.html#c=CODIGO`, que o `sala.html` já lê e guarda), sem ninguém digitar nada. A porta segue aberta.
@@ -51,6 +52,8 @@ Atualizado em 28/11/2026, 23h20 (ver `docs/HANDOFF-2026-11-28.md`). Banco na **r
 
 ## Últimas fichas
 
+- **Ficha 11** — tela Equipe com os 10 agentes (28/11/2026, para aprovar).
+- **Ficha 10** — Pacotes 37 a 40 (28/11/2026, em teste).
 - **Ficha 09** — Pacote 36, Decisões de hoje + faxina guiada (publicada em 28/11/2026).
 - **Ficha 08** — Pacote 35, Prazos adiantados + caso no prazo (S2), publicada em 28/11/2026. **Ficha S1** (Sala) adiada sem data.
 - **Ficha 07** — Pacote 34, Casa Folha: barra lateral, menu da pessoa e tela de entrada (28/11/2026).
