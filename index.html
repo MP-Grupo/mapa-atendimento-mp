@@ -18257,6 +18257,120 @@ document.addEventListener("click", e=>{
   catch(x){ console.warn("p70", x); toast("Não consegui montar a planilha."); }
 });
 /* ================= fim do Pacote 70 · EXPORTAR NAS LISTAS ================= */
+/* ================= Pacote 69 · TAREFAS: PEQUENOS DO JURIDIQ + ETIQUETA "SEM CONTRATO" (fila JURIDIQ-O-QUE-TRAZER, itens 1 e 12a; 29/11/2026, modo teste) ================= */
+/* (1) Chip "Atrasadas (n)" na barra de Tarefas: um clique mostra só as vencidas (data fatal ou de compromisso passada), em qualquer visão. */
+/* (2) Quem criou a tarefa recebe um post-it quando outra pessoa a conclui ("Fulana concluiu a tarefa que você criou: …"); nada vai para */
+/*     quem concluiu a própria tarefa. Post-it comum (seção postits, que já existe), como o aviso de ideia já fazia. */
+/* (3) Editar o título direto no cartão: um lápis ao lado do título (Quadro) abre um campo no lugar; Enter salva, Esc cancela. */
+/* (4) Lista: as duas datas no mesmo padrão do Quadro ("compromisso → fatal", fatal em vermelho quando vence). */
+/* (5) "Sem contrato registrado": caso em Em produção sem "Contrato assinado" marcado no Fechamento (nem contrato preparado) ganha a */
+/*     etiqueta no cartão da esteira e entra num grupo próprio dos Alertas da Central de controle. Só leitura. */
+/* Grava só o que a pessoa faz: título editado (tarefas) e o post-it automático (postits). Nenhuma seção nova. */
+ui.p69 = ui.p69 || {atr:false};
+function p69Atrasada(t){ const h=isoDia(); return !t.done && !t.arq && ((t.data && t.data<h) || (!t.data && t.dataComp && t.dataComp<h)); }
+function p69Atrasadas(){ return tfLista().filter(p69Atrasada); }
+const p69ViewBase = viewTarefas2;
+viewTarefas2 = function(){
+  const n=p69Atrasadas().length;
+  const chip=`<button type="button" class="p69-chip${ui.p69.atr?" on":""}" data-p69="atr" title="Só as vencidas (data fatal ou de compromisso passada)">Atrasadas${n?` <b>${n}</b>`:""}</button>`;
+  let h;
+  if(ui.p69.atr){ const base=tfLista; tfLista=function(){ return base.apply(this, arguments).filter(p69Atrasada); }; try{ h=p69ViewBase.apply(this, arguments); } finally{ tfLista=base; } }
+  else h=p69ViewBase.apply(this, arguments);
+  const alvo='<select class="inp" id="tfFArea"';
+  const i=h.indexOf(alvo);
+  return i>=0 ? h.slice(0,i)+chip+h.slice(i) : h.replace('<div class="tb">', '<div class="tb">'+chip);
+};
+/* Lista: as duas datas */
+const p69LiBase = tfLi2;
+tfLi2 = function(t){
+  let h=p69LiBase.apply(this, arguments);
+  if(!t || !t.dataComp || !t.data) return h;
+  const df=diasAte(t.data); const late=!t.done && df!==null && df<0;
+  return h.replace(/<span class="tf-d( late)?">[\s\S]*?<\/span><\/div>$/, `<span class="tf-d p69-dd${late?" late":""}" title="compromisso → fatal"><span class="muted">${esc(fmtIso(t.dataComp))}</span> → ${esc(fmtIso(t.data))}</span></div>`);
+};
+/* Aviso a quem criou */
+const p69DoneBase = ACT.tfDone2;
+ACT.tfDone2 = function(el){
+  const t=tfAll().find(x=>x.id===el.dataset.id); const antes=t ? !!t.done : null;
+  p69DoneBase.apply(this, arguments);
+  try{
+    if(!t || antes || !t.done) return;
+    const criador=t.quem; const eu=ui.me||"?";
+    if(!criador || criador==="?" || criador==="recorrente" || criador===eu || !TF_RESP.includes(criador)) return;
+    if(pnAll().some(n=>n.p69Tarefa===t.id)) return;
+    pnAll().push({id:uid(), t:Date.now(), quem:eu, pagina:"tarefas", cliente:"", passo:"", para:criador, texto:eu+" concluiu a tarefa que você criou: “"+String(t.txt||"").slice(0,120)+"”.", cor:"verde", feito:false, feitoPor:"", feitoEm:0, pessoa:t.pessoa||"", caso:t.caso||"", lidoPor:[], p69Tarefa:t.id});
+    save();
+  }catch(e){ console.warn("p69 aviso", e); }
+};
+/* Título direto no cartão: lápis ao lado do título (um clique abre o campo; Enter salva, Esc cancela) */
+const p69CardTfBase = tfCard;
+tfCard = function(t){
+  const h=p69CardTfBase.apply(this, arguments);
+  if(!t || t.done) return h;
+  const i=h.indexOf("</b>"); if(i<0) return h;
+  return h.slice(0,i+4)+`<button type="button" class="p69-pen" data-p69="pen" data-id="${t.id}" title="Renomear aqui mesmo (Enter salva, Esc cancela)" aria-label="Renomear">✎</button>`+h.slice(i+4);
+};
+function p69Editar(card, t){
+  const b=card.querySelector(":scope > b"); if(!b || card.querySelector(".p69-edit")) return;
+  const inp=document.createElement("input"); inp.className="inp p69-edit"; inp.value=t.txt||""; inp.title="Enter salva · Esc cancela";
+  b.style.display="none"; const pen=card.querySelector(".p69-pen"); if(pen) pen.style.display="none";
+  b.insertAdjacentElement("afterend", inp); inp.focus(); inp.select();
+  card.setAttribute("draggable","false");
+  let fim=false;
+  const sair=(salvar)=>{ if(fim) return; fim=true;
+    const v=inp.value.trim();
+    if(salvar && v && v!==t.txt){ if(esSensivel(v)){ toast("Parece ter senha ou CPF: isso não entra no Mapa."); } else { snap(); t.txt=v; logA("renomeou a tarefa para “"+v+"”"); save(); } }
+    render(); };
+  inp.addEventListener("keydown", ev=>{ if(ev.key==="Enter"){ ev.preventDefault(); sair(true); } else if(ev.key==="Escape"){ ev.preventDefault(); sair(false); } ev.stopPropagation(); });
+  inp.addEventListener("click", ev=>{ ev.stopPropagation(); ev.preventDefault(); });
+  inp.addEventListener("blur", ()=>sair(true));
+}
+document.addEventListener("click", e=>{
+  if(e.target.closest && e.target.closest(".p69-edit")){ e.stopPropagation(); e.preventDefault(); return; }
+  const pen=e.target.closest && e.target.closest('[data-p69="pen"]');
+  if(pen){ e.stopPropagation(); e.preventDefault(); const card=pen.closest(".kb-card"); const t=tfAll().find(x=>x.id===pen.dataset.id); if(card && t) p69Editar(card, t); return; }
+  const b=e.target.closest && e.target.closest('[data-p69="atr"]'); if(!b) return;
+  e.preventDefault(); ui.p69.atr=!ui.p69.atr; render();
+}, true);
+/* Sem contrato registrado */
+function p69SemContrato(c){
+  if(!c || csFim(c)) return false;
+  const col=esColDe(c); if(!col || (col.esteira||"A")!=="B") return false;
+  if(!(col.k==="B1" || /em produ/i.test(col.nome||""))) return false;
+  const F=funil().find(f=>f.k==="FECH" || f.k==="CONTR" || /contrata|fechamento/i.test(f.nome||""));
+  const ok=F ? esChk(c, F) : [];
+  if(ok.some(x=>/contrato/i.test(x))) return false;
+  if(c.fech && c.fech.prep && c.fech.prep.contrato) return false;
+  return true;
+}
+const p69CardBase = esCard;
+esCard = function(c, ativo){
+  let h=p69CardBase.apply(this, arguments);
+  if(!p69SemContrato(c)) return h;
+  const alvo=`<span class="grow"></span>`; const i=h.indexOf(alvo);
+  return i<0 ? h : h.slice(0,i)+`<span class="etq p69-sc" title="Nenhum contrato de honorários registrado no Fechamento deste caso">sem contrato</span>`+h.slice(i);
+};
+if(typeof p49Alertas==="function"){
+  const p69AlertasBase = p49Alertas;
+  p49Alertas = function(){
+    let h=p69AlertasBase.apply(this, arguments);
+    const L=csAll().filter(p69SemContrato).sort((a,b)=>(a.movidoEm||a.t||0)-(b.movidoEm||b.t||0));
+    if(!L.length) return h;
+    const grp=`<div class="p49-grp p69-grp"><b>Sem contrato de honorários registrado</b> <span class="muted">· ${L.length} · em produção sem "Contrato assinado" no Fechamento</span><ul>${L.slice(0,30).map(c=>`<li>“${esc(c.titulo)}”${esNome(c)?` <span class="muted">· ${esc(String(esNome(c)).split(/\s+/)[0])}</span>`:""} <span class="muted">· ${esc(c.respJur||c.resp||"—")}</span> <button class="lnk" data-act="csAbrir" data-id="${c.id}">Abrir</button></li>`).join("")}${L.length>30?`<li class="muted">mais ${L.length-30}</li>`:""}</ul></div>`;
+    const j=h.lastIndexOf("</div>");
+    return j<0 ? h+grp : h.slice(0,j)+grp+h.slice(j);
+  };
+}
+(function(){ const st=document.createElement("style"); st.id="p69Css"; st.textContent=
+   ".p69-chip{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--fg);font:inherit;font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap}"
+  +".p69-chip b{display:inline-grid;place-items:center;min-width:18px;height:18px;border-radius:99px;background:var(--danger);color:#fff;font-size:11px;font-weight:700;padding:0 5px}"
+  +".p69-chip.on{border-color:var(--danger);color:var(--danger);background:var(--danger-soft)}"
+  +".p69-dd{white-space:nowrap}.p69-edit{font-size:14px;font-weight:600;padding:4px 8px;margin:0 0 6px}"
+  +".p69-pen{border:0;background:transparent;color:var(--muted);font-size:13px;line-height:1;padding:0 4px;cursor:pointer;opacity:0;vertical-align:middle}.kb-card:hover .p69-pen,.p69-pen:focus{opacity:1}.p69-pen:hover{color:var(--accent)}"
+  +".p69-sc{background:var(--warn-soft);color:var(--warn);border-color:transparent}"
+  +".p69-grp b{color:var(--warn)}";
+ document.head.appendChild(st); })();
+/* ================= fim do Pacote 69 · TAREFAS: PEQUENOS DO JURIDIQ + SEM CONTRATO ================= */
 /* ================= INÍCIO ================= */
 render();
 updUndo();
