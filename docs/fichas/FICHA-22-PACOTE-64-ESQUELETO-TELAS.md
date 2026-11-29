@@ -2,7 +2,7 @@
 
 **Pedida por:** Gabriel (Rodada D, item 1): toda tela com a mesma ordem (caminho › título › busca, Filtrar e Ordenar › troca de visão › botão principal à direita); lateral com grupos, ícones de traço fino, item ativo destacado, contador vermelho só onde há pendência e botão de recolher para só ícones; barra de cima com busca global (casos, pessoas, tarefas) e um "+ Criar" único com menu agrupado. Medidas de referência dele; onde o visual C já define, vale o visual C. Começar por Tarefas, Atendimentos e casos e Cobranças.
 
-**Situação:** ramo `pacote-64-esqueleto-telas` (sai do `main` `14879cf`), testado na cópia de estudo sem banco como Gabriel, Ellen, Alan e Evaldo, sem erro no console. **Não publicado.** A proposta de agrupamento do menu está em `docs/estudo/MENU-AGRUPAMENTO-PROPOSTA.md`, para aprovar item por item; **não foi aplicada**.
+**Situação:** ramo `pacote-64-esqueleto-telas` (sai do `main` `14879cf`), testado na cópia de estudo sem banco como Gabriel, Ellen, Alan e Evaldo, sem erro no console. **Publicada no `main` em 29/11/2026, 20h02** (merge `37c3b7e`), com o "faça a publicação do que você levantou até agora" do Gabriel (que já tinha ido para a estrada; nada mais podia ser aprovado item a item). Rito: banco na rev 990 antes e depois (igual à cópia das 16h44, mesma impressão digital), `preparar.sh`, teste dos quatro no arquivo unido (sem erro), `confirmar.sh` (Pages em 50 s), contagem depois idêntica. Desfazer: `git revert -m 1 37c3b7e`. A proposta de agrupamento do menu está em `docs/estudo/MENU-AGRUPAMENTO-PROPOSTA.md`, para aprovar item por item; **não foi aplicada**.
 
 ## O que faz
 

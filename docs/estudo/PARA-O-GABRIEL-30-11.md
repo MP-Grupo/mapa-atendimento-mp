@@ -2,12 +2,14 @@
 
 ## (a) O que subiu hoje
 
+- **Atualização das 20h05: os Pacotes 64 a 70 também subiram**, entre 19h43 e 20h02, na ordem 66 → 65 → 68 → 70 → 69 → 67 → 64, porque você mandou publicar antes de pegar a estrada. Banco na rev 990 antes e depois de cada um; os quatro abriram sem erro em cada arquivo unido. A parte (b) abaixo descreve cada um; a parte (d) virou histórico. **Aviso à equipe (mande no grupo):** "Mapa atualizado: feche e abra o app (ou Ctrl+F5). Novidades: menu lateral novo com contadores, telas no mesmo padrão com Filtrar e Ordenar, janelas novas, régua de ligações no caso, página O que mudou (leia a faixa verde), Exportar nas listas, Atrasadas em um clique e Modelos de tarefa em três abas. Ellen: Cliente novo do WhatsApp no + Criar." Desfazer qualquer um: `git revert -m 1 <merge>` (merges no ESTADO).
+- **Duas coisas continuam só esperando você** (nada foi aplicado): o conteúdo das 8 sequências (c.2) e o agrupamento do menu (c.1).
 - **Pacote 63 · Cliente novo do WhatsApp** foi ao ar às 17h37 (merge `f4d13b0`), com o seu "aprovado". A Ellen ganhou um botão para cadastrar o cliente no dia em que o grupo do WhatsApp nasce: nome, assunto e dono; o Mapa cria a pessoa e o caso em "1. Contato". Enquanto a conversa fica só no grupo, o caso não aparece em nenhum "Parados"; quando o caso muda de etapa, ou quando alguém clica "Cliente veio para a esteira" dentro do caso, ele passa a contar como qualquer outro. Onde está: menu **+ Criar** (primeiro item), topo de **Atendimentos e casos**, atalho na **Hoje** da Ellen e na sua.
 - Banco antes e depois: revisão 990, 51 seções, mesmos números. Nada mudou nos dados. Desfazer em 1 passo: `git revert -m 1 f4d13b0` no `main`.
 - **Aviso de 1 linha para a equipe (mande no grupo):** "Mapa atualizado: feche e abra o app (ou Ctrl+F5). Ellen: novo botão **Cliente novo do WhatsApp** no + Criar e na sua Hoje: nome, assunto e dono, e o Mapa cria a pessoa e o caso; enquanto o cliente está só no grupo, o caso não conta como parado."
 - Além do 63, hoje subiram pela sessão da tarde os Pacotes 53 a 62 (já estão no ESTADO).
 
-## (b) Os Pacotes 64 a 67, prontos em teste (nada publicado)
+## (b) Os Pacotes 64 a 70 (publicados às 19h43 a 20h02)
 
 - **64 · Esqueleto de tela e lateral nova.** Tarefas, Atendimentos e casos e Cobranças ficam na mesma ordem (caminho › título › busca, Filtrar e Ordenar › visão › botão principal), e a lateral ganha ícones finos, contadores vermelhos e o recolher só ícones. Muda para todos; nada grava. Print: `p64-1-tarefas-esqueleto-lateral.jpg` (e `p64-6-lateral-recolhida.jpg`).
 - **65 · O que mudou.** Página com as novidades (o que mudou, como usar, por que importa), contador de não lidas no menu e uma faixa "Novidade" na tela que mudou, que cada pessoa fecha. Muda para todos; grava só o "já li" de cada um. Print: `p65-1-faixa-hoje.jpg` e `p65-2-pagina.jpg`.
@@ -28,7 +30,7 @@ Os prints estão em `C:\Users\gabri\mapa-estudo\prints\`. A cópia de estudo de 
 3. **A fila do que trazer do Juridiq**, com "já tem?" e tamanho de cada item: [JURIDIQ-O-QUE-TRAZER.md](JURIDIQ-O-QUE-TRAZER.md). Só para ordenar as próximas rodadas; nada foi construído.
 4. Pequena: onde fica o "já li" do O que mudou. Está em `prefs[pessoa].novidades`, dentro do que já existe (sem seção nova). Se preferir uma seção própria, diga.
 
-## (d) Ordem recomendada para publicar 64 a 70, e o risco de cada um
+## (d) Ordem em que foram publicados (histórico) e o risco de cada um
 
 1. **66 · Caso ligado** primeiro. Risco baixo: só leitura e navegação; se algo falhar, falha um botão da régua, o resto do caso continua. Desfazer em 1 passo.
 2. **65 · O que mudou** em seguida. Risco baixo: grava só `prefs[pessoa].novidades` quando alguém clica Li; a faixa pode incomodar no começo, mas fecha com um ×. Antes de publicar, eu acrescento as novidades 63 a 67 na lista.

@@ -1,8 +1,8 @@
-# Ficha 26 · Pacote 68 · Padrão das janelas no visual C (29/11/2026, em teste)
+# Ficha 26 · Pacote 68 · Padrão das janelas no visual C (29/11/2026, publicada às 19h49)
 
 **Pedida por:** Gabriel (29/11, 17h50, com o print do caso "Criminal fraude em licitação"): "inclua a padronização dessa tela e de todas as que abrem para o formato das demais; ainda segue o padrão antigo".
 
-**Situação:** ramo `pacote-68-janelas` (sai do `main` `f4d13b0`, já com o Pacote 63), testado na cópia de estudo sem banco como Gabriel (caso, tarefa, pessoa, cobrança, + Criar), sem erro no console. **Não publicado.** Espera o "aprovado, publica" do Gabriel.
+**Situação:** ramo `pacote-68-janelas` (sai do `main` `f4d13b0`, já com o Pacote 63), testado na cópia de estudo sem banco como Gabriel (caso, tarefa, pessoa, cobrança, + Criar), sem erro no console. **Publicada no `main` em 29/11/2026, 19h49** (merge `139983f`), com o "faça a publicação do que você levantou até agora" do Gabriel (que já tinha ido para a estrada; nada mais podia ser aprovado item a item). Rito: banco na rev 990 antes e depois (igual à cópia das 16h44, mesma impressão digital), `preparar.sh`, teste dos quatro no arquivo unido (sem erro), `confirmar.sh` (Pages em 50 s), contagem depois idêntica. Desfazer: `git revert -m 1 139983f`. Espera o "aprovado, publica" do Gabriel.
 
 ## O que faz
 

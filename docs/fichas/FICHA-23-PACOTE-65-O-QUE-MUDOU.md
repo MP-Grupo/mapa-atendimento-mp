@@ -2,7 +2,7 @@
 
 **Pedida por:** Gabriel (Rodada D, item 2): página "O que mudou", com contador de não lidas por pessoa e, em cada novidade, o que mudou, como usar e por que importa; faixa "Novidade" na tela afetada, que a pessoa fecha; preencher com os Pacotes 53 a 61; a cada publicação, o Claude escreve a novidade; dizer onde fica o "já li".
 
-**Situação:** ramo `pacote-65-o-que-mudou` (sai do `main` `14879cf`), testado na cópia de estudo sem banco como Gabriel e Ellen, sem erro no console. **Não publicado.**
+**Situação:** ramo `pacote-65-o-que-mudou` (sai do `main` `14879cf`), testado na cópia de estudo sem banco como Gabriel e Ellen, sem erro no console. **Publicada no `main` em 29/11/2026, 19h46** (merge `fd33732`), com o "faça a publicação do que você levantou até agora" do Gabriel (que já tinha ido para a estrada; nada mais podia ser aprovado item a item). Rito: banco na rev 990 antes e depois (igual à cópia das 16h44, mesma impressão digital), `preparar.sh`, teste dos quatro no arquivo unido (sem erro), `confirmar.sh` (Pages em 50 s), contagem depois idêntica. Desfazer: `git revert -m 1 fd33732`.
 
 ## Onde fica o "já li" (resposta ao Gabriel)
 

@@ -1,8 +1,8 @@
-# Ficha 28 · Pacote 70 · Exportar nas listas (29/11/2026, em teste)
+# Ficha 28 · Pacote 70 · Exportar nas listas (29/11/2026, publicada às 19h52)
 
 **Origem:** fila `docs/estudo/JURIDIQ-O-QUE-TRAZER.md`, item 2 ("Exportar" em toda lista), feito na noite de 29/11 para decidir amanhã.
 
-**Situação:** ramo `pacote-70-exportar` (sai do `main` `f4d13b0`), testado na cópia de estudo sem banco como Gabriel, sem erro no console. **Não publicado.**
+**Situação:** ramo `pacote-70-exportar` (sai do `main` `f4d13b0`), testado na cópia de estudo sem banco como Gabriel, sem erro no console. **Publicada no `main` em 29/11/2026, 19h52** (merge `e6accb7`), com o "faça a publicação do que você levantou até agora" do Gabriel (que já tinha ido para a estrada; nada mais podia ser aprovado item a item). Rito: banco na rev 990 antes e depois (igual à cópia das 16h44, mesma impressão digital), `preparar.sh`, teste dos quatro no arquivo unido (sem erro), `confirmar.sh` (Pages em 50 s), contagem depois idêntica. Desfazer: `git revert -m 1 e6accb7`.
 
 ## O que faz
 

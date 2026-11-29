@@ -2,7 +2,7 @@
 
 **Pedida por:** Gabriel (Rodada D, item 3): de dentro do caso, chegar em um clique a pessoa, tarefas, prazos, cobranças, pasta, recados, análise do agente e decisões pendentes; da tarefa, do prazo e da cobrança, um clique leva ao caso e à pessoa; só ligações, nenhum dado muda; Financeiro só master; botão "Copiar ONDE ESTAMOS" no cartão do caso e em "Parados no seu nome", copiando `ONDE ESTAMOS [primeiro nome do cliente]` no padrão do DESAFOGA.
 
-**Situação:** ramo `pacote-66-caso-ligado` (sai do `main` `14879cf`), testado na cópia de estudo sem banco como Gabriel, sem erro no console. **Não publicado.**
+**Situação:** ramo `pacote-66-caso-ligado` (sai do `main` `14879cf`), testado na cópia de estudo sem banco como Gabriel, sem erro no console. **Publicada no `main` em 29/11/2026, 19h43** (merge `6304324`), com o "faça a publicação do que você levantou até agora" do Gabriel (que já tinha ido para a estrada; nada mais podia ser aprovado item a item). Rito: banco na rev 990 antes e depois (igual à cópia das 16h44, mesma impressão digital), `preparar.sh`, teste dos quatro no arquivo unido (sem erro), `confirmar.sh` (Pages em 50 s), contagem depois idêntica. Desfazer: `git revert -m 1 6304324`.
 
 ## O que faz
 

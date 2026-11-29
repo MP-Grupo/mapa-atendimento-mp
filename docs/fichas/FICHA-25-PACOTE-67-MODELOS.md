@@ -2,7 +2,7 @@
 
 **Pedida por:** Gabriel (Rodada D, item 4): três tipos na tela de Tarefas: Modelo (uma tarefa pronta), Sequência (várias tarefas em ordem, com dono e prazo em dias) e Recorrente; usar o que já existe (`tfModelos`, `recorrentes`, `msgModelos`), sem seção nova; montar as sequências a partir da esteira, uma por etapa, e entregar a lista para aprovar o conteúdo antes de valer.
 
-**Situação:** ramo `pacote-67-modelos` (sai do `main` `14879cf`), testado na cópia de estudo sem banco como Gabriel, sem erro no console. **Não publicado.** A lista das sequências está em `docs/estudo/SEQUENCIAS-PROPOSTA.md`, para aprovar.
+**Situação:** ramo `pacote-67-modelos` (sai do `main` `14879cf`), testado na cópia de estudo sem banco como Gabriel, sem erro no console. **Publicada no `main` em 29/11/2026, 19h58** (merge `17c965e`), com o "faça a publicação do que você levantou até agora" do Gabriel (que já tinha ido para a estrada; nada mais podia ser aprovado item a item). Rito: banco na rev 990 antes e depois (igual à cópia das 16h44, mesma impressão digital), `preparar.sh`, teste dos quatro no arquivo unido (sem erro), `confirmar.sh` (Pages em 50 s), contagem depois idêntica. Desfazer: `git revert -m 1 17c965e`. A lista das sequências está em `docs/estudo/SEQUENCIAS-PROPOSTA.md`, para aprovar.
 
 ## O que faz
 
