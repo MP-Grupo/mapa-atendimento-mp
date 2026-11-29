@@ -16670,7 +16670,9 @@ function p57Proximo(c){
   if(c.proxTxt) return String(c.proxTxt);
   const F=funil(); const i=F.findIndex(f=>f.id===c.coluna); const col=i>=0?F[i]:null;
   const prox=(col && F[i+1] && (F[i+1].esteira||"A")===(col.esteira||"A") && !/n[ãa]o (fechou|seguiu)/i.test(F[i+1].nome||"")) ? F[i+1] : null;
-  return prox ? String(prox.nome).replace(/^\d+\.\s*/,"") : "encerramento do caso";
+  const nome=prox ? String(prox.nome).replace(/^\d+\.\s*/,"") : "encerramento do caso";
+  const MAP={"Em produção":"preparação da peça pelo jurídico", "Protocolado":"protocolo da peça no processo", "Concluído":"encerramento do caso", "Em andamento":"andamento do caso"};
+  return MAP[nome]||nome;
 }
 function p57UltimoVisivel(c){
   return (c.registros||[]).filter(r=>r && (r.ve||"todos")==="todos" && (r.txt||r.relato) && !/^an[áa]lise conclu/i.test(String(r.txt||""))).sort((a,b)=>(b.t||0)-(a.t||0))[0]||null;
@@ -16682,12 +16684,15 @@ function p57Quem(c){
   return "o Dr. "+q+" com o Dr. Gabriel";
 }
 function p57Status(c){
-  const nome=String(esNome(c)||"").trim().split(/\s+/)[0]||"";
+  let nome=String(esNome(c)||"").trim().split(/\s+/)[0]||"";
+  if(nome && nome===nome.toUpperCase()) nome=nome[0]+nome.slice(1).toLowerCase();
   const ult=p57UltimoVisivel(c);
   const quando=ult?fmtIso(ult.data||isoDia(new Date(ult.t||Date.now()))):"";
+  let ultTxt=ult?String(ult.txt||ult.relato).trim():"";
+  if(ultTxt.length>220) ultTxt=ultTxt.slice(0,220).replace(/\s+\S*$/,"")+"…";
   return [`Olá${nome?", "+nome:""}! Passando para atualizar você sobre o seu caso.`, "",
     "• Onde está: "+p57Etapa(c)+".",
-    "• Último andamento: "+(ult?quando+" · "+String(ult.txt||ult.relato).trim():"sem novidade desde a última conversa; seguimos acompanhando")+".",
+    "• Último andamento: "+(ult?quando+" · "+ultTxt:"sem novidade desde a última conversa; seguimos acompanhando")+".",
     "• Próximo passo: "+p57Proximo(c)+".",
     "• Quem acompanha: "+p57Quem(c)+".", "",
     "Qualquer dúvida, é só responder por aqui. Equipe M&P."].join("\n");
