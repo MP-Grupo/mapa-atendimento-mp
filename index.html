@@ -15521,6 +15521,116 @@ document.addEventListener("click", e=>{
 /* ================= fim do Pacote 37 · ESTEIRA DE ENTRADA ================= */
 
 
+/* ================= Pacote 41 · PASSAR AO JURÍDICO COM O PACOTE DE 9 ITENS (29/11/2026, modo teste) ================= */
+/* Etapa 6 da esteira completa (docs/ESTEIRA-COMPLETA.md): o caso só passa com relato, documentos, cadastro, pasta, estudo, viabilidade, */
+/* contrato, boleto e tudo assinado. O botão confere o que o Mapa já sabe, deixa marcar à mão o resto, pergunta quem conduz e avisa quem recebe. */
+/* Novo, aditivo: casos[].passagem {conduz, em, quem, itens, falta, msg}; registro tipo "Passagem" no caso; recado e tarefa para quem conduz. */
+const P41_CONDUZ = ["Alan","Evaldo","Gabriel"];
+const P41_ITENS = [
+  {k:"relato", n:"Relato do cliente", d:"resumo do caso ou consulta registrada no histórico"},
+  {k:"documentos", n:"Documentos recebidos", d:"lista de documentos do caso completa"},
+  {k:"cadastro", n:"Cadastro do cliente", d:"ficha da pessoa completa, não provisória"},
+  {k:"pasta", n:"Pasta do cliente", d:"link do Drive ou Dropbox ligado"},
+  {k:"estudo", n:"Estudo do caso", d:"estudo ou análise registrada no histórico"},
+  {k:"viabilidade", n:"Viabilidade dada ao cliente", d:"retorno ou parecer registrado"},
+  {k:"contrato", n:"Contrato assinado", d:"item da etapa Fechamento"},
+  {k:"boleto", n:"Honorários iniciais pagos", d:"boleto ou Pix, item da etapa Fechamento"},
+  {k:"assinado", n:"Tudo assinado", d:"procuração e contrato marcados na etapa Fechamento"}
+];
+function p41Auto(c){
+  const regs=Array.isArray(c.registros)?c.registros:[]; const txt=r=>String((r.resumo||"")+" "+(r.txt||"")+" "+(r.tipo||"")).toLowerCase();
+  const D=esDocs(c); const p=c.pessoa?psGet(c.pessoa):null;
+  const fech=esK("FECH"); const ok=fech?esChk(c, fech):[];
+  return {
+    relato: !!(c.resumo && String(c.resumo).trim()) || regs.some(r=>r.resumo),
+    documentos: D.length>0 && D.every(d=>d.ok),
+    cadastro: !!(p && !p.provisoria && p.nome),
+    pasta: !!esPastaDe(c),
+    estudo: regs.some(r=>/estudo|an[aá]lise|dossi[eê]|rode a pasta/.test(txt(r))),
+    viabilidade: regs.some(r=>/viabilidade|parecer|vi[aá]vel|retorno/.test(txt(r))),
+    contrato: ok.includes("Contrato assinado"),
+    boleto: ok.includes("Honorários iniciais pagos"),
+    assinado: ok.includes("Procuração assinada") && ok.includes("Contrato assinado")
+  };
+}
+function p41Estado(c){
+  const a=p41Auto(c); const m=(c.passagem && c.passagem.itens) || {}; const r={};
+  P41_ITENS.forEach(i=>{ r[i.k] = typeof m[i.k]==="boolean" ? m[i.k] : !!a[i.k]; });
+  return {st:r, auto:a};
+}
+function p41Falta(c){ const {st}=p41Estado(c); return P41_ITENS.filter(i=>!st[i.k]).map(i=>i.n); }
+function p41Conduz(c){ return (c.passagem && c.passagem.conduz) || c.respJur || "Alan"; }
+function p41Modal(c){
+  c=csGet(c.id)||c; const {st, auto}=p41Estado(c); const falta=p41Falta(c); const conduz=p41Conduz(c);
+  const fech=esK("FECH"); const trava=fech?esFalta(c, fech):[];
+  modal("Passar ao jurídico · "+c.titulo, `<p class="muted" style="margin:0 0 8px">O caso só passa com o pacote completo. O Mapa conferiu o que já tem; marque à mão o que estiver pronto fora do Mapa.</p>
+    <div class="p41-lista">${P41_ITENS.map(i=>`<label class="check p41-it${st[i.k]?" ok":""}"><input type="checkbox" data-p41="chk" data-id="${c.id}" data-k="${i.k}" ${st[i.k]?"checked":""}> <b>${esc(i.n)}</b> <small class="muted">· ${esc(i.d)}${auto[i.k]?" · conferido pelo Mapa":""}</small></label>`).join("")}</div>
+    <div class="df" style="margin-top:10px"><label>Quem conduz</label><div class="p41-conduz">${P41_CONDUZ.map(n=>`<button class="p38-pill${conduz===n?" on":""}" data-p41="conduz" data-id="${c.id}" data-v="${n}">${n}</button>`).join("")}</div><small class="muted">Escritório: Gabriel e Alan. Grupo (cobranças e negócios): Alan, Evaldo e Gabriel.</small></div>
+    <div class="df"><label>Recado para quem recebe (opcional)</label><input class="inp" id="p41Msg" placeholder="Ex.: prazo fatal, prioridade, o que o cliente espera" value="${esc((c.passagem&&c.passagem.msg)||"")}"></div>
+    <div id="p41Aviso">${trava.length?`<p class="cb-alert" style="margin:0">Antes, marque na etapa Fechamento: ${esc(trava.join(", "))}. Sem isso o caso não passa.</p>`:falta.length?`<p class="cb-alert" style="margin:0">Faltam ${falta.length}: ${esc(falta.join(", "))}. Dá para passar mesmo assim; quem recebe vê a lista do que falta.</p>`:`<p style="margin:0">Pacote completo.</p>`}</div>`,
+    [{label:"Cancelar"},{label:"Passar ao jurídico", cls:"primary", fn:()=>p41Passar(c)}]);
+}
+function p41Passar(c){
+  c=csGet(c.id)||c;
+  const fech=esK("FECH"); if(fech && esFalta(c, fech).length){ toast("Só passa com: "+esFalta(c, fech).join(", ")+". Marque na etapa Fechamento."); return false; }
+  const B=esCols("B"); if(!B.length){ toast("A esteira do Jurídico não está ativa."); return false; }
+  const conduz=p41Conduz(c); const msg=(($("#p41Msg")||{}).value||"").trim(); const falta=p41Falta(c);
+  snap();
+  c.passagem=Object.assign({}, c.passagem||{}, {conduz, em:isoDia(), quem:ui.me||"?", itens:Object.assign({}, (c.passagem&&c.passagem.itens)||{}), falta, msg});
+  c.respJur=conduz;
+  const de=esColDe(c);
+  esMover(c, B[0].id);
+  c=csGet(c.id)||c;
+  if(c.coluna!==B[0].id){ return false; }
+  const t=tfAll().filter(x=>x.origem==="esteira" && x.caso===c.id && !x.done && /^Kit recebido/.test(x.txt||"")).sort((a,b)=>(b.t||0)-(a.t||0))[0];
+  if(t){ t.resp=conduz; t.txt="Caso recebido do atendimento: conferir o pacote e iniciar — "+c.titulo; t.obs="Passagem ao jurídico por "+(ui.me||"?")+" em "+fmtIso(isoDia())+(falta.length?". Falta no pacote: "+falta.join(", "):". Pacote completo")+(msg?". Recado: "+msg:""); t.prio=falta.length?"":"alta"; }
+  pnAll().push({id:uid(), t:Date.now(), quem:ui.me||"?", pagina:"hoje", cliente:"", passo:"", para:conduz, texto:"Caso “"+c.titulo+"” passou ao jurídico com você. "+(falta.length?"Falta no pacote: "+falta.join(", ")+".":"Pacote completo.")+(msg?" "+msg:""), cor:"azul", feito:false, feitoPor:"", feitoEm:0, pessoa:c.pessoa||"", lidoPor:[]});
+  if(!Array.isArray(c.registros)) c.registros=[];
+  c.registros.push({id:uid(), t:Date.now(), quem:ui.me||"?", tipo:"Passagem ao jurídico", data:isoDia(), txt:"Passou de "+(de?de.nome:"Atendimento")+" ao jurídico; conduz: "+conduz+(falta.length?"; falta no pacote: "+falta.join(", "):"; pacote completo")+(msg?"; recado: "+msg:"")});
+  logA("passou o caso “"+c.titulo+"” ao jurídico com "+conduz+(falta.length?" (faltam "+falta.length+" itens do pacote)":" (pacote completo)"));
+  save(); render();
+  toast("Caso passou ao jurídico com "+conduz+". "+conduz+" recebeu um recado e uma tarefa.", ()=>{ undo(); render(); });
+  return true;
+}
+const p41EsSecBase = esSecHTML;
+esSecHTML = function(c){
+  let h=p41EsSecBase(c);
+  /* O botão da etapa 5 ("Fechou → passar ao Jurídico") aponta para a primeira coluna do Jurídico; é ele que vira a conferência do pacote. */
+  const B=esCols("B"); const b0=B.length?B[0].id:"";
+  const re=b0 ? new RegExp('<button class="btn sm primary" data-es="ir" data-id="([^"]+)" data-col="'+b0+'">([^<]*)<\\/button>') : null;
+  if(re && re.test(h)){
+    const falta=p41Falta(c); const n=P41_ITENS.length-falta.length;
+    h=h.replace(re, (m, id, rot)=>`<button class="btn sm primary" data-p41="abrir" data-id="${id}">${esc(rot||"Passar ao jurídico")} · pacote ${n}/${P41_ITENS.length}</button>`);
+    const m=`<div class="es-acoes">`;
+    if(h.indexOf(m)>=0) h=h.replace(m, `<p class="muted" style="margin:6px 0 2px;font-size:12.5px">Pacote para o jurídico: <b>${n} de ${P41_ITENS.length}</b>${falta.length?" · falta: "+esc(falta.join(", ")):" · completo"}${c.passagem&&c.passagem.conduz?" · conduz: "+esc(c.passagem.conduz):""}</p>`+m);
+  }
+  if(c.passagem && c.passagem.em && !(re && re.test(p41EsSecBase(c)))){
+    const m2=`<div class="es-reg">`;
+    if(h.indexOf(m2)>=0) h=h.replace(m2, `<p class="es-d0">Passou ao jurídico em <b>${esc(fmtIso(c.passagem.em))}</b> (${esc(c.passagem.quem||"")}) · conduz <b>${esc(c.passagem.conduz||"")}</b>${(c.passagem.falta||[]).length?" · faltava: "+esc(c.passagem.falta.join(", ")):" · pacote completo"}</p>`+m2);
+  }
+  return h;
+};
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest("[data-p41]"); if(!b) return;
+  const a=b.dataset.p41; const c=csGet(b.dataset.id); if(!c) return;
+  if(a==="chk"){
+    snap(); c.passagem=c.passagem||{}; c.passagem.itens=c.passagem.itens||{}; c.passagem.itens[b.dataset.k]=!!b.checked; save();
+    const lab=b.closest(".p41-it"); if(lab) lab.classList.toggle("ok", !!b.checked);
+    const falta=p41Falta(c); const av=$("#p41Aviso"); const fech=esK("FECH"); const trava=fech?esFalta(c, fech):[];
+    if(av) av.innerHTML = trava.length?`<p class="cb-alert" style="margin:0">Antes, marque na etapa Fechamento: ${esc(trava.join(", "))}. Sem isso o caso não passa.</p>`:falta.length?`<p class="cb-alert" style="margin:0">Faltam ${falta.length}: ${esc(falta.join(", "))}. Dá para passar mesmo assim; quem recebe vê a lista do que falta.</p>`:`<p style="margin:0">Pacote completo.</p>`;
+    return;
+  }
+  e.preventDefault();
+  if(a==="abrir"){ p41Modal(c); return; }
+  if(a==="conduz"){ snap(); c.passagem=c.passagem||{}; c.passagem.conduz=b.dataset.v; save(); document.querySelectorAll(".p41-conduz .p38-pill").forEach(x=>x.classList.toggle("on", x.dataset.v===b.dataset.v)); return; }
+});
+(function(){ const st=document.createElement("style"); st.id="p41Css"; st.textContent=
+   ".p41-lista{display:grid;gap:4px}.p41-it{padding:6px 8px;border:1px solid var(--line);border-radius:8px}.p41-it.ok{background:var(--ok-soft,rgba(46,125,50,.08))}.p41-it b{font-weight:600}"
+ + ".p41-conduz{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0}";
+ document.head.appendChild(st); })();
+/* ================= fim do Pacote 41 · PASSAR AO JURÍDICO ================= */
+
+
 /* ================= INÍCIO ================= */
 render();
 updUndo();
