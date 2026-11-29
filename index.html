@@ -15528,7 +15528,8 @@ document.addEventListener("click", e=>{
 ui.p43 = ui.p43 || {lendo:false};
 const P43_PREP = [["contrato","Contrato preparado"],["procuracao","Procuração preparada"],["boleto","Boleto ou Pix dos honorários enviado"]];
 function p43Fech(c){ if(!c.fech || typeof c.fech!=="object") c.fech={}; if(!c.fech.prep || typeof c.fech.prep!=="object") c.fech.prep={}; return c.fech; }
-function p43Pode(){ return hjPode() || (typeof isApprover==="function" && isApprover()); }
+/* "Fechou" é do Gabriel (master de verdade) ou de um sócio; hjPode() não serve porque os Pacotes 32 e 33 o abrem para Ellen e Alan. */
+function p43Pode(){ return ((typeof souMasterReal==="function") ? souMasterReal() : ui.papel==="master") || (typeof isApprover==="function" && isApprover()); }
 function p43Prep(c){
   const prep=(c.fech && c.fech.prep) || {};
   return `<div class="p43-prep">${P43_PREP.map(([k,n])=>`<label class="check es-ck"><input type="checkbox" data-p43="prep" data-id="${c.id}" data-k="${k}" ${prep[k]?"checked":""}> ${n} <small class="muted">· Ellen</small></label>`).join("")}</div>`;
