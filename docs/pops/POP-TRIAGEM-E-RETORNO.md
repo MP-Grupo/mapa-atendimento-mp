@@ -10,10 +10,10 @@ Responsáveis: Gabriel (consulta, estudo, retorno) e Ellen (agenda, documentos, 
 0. **Resumo do caso** (Ellen): enviar ao Gabriel pelo WhatsApp "Gabriel Atendimento".
 1. **Consulta** (Gabriel): relato completo, pedir documentos, combinar o que o cliente envia; gravar no iPad e mandar à Ellen.
 2. **Depois da consulta** (Ellen): transcrever, pedir o que falta, montar a pasta no Drive.
-3. **Documentos** (Ellen, até 3 dias): só avança com tudo recebido; aí começa a contar o prazo do retorno.
+3. **Documentos** (Ellen, até 3 dias): só avança com **tudo** recebido; aí começa a contar o prazo do retorno (regra confirmada pelo Gabriel em 29/11/2026: principais e complementares são só organização da lista; o prazo conta da entrega de todos). No Mapa, a contagem começa ao marcar "Todos os documentos recebidos" na etapa Viabilidade.
 4. **Estudo** (Gabriel, até 5 dias úteis): análise de viabilidade do escritório (skill de análise de caso): fundamento, jurisprudência, possibilidade de ajuizar; estimar o valor pela tabela interna (não descrita neste POP); definir quem conduz (ver POP Distribuição dos casos).
 5. **Preparar o retorno** (Ellen): procuração, contrato de honorários e breve relatório do estudo, sem entregar o estudo completo; agendar a reunião.
-6. **Retorno** (Gabriel, até 7 dias úteis): viável → estudo e proposta abatendo os R$ 250,00; não viável → parecer por escrito.
+6. **Retorno** (Gabriel, em 5 a 7 dias úteis conforme a complexidade: **5 é a meta, 7 é o limite**; decidido em 29/11/2026): viável → estudo e proposta abatendo os R$ 250,00; não viável → parecer por escrito. A esteira avisa ao chegar em 5 e só marca atraso depois de 7.
 7. **Decisão**: fechou → honorários iniciais, procuração e contrato → Jurídico com o kit; não fechou → guardar a pasta e anotar o motivo.
 
 ## Modelo do breve relatório (proposta, aguardando aprovação)
