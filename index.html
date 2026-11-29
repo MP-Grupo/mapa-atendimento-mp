@@ -16657,6 +16657,54 @@ document.addEventListener("click", e=>{
 /* ================= fim do Pacote 49 · CENTRAL DE CONTROLE ================= */
 
 
+/* ================= Pacote 55 · HOJE DO GABRIEL: "PARADOS NO SEU NOME" + COMANDO DESAFOGA (29/11/2026, modo teste) ================= */
+/* Cartão na Hoje do Gabriel (Durante o dia): casos com responsável Gabriel, fora de Concluído e Protocolado (e das colunas de fim), */
+/* sem registro há mais de 7 dias ou com tarefa dele vencida. Linha: iniciais do cliente, caso, dias parado e "Copiar comando" */
+/* (DESAFOGA <cliente>, para colar no Claude dele). Botão "Copiar comando da fila" copia DESAFOGA. Só leitura; nada é gravado. */
+function p55Gabriel(){ return hjEu()==="Gabriel" && ((typeof souMasterReal==="function") ? souMasterReal() : ui.papel==="master"); }
+function p55Fim(c){
+  if(csFim(c)) return true;
+  const nome=String(csColNome(c)||"").replace(/^\d+\.\s*/,"");
+  return /^(conclu[ií]d[oa]|protocolad[oa]|n[ãa]o fechou|n[ãa]o seguiu)/i.test(nome);
+}
+function p55UltimoT(c){
+  let m=0; (c.registros||[]).forEach(r=>{ if(r && (r.t||0)>m) m=r.t; });
+  return m || c.movidoEm || c.t || 0;
+}
+function p55Dias(c){ const t=p55UltimoT(c); return t ? Math.floor((Date.now()-t)/864e5) : 999; }
+function p55TarefaVencida(c){ const h=isoDia(); return tfLista().some(t=>!t.done && t.caso===c.id && t.resp==="Gabriel" && (t.data||t.dataComp) && (t.data||t.dataComp)<h); }
+function p55Lista(){ return csAll().filter(c=>c.resp==="Gabriel" && !p55Fim(c) && (p55Dias(c)>7 || p55TarefaVencida(c))).sort((a,b)=>p55Dias(b)-p55Dias(a)); }
+function p55Ini(s){ return (typeof p47Ini==="function") ? p47Ini(s) : String(s||"").split(/\s+/).slice(0,2).map(w=>w[0]?w[0].toUpperCase()+".":"").join(" "); }
+/* O comando leva o nome do cliente como está no Mapa (é o nome da pasta); vai só para a área de transferência. */
+function p55Comando(c){ const n=esNome(c) || c.rotulo || c.titulo || ""; return "DESAFOGA "+String(n).trim(); }
+function p55Card(){
+  const L=p55Lista(); const V=L.slice(0,12);
+  const li=V.map(c=>{
+    const d=p55Dias(c), tv=p55TarefaVencida(c); const col=String(csColNome(c)||"").replace(/^\d+\.\s*/,"");
+    const motivo=[d>7?"parado há "+d+" dias":"", tv?"tarefa sua vencida":""].filter(Boolean).join(" · ");
+    return `<li><span class="hj-h">${esc(p55Ini(esNome(c)||c.rotulo||"?"))}</span><span class="hj-x"><button class="hj-l hj-sub" data-act="csAbrir" data-id="${c.id}">${esc(String(c.titulo||"").slice(0,52))}</button> <span class="hj-mu">· ${esc(motivo)} · ${esc(col)}</span></span><span class="p55-acts"><button class="hj-l" data-p55="cmd" data-id="${c.id}" title="Copia DESAFOGA + cliente para colar no seu Claude">Copiar comando</button></span></li>`;
+  }).join("");
+  return `<div class="hj-cd p55-cd" id="p55Card"><div class="hj-n">Parados no seu nome<span class="hj-grow"></span><span>${L.length?L.length+" caso"+(L.length>1?"s":""):"nenhum"}</span><button class="hj-l" data-p55="fila" title="Copia DESAFOGA (a fila inteira) para colar no seu Claude">Copiar comando da fila</button></div>
+    <ul class="hj-lista" style="margin-top:4px">${li||`<li><span class="hj-x hj-mu">Nenhum caso seu parado há mais de 7 dias nem com tarefa sua vencida.</span></li>`}</ul>
+    ${L.length>V.length?`<div class="hj-mu" style="margin-top:6px">Mostrando ${V.length} de ${L.length}; o comando da fila pega todos.</div>`:""}
+    <div class="hj-mu" style="margin-top:6px">Cole o comando no seu Claude: o agente analisa, grava na pasta do cliente e lança no Mapa; você decide em "Decisões de hoje".</div></div>`;
+}
+const p55DuranteBase = hjDurante;
+hjDurante = function(){
+  let h=p55DuranteBase(); if(!p55Gabriel()) return h;
+  const m=`<div class="hj-cd"><div class="hj-n">Agora</div>`;
+  return h.indexOf(m)>=0 ? h.replace(m, p55Card()+m) : h;
+};
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest("[data-p55]"); if(!b) return;
+  e.preventDefault();
+  if(b.dataset.p55==="fila"){ copyText("DESAFOGA", "Comando da fila copiado (DESAFOGA). Cole no seu Claude."); return; }
+  if(b.dataset.p55==="cmd"){ const c=csGet(b.dataset.id); if(!c) return; copyText(p55Comando(c), "Comando copiado. Cole no seu Claude."); }
+});
+(function(){ const st=document.createElement("style"); st.id="p55Css"; st.textContent=
+   ".p55-acts{margin-left:auto;white-space:nowrap;flex:none}.p55-cd .hj-lista>li{align-items:flex-start}.p55-cd .hj-h{min-width:34px}";
+ document.head.appendChild(st); })();
+/* ================= fim do Pacote 55 · PARADOS NO SEU NOME + DESAFOGA ================= */
 /* ================= INÍCIO ================= */
 render();
 updUndo();
