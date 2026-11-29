@@ -16657,6 +16657,62 @@ document.addEventListener("click", e=>{
 /* ================= fim do Pacote 49 · CENTRAL DE CONTROLE ================= */
 
 
+/* ================= Pacote 59 · COMO TRABALHAMOS: ETAPAS 9 E 10 POR DENTRO (29/11/2026, modo teste) ================= */
+/* Preenche as 8 partes das etapas 9 (Acompanhamento e fim) e 10 (Setor de cobranças do Grupo: carteira dos clientes credores, */
+/* não honorários) com o que já existe no Mapa e nos POPs: andamentos e recados do caso, parados, Texto de status, encerramento e repasse; */
+/* método C0 a C6, régua, horário, limites, mensagens prontas e kit judicial. O que não existe fica "a escrever com o Gabriel". */
+/* Só texto e leitura dos dados ao vivo (com iniciais); nada é gravado. Nenhuma seção nova. */
+(function(){
+  if(typeof P47==="undefined" || !P47[9] || !P47[10]) return;
+  const AE=(typeof P47_AE!=="undefined")?P47_AE:"a escrever com o Gabriel";
+  const ini=s=>(typeof p47Ini==="function")?p47Ini(s):String(s||"");
+  const E9=P47[9], E10=P47[10];
+  E9.prazos=[
+    {q:"Todo andamento", t:"Quem conduz registra no caso (Andamento do caso: andamento, relato ou pendência, com o link da pasta quando houver). O agente lança com canal \"claude\" e o nome dele.", f:"Mapa (caso)"},
+    {q:"7 dias sem registro", t:"Caso do Gabriel entra em \"Parados no seu nome\" na Hoje dele, com o comando DESAFOGA para o agente analisar e ele decidir em 5 minutos.", f:"Mapa (Pacote 55)"},
+    {q:"15 dias sem andamento", t:"Caso parado: rotina Casos parados (segunda 7h, no Claude do Gabriel) e Central › Alertas.", f:"docs/skills/casos-parados"},
+    {q:"5 dias em Viabilidade sem parecer", t:"Também conta como parado.", f:"docs/skills/casos-parados"},
+    {q:"Todo dia", t:"Decisões D# do fechamento na Hoje do Gabriel (Decidir, Delegar, Nova data); quando há análise do agente, o resumo e o link aparecem na própria decisão.", f:"Mapa (Pacotes 36 e 53)"},
+    {q:"Nos momentos que importam", t:"A Ellen manda o \"Texto de status\" ao cliente (botão no caso: etapa, último andamento visível ao cliente, próximo passo, quem acompanha). Nunca sai sozinho.", f:"Mapa (Pacote 57)"},
+    {q:"Encerramento", t:"Quem conduz move o caso para Concluído com o último andamento registrado; a Ellen avisa o cliente com o Texto de status; a pasta do cliente fica no Dropbox como está. Regras de arquivo e de honorários finais: "+AE+".", f:"Mapa · POP a escrever"},
+    {q:"Repasse", t:"Quando o caso muda de mão (sócio para sócio, ou para o Grupo): recado no caso para quem recebe, tarefa com data e o andamento \"repassado para X\". Ficha de repasse em 13 partes no POP Repasse (rascunho).", f:"docs/pops/POP-REPASSE-AO-JURIDICO.md"}];
+  E9.docs=["Andamentos no caso (histórico), com o nome do agente quando for agente.", "Recados do caso (post-its ligados ao caso) e tarefas do caso.", "Texto de status ao cliente: montado pelo botão no caso (Pacote 57), revisado por quem envia."];
+  E9.msgs=[
+    {titulo:"Status do processo ao cliente", gerar:()=>{ try{ const c=csAll().filter(x=>!csFim(x) && x.pessoa).sort((a,b)=>(b.movidoEm||0)-(a.movidoEm||0))[0]; if(typeof p57Status!=="function" || !c) return AE; return p57Status(c).replace(/^Olá, [^!]+!/, "Olá, <primeiro nome>!"); }catch(e){ return AE; } }, fonte:"Mapa (botão Texto de status no caso, Pacote 57); exemplo montado com um caso real, sem o nome"},
+    {titulo:"Recado a quem recebe o repasse", texto:"Caso “<título>” passa para você. Onde parou: <último andamento>. Próximo passo: <o que falta>. Pasta: <link>.", fonte:"POP Repasse (rascunho)"}];
+  E9.decisoes=[
+    {d:"Caso parado: mandar ao agente (DESAFOGA), delegar, decidir agora ou arquivar.", q:"Gabriel (Hoje e lista da Vera)", f:"Pacotes 36, 53 e 55"},
+    {d:"Avisar o cliente nos momentos que importam.", q:"Quem conduz decide; Ellen envia", f:"esteira completa"},
+    {d:"Encerrar ou repassar o caso.", q:"Quem conduz, com o Gabriel", f:"POP Repasse (rascunho)"}];
+  E9.pasta=["02 E-mails e anexos", "06 Resultados da IA (análises do agente)", "Ao encerrar, a pasta fica onde está; regra de arquivo: "+AE];
+  E9.dia={Ellen:"Avisa o cliente com o Texto de status quando quem conduz pede; cobra documento que falta; deixa recado no caso.", Gabriel:"Hoje: Parados no seu nome (DESAFOGA), decisões D# com a análise, faxina das atrasadas.", Alan:"Registra andamentos; vê os parados na Sala do Alan; encerra ou repassa com recado.", Evaldo:"Idem nos casos dele."};
+  E10.prazos=[
+    {q:"C0 · Ficha do crédito (Ellen cadastra, Evaldo assume)", t:"Credor, devedor, título, vencimento, valor; ler tudo o que o credor mandou. Sem título ou prova escrita, sem vencimento ou sem devedor qualificável: pedido de diligências ao credor (mensagem pronta na ficha).", f:"POP Cobrança · Mapa (Cobranças, C0)"},
+    {q:"C1 a C3 · Análise (Evaldo)", t:"Título PROVADO, ALEGADO ou A PROVAR; prescrição com data-limite (o Mapa sugere pela lei de cada título; conferir sempre); cálculo com IPCA e Taxa Legal desde 30/08/2024; conflito de interesse.", f:"POP Cobrança · Mapa"},
+    {q:"C4 · Régua extrajudicial (Evaldo)", t:"D-5 lembrete preventivo (parcelas e acordos) · D0 primeiro contato cordial (\"valor em aberto\") · D+3 lembrete e parcelamento · D+7 proposta dentro da alçada · D+15 último contato amigável (aviso pré-jurídico) · D+30 notificação extrajudicial (e-mail, WhatsApp e AR, 5 dias úteis) · D+45 sem acordo: vira processo com quem conduz.", f:"POP Cobrança (régua decidida em 28/11) · Mapa (Cobranças, C4)"},
+    {q:"Horário e tom", t:"Dias úteis das 8h às 20h; só com o devedor, nunca com terceiros; sem constrangimento.", f:"POP Cobrança"},
+    {q:"C5 · Acordo (Evaldo, dentro dos limites)", t:"Fora dos limites do credor, leva ao Gabriel com recomendação. Termo assinado; cada parcela tem lembrete e cobrança prontos no Mapa.", f:"POP Cobrança · Mapa (Cobranças, C5)"},
+    {q:"C6 · Judicial", t:"Evaldo monta o kit, Alan revisa, aprovação de Gabriel, Alan ou Evaldo (Pacote 51). Antes, considerar o protesto do título. Título vivo → execução; prescrito ou sem título → monitória ou cobrança.", f:"POP Cobrança, C6 · Mapa (kit judicial)"},
+    {q:"Relatório ao credor", t:"Situação de cada crédito da carteira do credor, para mandar ao cliente credor.", f:"Mapa (Cobranças)"}];
+  E10.docs=(Array.isArray(E10.docs)?E10.docs:[]).concat(["Kit judicial: planilha de cálculo, procuração, contrato, prova do título, peça e comprovante do protocolo na pasta do credor."]);
+  E10.msgs=[
+    {titulo:"Pedido ao credor (diligências)", texto:"Botão \"Copiar pedido ao credor (WhatsApp)\" na ficha: lista o que falta para a cobrança andar.", fonte:"Mapa (Cobranças, C0)"},
+    {titulo:"Os 5 modelos da régua (D0, D+3, D+7, D+15, D+30)", gerar:()=>{ try{
+        const c=(S.cobrancas||[])[0]; if(!c || typeof cbMsg!=="function" || typeof CB_REGUA==="undefined") return AE;
+        const limpa=s=>{ let t=String(s||""); [c.devedor, c.credor].filter(Boolean).forEach(n=>{ t=t.split(n).join(ini(n)); }); return t.replace(/\n+/g," ").trim(); };
+        return CB_REGUA.map(r=>r.n+":\n"+limpa(cbMsg(c, r.k)).slice(0,260)+(limpa(cbMsg(c, r.k)).length>260?"…":"")).join("\n\n");
+      }catch(e){ return AE; } }, fonte:"Mapa (Cobranças: botão Copiar em cada passo da régua); amostra com a primeira cobrança da carteira, só iniciais"},
+    {titulo:"Lembrete e cobrança de parcela do acordo", texto:"Botões \"Copiar lembrete\" e \"Copiar cobrança\" em cada parcela do acordo.", fonte:"Mapa (Cobranças, C5)"},
+    {titulo:"Notificação extrajudicial (D+30)", texto:"Botão \"Copiar notificação\" no passo D+30 da régua; vai por e-mail, WhatsApp e AR, com 5 dias úteis.", fonte:"Mapa (Cobranças, C4)"}];
+  E10.decisoes=[
+    {d:"Limites de acordo por credor (desconto à vista, parcelas, entrada mínima, piso, valor que escala) e conflito de interesse.", q:"Gabriel", f:"POP Cobrança"},
+    {d:"Acordo dentro da alçada; fora dela, leva ao Gabriel com recomendação.", q:"Evaldo", f:"POP Cobrança"},
+    {d:"Kit judicial: Evaldo monta, Alan revisa, Gabriel aprova (ou Alan/Evaldo).", q:"os três", f:"POP Cobrança, C6 · Pacote 51"},
+    {d:"Responsável das 80 cobranças hoje no nome da Ellen: passar ao Evaldo, em lote, pela Central (simular, \"aprovado\", desfazer).", q:"Gabriel", f:"Pacote 56"}];
+  E10.pasta=["Pasta do credor em \"9 - COBRANÇAS\"", "VALIDAÇÃO → PARA PROTOCOLO (kit judicial)", "Comprovante do protocolo na pasta"];
+  E10.dia={Ellen:"Cadastra a ficha (C0), documentos, procuração e ZapSign; registra no Mapa depois do protocolo.", Gabriel:"Entrada do credor, limites de acordo, aprovação do que vai a protocolo; acompanha pela Central.", Alan:"Revisa a peça do kit judicial.", Evaldo:"Opera a análise, a régua, o acordo e o kit; protocola; é o responsável da carteira."};
+})();
+/* ================= fim do Pacote 59 · COMO TRABALHAMOS: ETAPAS 9 E 10 ================= */
 /* ================= INÍCIO ================= */
 render();
 updUndo();
