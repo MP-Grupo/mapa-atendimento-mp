@@ -16890,6 +16890,128 @@ document.addEventListener("click", e=>{
  + ".p54-selo.voce{border-color:var(--warn,#9a6b00);color:var(--warn,#9a6b00)}.p54-selo.equipe{border-color:#2f7d4f;color:#2f7d4f}.p54-selo.mu,.p54-selo.ok{color:var(--muted)}.p54-sec a.btn{text-decoration:none}";
  document.head.appendChild(st); })();
 /* ================= fim do Pacote 54 · ANÁLISE DO AGENTE NO CARTÃO DO CASO ================= */
+/* ================= Pacote 56 · CENTRAL: INDICADORES E ATRIBUIÇÃO EM LOTE DE RESPONSÁVEL (29/11/2026, modo teste) ================= */
+/* Só master (a Central já é só dele). No alto: "Casos em produção no nome do Gabriel" e "Análises aguardando decisão". */
+/* Aba "Atribuir em lote": casos do Jurídico sem responsável jurídico (sugestão Alan) e cobranças sem dono de fato (responsável */
+/* vazio ou Ellen, que só cadastra; sugestão Evaldo). Simular antes; gravar só depois de digitar "aprovado" (faixa amarela). */
+/* Cada lote fica em prefs[Gabriel].lotesResp com o valor anterior, para desfazer com um clique. */
+/* Grava só casos[].respJur e cobrancas[].resp (campos que já existem) e prefs[Gabriel].lotesResp. Nenhuma seção nova. */
+ui.p56 = ui.p56 || {sel:{}, para:{}, sim:null, esperando:0};
+const P56_CASO_PARA = ["Alan","Evaldo","Gabriel"];
+const P56_COB_PARA = ["Evaldo","Alan","Gabriel","Ellen"];
+function p56Master(){ return (typeof souMasterReal==="function") ? souMasterReal() : ui.papel==="master"; }
+function p56Prefs(){
+  if(!S.prefs || typeof S.prefs!=="object") S.prefs={};
+  if(!S.prefs.Gabriel || typeof S.prefs.Gabriel!=="object") S.prefs.Gabriel={};
+  const P=S.prefs.Gabriel; if(!Array.isArray(P.lotesResp)) P.lotesResp=[];
+  return P;
+}
+function p56Ini(s){ return (typeof p47Ini==="function") ? p47Ini(s) : String(s||"").split(/\s+/).slice(0,2).map(w=>w[0]?w[0].toUpperCase()+".":"").join(" "); }
+function p56ColNome(c){ return String(csColNome(c)||"").replace(/^\d+\.\s*/,""); }
+function p56EmProducao(){ return csAll().filter(c=>!csFim(c) && /^em produ/i.test(p56ColNome(c)) && (c.resp==="Gabriel" || c.respJur==="Gabriel")); }
+function p56Analises(){ const L=(ui.p36&&ui.p36.L)||[]; return L.filter(d=>d && d.acao && typeof d.acao==="object" && (d.acao.link||d.acao.resumo)); }
+function p56CasosSemDono(){ return csAll().filter(c=>!csFim(c) && (esColDe(c).esteira||"A")==="B" && !c.respJur); }
+function p56CobSemDono(){ return (S.cobrancas||[]).filter(c=>!/pago|encerr/i.test(c.etapa||"") && (!c.resp || c.resp==="Ellen")); }
+function p56CobNome(c){ return p56Ini(c.credor)+" × "+p56Ini(c.devedor); }
+function p56Kpis(){
+  if(typeof p36Carregar==="function"){
+    try{ p36Carregar(false); }catch(e){}
+    if(!(ui.p36&&ui.p36.L) && ui.p56.esperando<8){ ui.p56.esperando++; setTimeout(()=>{ if(ui.view==="controle") render(); }, 1200); }
+  }
+  const prod=p56EmProducao().length, an=(ui.p36&&ui.p36.L)?p56Analises().length:"…", sem=p56CasosSemDono().length, cob=p56CobSemDono().length;
+  return `<div class="p56-kpis"><div class="p56-kpi"><b>${prod}</b><span>casos em produção no nome do Gabriel</span></div><div class="p56-kpi"><b>${an}</b><span>análises aguardando decisão</span></div><div class="p56-kpi"><b>${sem}</b><span>casos do Jurídico sem responsável jurídico</span></div><div class="p56-kpi"><b>${cob}</b><span>cobranças sem dono de fato</span></div></div>`;
+}
+/* ---------- Aba "Atribuir em lote" ---------- */
+function p56Sel(k){ return ui.p56.sel[k]!==false; }
+function p56Para(k, padrao){ return ui.p56.para[k]||padrao; }
+function p56Escolhas(){
+  const casos=p56CasosSemDono().filter(c=>p56Sel("c:"+c.id)).map(c=>({id:c.id, nome:c.titulo, antes:c.respJur||"", depois:p56Para("c:"+c.id,"Alan")}));
+  const cob=p56CobSemDono().filter(c=>p56Sel("b:"+c.id)).map(c=>({id:c.id, nome:p56CobNome(c), antes:c.resp||"", depois:p56Para("b:"+c.id,"Evaldo")}));
+  return {casos, cob};
+}
+function p56Chave(e){ return JSON.stringify([e.casos.map(x=>[x.id,x.depois]), e.cob.map(x=>[x.id,x.depois])]); }
+function p56Resumo(e){
+  const por=(L)=>{ const m={}; L.forEach(x=>{ m[x.depois]=(m[x.depois]||0)+1; }); return Object.entries(m).map(([n,q])=>q+" → "+n).join(", "); };
+  return `<div class="p56-sim"><b>Simulação</b> (nada gravado ainda):<ul><li>${e.casos.length} caso${e.casos.length===1?"":"s"} do Jurídico ganham responsável jurídico: ${por(e.casos)||"—"}. O campo "responsável" do caso não muda.</li><li>${e.cob.length} cobrança${e.cob.length===1?"":"s"} trocam de responsável: ${por(e.cob)||"—"}.</li></ul>
+    <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><input class="inp" id="p56Ok" placeholder='Digite "aprovado" para gravar' style="max-width:260px"><button class="btn primary" data-p56="gravar">Gravar lote</button><span class="muted" style="font-size:12px">Faixa amarela: um "aprovado" por lote; dá para desfazer logo abaixo.</span></div></div>`;
+}
+function p56Lotes(){
+  const L=p56Prefs().lotesResp;
+  if(!L.length) return "";
+  return `<div class="p49-grp"><b>Lotes gravados</b><table class="p49-tab"><tr><th>Quando</th><th>Itens</th><th></th></tr>${L.slice(0,10).map(l=>`<tr><td>${esc(fmtIsoAno(String(l.em||"").slice(0,10)))} ${esc(String(l.em||"").slice(11,16))}${l.desfeitoEm?` <span class="muted">· desfeito</span>`:""}</td><td>${l.itens.filter(x=>x.tipo==="caso").length} casos · ${l.itens.filter(x=>x.tipo==="cobranca").length} cobranças</td><td>${l.desfeitoEm?"":`<button class="lnk" data-p56="desfazer" data-id="${esc(l.id)}">Desfazer este lote</button>`}</td></tr>`).join("")}</table></div>`;
+}
+function p56Lote(){
+  const C=p56CasosSemDono(), B=p56CobSemDono(); const e=p56Escolhas(); const sim=ui.p56.sim && ui.p56.sim.chave===p56Chave(e) ? ui.p56.sim : null;
+  const linhaC=c=>`<tr><td><input type="checkbox" data-p56="sel" data-k="c:${c.id}" ${p56Sel("c:"+c.id)?"checked":""}></td><td><button class="lnk" data-act="csAbrir" data-id="${c.id}">${esc(String(c.titulo||"").slice(0,54))}</button><br><small class="muted">${esc(p56ColNome(c))} · cliente ${esc(p56Ini(esNome(c)))}</small></td><td>${esc(c.resp||"—")}</td><td><select class="inp p56-sel" data-p56="para" data-k="c:${c.id}">${P56_CASO_PARA.map(n=>`<option ${p56Para("c:"+c.id,"Alan")===n?"selected":""}>${n}</option>`).join("")}</select></td></tr>`;
+  const linhaB=c=>`<tr><td><input type="checkbox" data-p56="sel" data-k="b:${c.id}" ${p56Sel("b:"+c.id)?"checked":""}></td><td><button class="lnk" data-act="cbVer" data-id="${c.id}">${esc(p56CobNome(c))}</button><br><small class="muted">${esc((typeof CB_ETAPAS!=="undefined"&&CB_ETAPAS[c.etapa]&&CB_ETAPAS[c.etapa].c)||c.etapa||"")}</small></td><td>${esc(c.resp||"—")}</td><td><select class="inp p56-sel" data-p56="para" data-k="b:${c.id}">${P56_COB_PARA.map(n=>`<option ${p56Para("b:"+c.id,"Evaldo")===n?"selected":""}>${n}</option>`).join("")}</select></td></tr>`;
+  return `<div class="p49-sec"><h3>Atribuir responsável em lote <span class="muted" style="font-weight:400;font-size:13px">· sugestão pré-marcada: Jurídico → Alan, Cobranças → Evaldo · simular antes, gravar só com "aprovado"</span></h3>
+    <div class="row" style="gap:8px;margin:0 0 8px;flex-wrap:wrap"><button class="btn sm" data-p56="todos">Marcar todos</button><button class="btn sm" data-p56="nenhum">Desmarcar todos</button><span class="grow"></span><button class="btn sm primary" data-p56="simular">Simular</button></div>
+    ${sim?p56Resumo(e):""}
+    <div class="p49-grp"><b>Casos do Jurídico sem responsável jurídico</b> <span class="muted">· ${C.length}</span>${C.length?`<table class="p49-tab"><tr><th></th><th>Caso</th><th>Responsável do caso</th><th>Responsável jurídico</th></tr>${C.map(linhaC).join("")}</table>`:`<p class="muted" style="margin:6px 0 0">Nenhum.</p>`}</div>
+    <div class="p49-grp"><b>Cobranças sem dono de fato</b> <span class="muted">· ${B.length} (responsável vazio ou Ellen, que só cadastra)</span>${B.length?`<table class="p49-tab"><tr><th></th><th>Cobrança</th><th>Responsável hoje</th><th>Passa para</th></tr>${B.map(linhaB).join("")}</table>`:`<p class="muted" style="margin:6px 0 0">Nenhuma.</p>`}</div>
+    ${p56Lotes()}
+    <p class="muted" style="font-size:12px;margin:6px 0 0">Grava só o responsável jurídico do caso e o responsável da cobrança. Cada lote guarda o valor anterior para desfazer.</p></div>`;
+}
+function p56Gravar(){
+  if(!p56Master()) return;
+  const e=p56Escolhas(); const sim=ui.p56.sim;
+  if(!sim || sim.chave!==p56Chave(e)){ toast("Clique em Simular antes de gravar (a seleção mudou)."); return; }
+  const ok=$("#p56Ok"); if(!ok || ok.value.trim().toLowerCase()!=="aprovado"){ if(ok) ok.focus(); toast('Digite "aprovado" para gravar o lote.'); return; }
+  if(!e.casos.length && !e.cob.length){ toast("Nada selecionado."); return; }
+  snap();
+  const lote={id:"lr"+Date.now().toString(36), em:new Date().toISOString(), quem:ui.me||"Gabriel", itens:[]};
+  e.casos.forEach(x=>{ const c=csGet(x.id); if(!c) return; lote.itens.push({tipo:"caso", id:c.id, antes:c.respJur||"", depois:x.depois}); c.respJur=x.depois; });
+  e.cob.forEach(x=>{ const c=(S.cobrancas||[]).find(k=>k.id===x.id); if(!c) return; lote.itens.push({tipo:"cobranca", id:c.id, antes:c.resp||"", depois:x.depois}); c.resp=x.depois; });
+  const P=p56Prefs(); P.lotesResp.unshift(lote); if(P.lotesResp.length>20) P.lotesResp.length=20;
+  logA("atribuiu responsável em lote ("+lote.id+"): "+e.casos.length+" casos e "+e.cob.length+" cobranças");
+  ui.p56.sim=null; ui.p56.sel={}; ui.p56.para={};
+  save(); render();
+  toast("Lote gravado: "+e.casos.length+" casos e "+e.cob.length+" cobranças.", ()=>{ undo(); render(); });
+}
+function p56Desfazer(id){
+  if(!p56Master()) return;
+  const l=p56Prefs().lotesResp.find(x=>x.id===id); if(!l || l.desfeitoEm) return;
+  snap(); let n=0;
+  l.itens.forEach(x=>{
+    if(x.tipo==="caso"){ const c=csGet(x.id); if(c && (c.respJur||"")===x.depois){ c.respJur=x.antes; n++; } }
+    else { const c=(S.cobrancas||[]).find(k=>k.id===x.id); if(c && (c.resp||"")===x.depois){ c.resp=x.antes; n++; } }
+  });
+  l.desfeitoEm=new Date().toISOString();
+  logA("desfez o lote de responsáveis "+l.id+" ("+n+" itens voltaram)");
+  save(); render(); toast("Lote desfeito: "+n+" itens voltaram ao que eram.");
+}
+/* Encaixe na Central: indicadores no alto e a aba nova */
+function p56Tabs(h, on){
+  h=h.replace('data-k="acessos">Acessos</button>', 'data-k="acessos">Acessos</button><button class="p47-tab'+(on?" on":"")+'" data-p49="aba" data-k="lote">Atribuir em lote</button>');
+  return h.replace('<div class="p47-tabs">', p56Kpis()+'<div class="p47-tabs">');
+}
+const p56ViewBase = p49View;
+p49View = function(){
+  if((ui.p49.aba||"semana")!=="lote") return p56Tabs(p56ViewBase(), false);
+  ui.p49.aba="semana"; let h=p56ViewBase(); ui.p49.aba="lote";
+  const i=h.indexOf('<div class="p49-sec">'); h=(i>=0?h.slice(0,i):h)+p56Lote();
+  h=h.replace('<button class="p47-tab on" data-p49="aba" data-k="semana">', '<button class="p47-tab" data-p49="aba" data-k="semana">');
+  return p56Tabs(h, true);
+};
+document.addEventListener("change", e=>{
+  const el=e.target; if(!el || !el.dataset || !el.dataset.p56) return;
+  if(el.dataset.p56==="sel"){ ui.p56.sel[el.dataset.k]=!!el.checked; }
+  if(el.dataset.p56==="para"){ ui.p56.para[el.dataset.k]=el.value; }
+});
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest("[data-p56]"); if(!b || b.tagName==="INPUT" || b.tagName==="SELECT") return;
+  e.preventDefault(); const a=b.dataset.p56;
+  if(a==="todos"){ ui.p56.sel={}; render(); return; }
+  if(a==="nenhum"){ p56CasosSemDono().forEach(c=>{ ui.p56.sel["c:"+c.id]=false; }); p56CobSemDono().forEach(c=>{ ui.p56.sel["b:"+c.id]=false; }); render(); return; }
+  if(a==="simular"){ const e2=p56Escolhas(); ui.p56.sim={chave:p56Chave(e2), em:Date.now()}; render(); setTimeout(()=>{ const i=$("#p56Ok"); if(i) i.focus(); },30); return; }
+  if(a==="gravar"){ p56Gravar(); return; }
+  if(a==="desfazer"){ confirmBox("Desfazer o lote", "Os responsáveis deste lote voltam ao que eram antes (só os que ainda estão como o lote deixou).", "Desfazer", ()=>p56Desfazer(b.dataset.id)); return; }
+});
+(function(){ const st=document.createElement("style"); st.id="p56Css"; st.textContent=
+   ".p56-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin:0 0 14px}.p56-kpi{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card,transparent)}.p56-kpi b{font-size:26px;display:block;line-height:1.1}.p56-kpi span{font-size:12px;color:var(--muted)}"
+ + ".p56-sim{border:1px solid var(--warn,#9a6b00);border-radius:10px;padding:10px 12px;margin:0 0 10px}.p56-sim ul{margin:4px 0 8px;padding-left:18px;font-size:13px}.p56-sel{padding:4px 6px;width:auto;min-width:100px}.p49-tab td input[type=checkbox]{transform:scale(1.15)}";
+ document.head.appendChild(st); })();
+/* ================= fim do Pacote 56 · CENTRAL: INDICADORES E LOTE ================= */
 /* ================= INÍCIO ================= */
 render();
 updUndo();
