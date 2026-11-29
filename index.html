@@ -18197,6 +18197,66 @@ document.addEventListener("click", e=>{
 @media (max-width:640px){#modalRoot .modal-bg{padding:8px}#modalRoot .modal{max-height:calc(100vh - 16px)}#modalRoot .p68-head,#modalRoot .p68-body,#modalRoot .modal .mfoot{padding-left:12px;padding-right:12px}}
 `; document.head.appendChild(st); })();
 /* ================= fim do Pacote 68 · PADRÃO DAS JANELAS ================= */
+/* ================= Pacote 70 · EXPORTAR NAS LISTAS: TAREFAS, CASOS, PRAZOS E PESSOAS (fila JURIDIQ-O-QUE-TRAZER, item 2; 29/11/2026, modo teste) ================= */
+/* Botão "Exportar" ao lado do botão principal em Tarefas, Atendimentos e casos, Prazos e publicações e Pessoas (Cobranças já tinha o seu). */
+/* Baixa uma planilha .csv (abre no Excel: separador ponto e vírgula, acentos certos) com o que a tela está mostrando, respeitando os filtros */
+/* ligados (busca, área, pessoa, responsável, aba Em aberto / Cumpridos, tipo). Só leitura: nada muda no Mapa, nada é gravado. */
+/* O arquivo fica no computador de quem exportou; como qualquer cópia de dados, não entra no repositório nem no cofre do Obsidian. */
+function p70Csv(linhas){
+  const esc1=v=>{ v=(v==null?"":String(v)).replace(/\r?\n/g," "); return /[;"]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; };
+  return "﻿"+linhas.map(l=>l.map(esc1).join(";")).join("\r\n");
+}
+function p70Baixar(nome, linhas){
+  const blob=new Blob([p70Csv(linhas)], {type:"text/csv;charset=utf-8"});
+  const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=nome+"-"+isoDia()+".csv"; document.body.appendChild(a); a.click();
+  setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  toast("Planilha baixada: "+a.download+" ("+(linhas.length-1)+" linha"+(linhas.length-1===1?"":"s")+").");
+}
+function p70Data(iso){ return iso ? fmtIsoAno(iso) : ""; }
+function p70Quando(t){ return t ? new Date(t).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}) : ""; }
+function p70Tarefas(){
+  const f=ui.tf||{}; const q=String(f.busca||"").toLowerCase();
+  let L=tfLista().filter(t=>!t.arq && (!f.area||t.area===f.area) && (!f.resp||t.resp===f.resp) && (!q||[t.txt,psNome(t.pessoa)].join(" ").toLowerCase().includes(q)));
+  if(ui.p69 && ui.p69.atr && typeof p69Atrasada==="function") L=L.filter(p69Atrasada);
+  const cab=["Tarefa","Situação","Responsável","Data de compromisso","Data fatal","Pessoa","Caso","Área","Prioridade","Criada em","Criada por","Concluída em","Concluída por"];
+  return [cab].concat(L.map(t=>{ const c=t.caso?csGet(t.caso):null; return [t.txt, TF_ST[t.status]||t.status, t.resp, p70Data(t.dataComp), p70Data(t.data), psNome(t.pessoa), c?c.titulo:"", t.area?(t.area+" · "+(TF_AREAS[t.area]||"")):"", t.prio||"normal", p70Quando(t.t), t.quem||"", t.done?p70Quando(t.doneEm):"", t.doneBy||""]; }));
+}
+function p70Casos(){
+  const q=String((ui.cs||{}).busca||"").toLowerCase(); const r=(ui.cs||{}).resp||"";
+  const L=csAll().filter(c=>(!q||[c.titulo,esNome(c),(c.etiquetas||[]).join(" ")].join(" ").toLowerCase().includes(q)) && (!r||c.resp===r));
+  const cab=["Caso","Pessoa","Etapa","Responsável","Responsável jurídico","Área","Nº do processo","Etiquetas","Dias na etapa","Tarefas abertas","Último andamento","Criado em"];
+  return [cab].concat(L.map(c=>{ const regs=(c.registros||[]).slice().sort((a,b)=>(b.t||0)-(a.t||0)); const u=regs[0]; return [c.titulo, esNome(c), csColNome(c), c.resp||"", c.respJur||"", c.area||"", c.processo||"", (c.etiquetas||[]).join(", "), eqParado(c), tfLista().filter(t=>!t.done && t.caso===c.id).length, u?p70Quando(u.t)+" · "+String(u.txt||u.resumo||"").slice(0,160):"", p70Quando(c.t)]; }));
+}
+function p70Prazos(){
+  const aba=(ui.pz2||{}).aba||"abertos"; const rf=(ui.pz2||{}).resp||"";
+  const L=pzAll().map(pzN).filter(p=>(aba==="feitos"?p.done:!p.done) && (!rf||p.resp===rf)).sort((a,b)=>String(a.data||"9999").localeCompare(String(b.data||"9999")));
+  const cab=["Data","Tipo","Processo","Partes","O que diz / o que fazer","Responsável","Situação","Cumprido em","Cumprido por","Caso no Mapa","Publicado em","Código do protocolo"];
+  return [cab].concat(L.map(p=>{ const c=p.casoId?csGet(p.casoId):null; return [p70Data(p.data), PZ_TIPOS[p.tipo]||p.tipo||"", p.processo||"", p.partes||"", p.texto||p.acao||"", p.resp||"", p.done?"cumprido":pzLabel(p), p.done?p70Quando(p.doneEm):"", p.doneBy||"", c?c.titulo:(p.caso||""), p70Data(p.pub), p.prot&&p.prot.cod?p.prot.cod:""]; }));
+}
+function p70Pessoas(){
+  const q=String((ui.ps||{}).busca||"").toLowerCase(); const pap=(ui.ps||{}).papel||"";
+  const L=psAll().filter(p=>(!pap||p.papel===pap) && (!q||[p.nome,p.tel,p.email,p.cidade,p.doc].join(" ").toLowerCase().includes(q))).sort((a,b)=>String(a.nome).localeCompare(String(b.nome)));
+  const cab=["Nome","Tipo","Pessoa","Telefone","E-mail","Cidade","Origem","Casos ativos","Tarefas abertas","Cadastrada em"];
+  return [cab].concat(L.map(p=>[p.nome, p.papel||"", p.tipo==="PJ"?"Jurídica":"Física", p.tel||"", p.email||"", p.cidade||"", p.origem||"", csAll().filter(c=>c.pessoa===p.id && !csFim(c)).length, tfLista().filter(t=>t.pessoa===p.id && !t.done).length, p70Quando(p.t)]));
+}
+const P70 = {tarefas:["tarefas", p70Tarefas], casos:["casos", p70Casos], prazos:["prazos", p70Prazos], pessoas:["pessoas", p70Pessoas]};
+function p70Botao(v){ return `<button class="btn" data-p70="${v}" title="Baixa uma planilha .csv com o que a tela está mostrando">Exportar</button>`; }
+function p70Inserir(h, v, anchor){ const i=h.indexOf(anchor); return i<0 ? h : h.slice(0,i)+p70Botao(v)+h.slice(i); }
+const p70TfBase = viewTarefas2;
+viewTarefas2 = function(){ return p70Inserir(p70TfBase.apply(this, arguments), "tarefas", '<button class="btn primary" data-act="tfNova"'); };
+const p70CsBase = viewCasos;
+viewCasos = function(){ return p70Inserir(p70CsBase.apply(this, arguments), "casos", '<button class="btn primary" data-act="csNovo"'); };
+const p70PzBase = viewPrazos2;
+viewPrazos2 = function(){ return p70Inserir(p70PzBase.apply(this, arguments), "prazos", '<button class="btn primary" data-act="pzColar"'); };
+const p70PsBase = viewPessoas;
+viewPessoas = function(){ return p70Inserir(p70PsBase.apply(this, arguments), "pessoas", '<button class="btn primary" data-act="psNova"'); };
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest("[data-p70]"); if(!b) return;
+  e.preventDefault(); const k=b.dataset.p70; const d=P70[k]; if(!d) return;
+  try{ const L=d[1](); if(L.length<2){ toast("Nada para exportar com os filtros de agora."); return; } p70Baixar("mapa-"+d[0], L); }
+  catch(x){ console.warn("p70", x); toast("Não consegui montar a planilha."); }
+});
+/* ================= fim do Pacote 70 · EXPORTAR NAS LISTAS ================= */
 /* ================= INÍCIO ================= */
 render();
 updUndo();
