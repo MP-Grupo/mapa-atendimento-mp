@@ -52,7 +52,7 @@ Falta: Agente de Análise dentro do Mapa (botão no caso, via Edge Function).
 | Colunas 4. Retorno e 5. Fechamento, com portão (honorários, procuração, contrato) e trava para o jurídico | Atendimentos e casos; caso › Etapa | `funil`, `casos[].chk` |
 | Mensagens de retorno (viável / não viável) | Hoje da Ellen › Mensagem pronta da etapa | `biblioteca.mensagens` |
 
-**Pronto (Pacote 43, 29/11):** bloco "Fechamento · passo do Gabriel" no Retorno (Fechou / Não fechou) e a lista do que a Ellen prepara (contrato, procuração, boleto). Falta: Agente de Contratos e Financeiro. **Em teste (Pacote 46):** retorno com meta (5 dias úteis) e limite (7) no cartão e no caso; mensagem de documentos sem "já começamos o estudo".
+**Pronto (Pacote 43, 29/11):** bloco "Fechamento · passo do Gabriel" no Retorno (Fechou / Não fechou) e a lista do que a Ellen prepara (contrato, procuração, boleto). Falta: Agente de Contratos e Financeiro. **Pronto (Pacote 46, 29/11):** retorno com meta (5 dias úteis) e limite (7) no cartão e no caso; mensagem de documentos sem "já começamos o estudo" e com o aviso de que o prazo conta de todos os documentos.
 
 ## 6. Passagem ao jurídico (Gabriel e Ellen passam)
 
@@ -115,4 +115,4 @@ Falta: régua rodando (D0 a D+30) com responsável definido (80 cobranças sem d
 | Permissões por papel e acesso às áreas | `perfis`, `areaAcesso` |
 | Central de controle (só master): semana por pessoa, alertas, produção, acessos só leitura | **em teste (Pacote 49)** |
 
-**Pronto (29/11):** tela **Equipe** com as pessoas e os 10 agentes (Pacote 44, Ficha 11) e tela **Como trabalhamos** com as 10 etapas (Pacote 45). **Em teste:** Faz / Nunca em cada agente (Pacote 48) e cada etapa do Como trabalhamos aberta por dentro, em 8 partes (Pacote 47). Falta: menu em salas (34 telas → 10), versão para celular, dados sensíveis em tabela protegida (S4).
+**Pronto (29/11):** tela **Equipe** com as pessoas e os 10 agentes (Pacote 44, Ficha 11) e tela **Como trabalhamos** com as 10 etapas (Pacote 45). **Pronto (29/11, 13h):** Faz / Nunca em cada agente (Pacote 48) e cada etapa do Como trabalhamos aberta por dentro, em 8 partes (Pacote 47; 13 textos ainda "a escrever com o Gabriel"). Falta: menu em salas (34 telas → 10), versão para celular, dados sensíveis em tabela protegida (S4).

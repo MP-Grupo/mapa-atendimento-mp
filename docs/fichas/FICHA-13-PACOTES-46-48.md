@@ -1,6 +1,6 @@
 # Ficha 13 · Pacotes 46 a 48 (fila de 29/11/2026, 12h)
 
-**Pedida por:** Gabriel (rodada de 29/11, segunda mensagem, autonomia por faixa) · **Situação:** três pacotes construídos, cada um no seu ramo de teste, testados na cópia de estudo sem banco (dados da cópia das 23:53 mais casos de exemplo). **Nada publicado.** Prints enviados ao Gabriel no chat.
+**Pedida por:** Gabriel (rodada de 29/11, segunda mensagem, autonomia por faixa) · **Situação:** três pacotes construídos, cada um no seu ramo de teste, testados na cópia de estudo sem banco (dados da cópia das 23:53 mais casos de exemplo). **Publicados em 29/11/2026, 12h58 a 13h03, na ordem 48 → 46 → 47** (ver "Publicação" no fim). Prints enviados ao Gabriel no chat.
 
 | Pacote | Ramo | Para quem | Ordem recomendada de publicação |
 |---|---|---|---|
@@ -55,3 +55,13 @@ Em cada cartão de agente, a descrição longa dá lugar a duas linhas: **Faz:**
 - 48: como Alan, 10 cartões com Faz / Nunca e Chamar só em Auditor, Prazos, Produção e Manual.
 
 Sem erro no console. Nenhum dos três foi testado no site oficial.
+
+## Publicação (29/11/2026, 12h58 a 13h03)
+
+| Pacote | Merge no `main` | Hora | Conflito no fim do `index.html` | Site |
+|---|---|---|---|---|
+| 48 | `f5add72` | 12h58 | nenhum (primeiro a entrar depois do 41) | no ar em 40 s |
+| 46 | `5779dd5` | 13h00 | esperado, resolvido por união (48 antes, 46 depois) | no ar em 50 s |
+| 47 | `36ddbeb` | 13h02 | esperado, resolvido por união (46 antes, 47 depois) | no ar em 50 s |
+
+Base: cópia de 28/11 23:53 (contagem idêntica ao banco na rev 960). Contagem depois de cada um: 51 seções, nenhum número menor; banco em 962 desde 12h59 por uso normal (`log` 1007, `tarefas` 162). Em cada merge, antes do commit, o `publicar.sh` passou o `index.html` unido pelo `checar_js.py` (`node --check` nos 4 blocos de script): 0 erros. Site aberto no navegador depois de cada um: tela de entrada, sem erro no console. Ordem dos blocos no fim do arquivo: 36, 40, 39, 38, 37, 45, 44, 42, 43, 41, 48, 46, 47. Desfazer qualquer um: `git revert -m 1 <merge>` e `git push`.

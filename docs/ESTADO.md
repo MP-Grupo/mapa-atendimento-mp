@@ -1,13 +1,11 @@
 # Estado atual do Mapa
 
-Atualizado em 29/11/2026, 13h15 (ver `docs/HANDOFF-2026-11-28.md`). Banco na **rev 960**.
+Atualizado em 29/11/2026, 13h10 (ver `docs/HANDOFF-2026-11-28.md`). Banco na **rev 962** (51 seções).
 
 ## Em teste, não publicado (28/11)
 
-- **Pacotes 46, 47 e 48** (fila de 29/11, 12h), um ramo cada, testados na cópia de estudo sem banco, aguardando "aprovado, publica" um por vez. Ordem recomendada: **48** (Faz / Nunca em cada agente da Equipe) → **46** (regras do retorno: mensagem de documentos sem "já começamos o estudo"; meta 5 e limite 7 dias úteis no cartão e no caso) → **47** (Como trabalhamos por dentro: 8 partes por etapa). Detalhe: `docs/fichas/FICHA-13-PACOTES-46-48.md`.
 - Regras decididas em 29/11 já gravadas em `docs/ESTEIRA-COMPLETA.md` e `docs/pops/POP-TRIAGEM-E-RETORNO.md`.
 - **Pacotes 39b, 50, 51, 52 e 49** (fila de 29/11, 12h30), um ramo cada, testados na cópia de estudo sem banco, aguardando "aprovado, publica" um por vez. Ordem recomendada: **39b** (verificador de versão leve) → **50** (passagem: confirmação, liberação com motivo, aviso ao cliente, ficha de 1 página) → **51** (Evaldo na Hoje do Alan; kit por sócio; Minuta do agente) → **52** (audiências do Gabriel; Ellen avisa o cliente) → **49** (Central de controle). Detalhe: `docs/fichas/FICHA-14-PACOTES-49-52.md`.
-- **Publicação de 48, 46 e 47 parada** pela regra do Gabriel (só com cópia de hoje): a última cópia é de 28/11 23:34 (igual ao banco atual, rev 960). Espera a palavra dele.
 - Desenhos prontos para decisão: `docs/estudo/VERA-ENTRADA-WHATSAPP.md` e `docs/estudo/AGENTE-COBRANCA-CONTATO.md`.
 - Skill `casos-parados` ajustada no mesmo ramo (revisões em lote não contam como andamento; Protocolado com pendência entra na lista).
 - O Pacote 35 foi publicado em 28/11 à noite (abaixo).
@@ -21,6 +19,8 @@ Atualizado em 29/11/2026, 13h15 (ver `docs/HANDOFF-2026-11-28.md`). Banco na **r
 
 ## Versão publicada
 
+- **Pacotes 48, 46 e 47** — 29/11/2026, 12h58 a 13h03, um por vez, nessa ordem, com "aprovado, publique" do Gabriel depois do reinício. Base: cópia de 28/11 23:53 (idêntica ao banco na rev 960; a cópia nova que o Gabriel disse ter salvo não apareceu em `Dropbox/backup/Mapa` até 13h05). Contagem antes e depois de cada um: 51 seções, nenhum número caiu; o banco passou de 960 a 962 às 12h59 por uso normal (`log` 1000 → 1007, `tarefas` 160 → 162). Merges no `main`: `f5add72` (48), `5779dd5` (46), `36ddbeb` (47); site abre sem erro no console. Novo no `publicar.sh`: trava de sintaxe (`checar_js.py`, `node --check` em cada bloco de script do `index.html` unido) antes de qualquer commit. Detalhe em `docs/fichas/FICHA-13-PACOTES-46-48.md`.
+  - 48: em cada agente da tela Equipe, duas linhas "Faz" e "Nunca" (texto de `docs/agentes/`). 46: a mensagem de documentos deixa de dizer "já começamos o estudo" e avisa que o prazo do retorno começa quando todos chegarem; no cartão e no caso, "retorno: meta DD/MM · limite DD/MM" (5 e 7 dias úteis). 47: cada etapa do Como trabalhamos abre por dentro em 8 partes (Prazos, Documentos, Mensagens prontas, Decisões, O agente, Pasta do cliente, Um caso real, O dia de cada um); 13 textos continuam "a escrever com o Gabriel".
 - **Pacotes 45, 44, 42, 43 e 41** — 29/11/2026, 11h46 a 11h51, um por vez, nessa ordem, com "aprovado, publica" do Gabriel, cópia das 23:53 (igual ao banco, rev 960, que não mudou desde então) e contagem igual antes e depois de cada um (51 seções). Merges no `main`: `57c8fa5` (45), `5daf119` (44, também `sala.html`), `c778003` (42), `7f25268` (43), `512549a` (41). Detalhe em `docs/fichas/FICHA-12-PACOTES-41-45.md`.
   - 45: tela Como trabalhamos (10 etapas em cartões). 44: tela Equipe (pessoas na cor de cada uma, 10 agentes com Chamar, pendentes; a seção `agentes` nasce na primeira abertura pelo master: 51 → 52 seções, esperado). 42: colar a transcrição da consulta e montar o resumo em 3 partes. 43: Fechou / Não fechou no Retorno, Ellen prepara contrato, procuração e boleto; Ellen vê o Protocolo da semana para acompanhar e cobrar. 41: Passar ao jurídico com o pacote de 9 itens, quem conduz e aviso a quem recebe.
   - Desfazer um: `git revert -m 1 <merge>`. Blocos no fim do `index.html`, na ordem 36, 40, 39, 38, 37, 45, 44, 42, 43, 41.
@@ -62,7 +62,7 @@ Atualizado em 29/11/2026, 13h15 (ver `docs/HANDOFF-2026-11-28.md`). Banco na **r
 ## Últimas fichas
 
 - **Ficha 14** — Pacotes 49 a 52 e 39b (29/11/2026, em teste).
-- **Ficha 13** — Pacotes 46 a 48 (29/11/2026, em teste).
+- **Ficha 13** — Pacotes 46 a 48 (29/11/2026, publicados às 12h58 a 13h03).
 - **Ficha 12** — Pacotes 41 a 45 (publicados em 29/11/2026).
 - **Ficha 11** — tela Equipe com os 10 agentes (aprovada em 29/11/2026; construída como Pacote 44).
 - **Ficha 10** — Pacotes 37 a 40 (publicados em 29/11/2026).
