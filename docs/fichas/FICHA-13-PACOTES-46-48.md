@@ -1,4 +1,4 @@
-# Ficha 13 · Pacotes 46 a 48 (fila de 29/11/2026, 02h)
+# Ficha 13 · Pacotes 46 a 48 (fila de 29/11/2026, 12h)
 
 **Pedida por:** Gabriel (rodada de 29/11, segunda mensagem, autonomia por faixa) · **Situação:** três pacotes construídos, cada um no seu ramo de teste, testados na cópia de estudo sem banco (dados da cópia das 23:53 mais casos de exemplo). **Nada publicado.** Prints enviados ao Gabriel no chat.
 
@@ -48,7 +48,7 @@ Onde não existe conteúdo real, aparece **"a escrever com o Gabriel"**: lembret
 
 Em cada cartão de agente, a descrição longa dá lugar a duas linhas: **Faz:** (missão do arquivo do agente) e **Nunca:** (linha NUNCA do mesmo arquivo). Vale também para a lista já gravada em `agentes` (procura pelo id). Só exibição.
 
-## Testes feitos (cópia de estudo, 29/11, 02h)
+## Testes feitos (cópia de estudo, 29/11, 12h)
 
 - 46: caso no Retorno com D0 há 6 dias: etiqueta "retorno: meta 28/11 passou · limite 01/12" em âmbar; linha nova no caso; mensagem de cobrança D+10 da Hoje da Ellen sem "já começamos" e com a frase nova.
 - 47: etapa 4 aberta por dentro com as 8 partes; Documentos com as listas por área; Mensagens com as três amostras e Copiar; Um caso real com um caso de verdade (iniciais, 5 dias na etapa, sem lista de documentos, pasta ligada); O dia de cada um; navegação para a etapa 5.

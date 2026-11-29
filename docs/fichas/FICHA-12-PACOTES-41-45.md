@@ -1,6 +1,6 @@
 # Ficha 12 · Pacotes 41 a 45 (nova fila de 29/11/2026, madrugada)
 
-**Pedida por:** Gabriel (rodada de 29/11, autonomia por faixa) · **Base:** `docs/ESTEIRA-COMPLETA.md` (10 etapas validadas) e `docs/MAPA-DO-SISTEMA.md` · **Situação:** os cinco pacotes construídos, cada um no seu ramo de teste, testados na cópia de estudo sem banco (dados da cópia das 23:53 mais casos e decisões de exemplo). **Publicados em 29/11/2026, 01h00 a 01h35, um por vez, na ordem 45 → 44 → 42 → 43 → 41** (merges `57c8fa5`, `5daf119`, `c778003`, `7f25268`, `512549a`; cópia das 23:53 igual ao banco; contagem igual antes e depois de cada um, rev 960; site conferido sem erro no console depois de cada um). Prints enviados ao Gabriel no chat.
+**Pedida por:** Gabriel (rodada de 29/11, autonomia por faixa) · **Base:** `docs/ESTEIRA-COMPLETA.md` (10 etapas validadas) e `docs/MAPA-DO-SISTEMA.md` · **Situação:** os cinco pacotes construídos, cada um no seu ramo de teste, testados na cópia de estudo sem banco (dados da cópia das 23:53 mais casos e decisões de exemplo). **Publicados em 29/11/2026, 11h46 a 11h51, um por vez, na ordem 45 → 44 → 42 → 43 → 41** (merges `57c8fa5`, `5daf119`, `c778003`, `7f25268`, `512549a`; cópia das 23:53 igual ao banco; contagem igual antes e depois de cada um, rev 960; site conferido sem erro no console depois de cada um). Prints enviados ao Gabriel no chat.
 
 | Pacote | Ramo | Para quem | Ordem recomendada de publicação |
 |---|---|---|---|
