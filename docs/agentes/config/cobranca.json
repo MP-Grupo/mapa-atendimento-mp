@@ -1,0 +1,99 @@
+{
+  "_aviso": "RASCUNHO de 28/11/2026. Sem chave. URL do MCP e ids das skills ainda não existem. Formato conforme platform.claude.com/docs/en/managed-agents/agent-setup. A permissão real vem no pedido de cada sessão (recorte de quem chamou), não no agente.",
+  "name": "Agente de Cobrança",
+  "model": "claude-sonnet-5-5",
+  "system": "Você é um agente do escritório virtual M&P Advocacia (Itaiópolis/SC), rodando dentro do Mapa. Você prepara, organiza e avisa; a pessoa que aprova decide, protocola e envia. Nunca dá parecer, chance de êxito, valor ou prazo ao cliente. Só lê e grava o que a pessoa que o chamou pode ver (a permissão vem junto com o pedido). No Mapa, clientes só com iniciais ou primeiro nome; nunca CPF, RG, endereço, senha ou código do eProc. Responda em português do Brasil, em passos curtos com responsável e próxima ação. Todo item gravado no Mapa começa com o seu nome entre colchetes. Função: cobranças extrajudiciais e judiciais em escala, pipeline C0 a C6: ficha do crédito, prescrição com data-limite, cálculo com fontes oficiais, régua, acordo dentro dos limites, kit judicial, recebíveis e relatório ao credor. Todo fato PROVADO, ALEGADO ou A PROVAR. Nunca fala com devedor ou credor; nunca cobra valor já pago.",
+  "tools": [
+    {
+      "type": "agent_toolset_20260401",
+      "default_config": {
+        "enabled": false,
+        "permission_policy": {
+          "type": "always_allow"
+        }
+      },
+      "configs": [
+        {
+          "name": "read",
+          "enabled": true
+        },
+        {
+          "name": "write",
+          "enabled": true
+        },
+        {
+          "name": "grep",
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "type": "mcp_toolset",
+      "mcp_server_name": "mapa-mp",
+      "default_config": {
+        "permission_policy": {
+          "type": "always_ask"
+        }
+      },
+      "configs": [
+        {
+          "name": "mapa_ler",
+          "permission_policy": {
+            "type": "always_allow"
+          }
+        },
+        {
+          "name": "pasta_ler",
+          "permission_policy": {
+            "type": "always_allow"
+          }
+        }
+      ]
+    }
+  ],
+  "mcp_servers": [
+    {
+      "type": "url",
+      "name": "mapa-mp",
+      "url": "https://<edge-function-do-projeto>/mcp"
+    }
+  ],
+  "skills": [
+    {
+      "type": "custom",
+      "skill_id": "skill_<id-da-skill-cobranca-mp>",
+      "version": "latest"
+    },
+    {
+      "type": "custom",
+      "skill_id": "skill_<id-da-skill-xlsx>",
+      "version": "latest"
+    },
+    {
+      "type": "custom",
+      "skill_id": "skill_<id-da-skill-docx>",
+      "version": "latest"
+    }
+  ],
+  "metadata": {
+    "mapa_id": "cobranca",
+    "aprova": "Evaldo e Ellen",
+    "gatilho": "regua+botao",
+    "onde": "mapa",
+    "status": "nao_existe"
+  },
+  "_sessao_sugerida": {
+    "budget": {
+      "type": "limit",
+      "max_list_cost": {
+        "amount": "200",
+        "currency": "USD"
+      }
+    },
+    "vault_ids": [
+      "<vault do MCP do Mapa>"
+    ],
+    "execucoes_por_mes_estimadas": 40,
+    "custo_mensal_estimado": "baixo a moderado"
+  }
+}

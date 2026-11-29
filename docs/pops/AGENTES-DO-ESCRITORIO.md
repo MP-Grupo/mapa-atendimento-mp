@@ -1,17 +1,22 @@
-# Agentes do escritório (skills do Cowork) e a lista de agentes do Mapa
+# Agentes do escritório virtual (10 agentes por função)
 
-Levantamento de 28/11/2026. A lista `AGENTES` planejada para o Mapa pode apontar para o que já existe no Cowork.
+Atualizado em 28/11/2026 a partir de `docs/agentes/README.md`. Substitui o levantamento por skill.
 
-| Agente no Mapa | O que já existe | Observação |
-|---|---|---|
-| Vera, controladora | `revisor-atendimento-whatsapp` (tarefa agendada): lê o JuriChat, lista quem espera e o que precisa da atenção do Gabriel, com resposta pronta "no tom da Vera" e tarefa acoplada | Regras da Vera: primeira pessoa, cordial, sem juridiquês; nunca dá parecer, nunca confirma resultado, nunca fala de honorários; escala o sensível ao Gabriel. Só lê e prepara, nunca envia. |
-| Prazos | `varredura-prazos-leads-mp` (tarefa agendada): resumo matinal do Gmail com prazos, leads sem resposta e pendências | Não inventa prazo: "verificar no PJe/eSAJ". A produção é do Alan. |
-| Triagem | `analise-caso-mp`, modo Triagem | Saída: área, resumo, viabilidade, urgência, o que falta, próximo passo e contrato da área. |
-| Peticionante | `advogado-mp` e `analise-caso-mp` (dossiê); MinutaAI para a peça | |
-| Cobrança | `cobranca-mp` v1.1 | Pipeline C0–C6 igual ao do Mapa. |
-| Documentos | `pop-mp` (manual) e pastas no Dropbox | O manual v0.1 ainda não conhece Ellen e Evaldo. [VALIDAR] |
-| POP (novo) | `pop-mp` | Responde "como se faz aqui" em passos com responsável, prazo, ferramenta e próxima ação. É o esqueleto do projeto OpMaster. |
+**Regra:** os agentes rodam no Mapa, são por função (não por pessoa), a permissão segue quem chama, o Gabriel vê e acompanha todos. O agente prepara, organiza e avisa; a pessoa decide, protocola e envia; nunca dá parecer, chance, valor nem prazo ao cliente. Cada agente tem uma pessoa que aprova.
 
-Outras skills do escritório vistas na lista: `preparacao-audiencia-mp`, `prazos-mensais-mp`, `admissao-mp`, `auditoria-mp`, `carta-compromisso-cliente-mp`, `relatorio-sicoob-mensal`, `iptu`, `triagem-whatsapp-cliente`.
+| # | Agente | Auxilia | Skills do Cowork que já fazem parte do trabalho | Hoje |
+|---|---|---|---|---|
+| 1 | Vera · Assessora e WhatsApp | Gabriel (e Ellen no WhatsApp) | `segundo-cerebro`, `casos-parados`, `revisor-atendimento-whatsapp`, `varredura-prazos-leads-mp` | rotinas no Cowork; 9955 na IA da Meta |
+| 2 | Agente de Análise | Gabriel | `rode-a-pasta`, `analise-caso-mp`, `advogado-mp`, `triagem-whatsapp-cliente` | skill pronta para teste |
+| 3 | Agente Auditor | Gabriel e quem fez a peça | `auditoria-processos-mp`, `auditoria-mp`, `auditoria-mp-kit-trabalhista` | skills prontas, sem botão |
+| 4 | Agente de Negócios | Gabriel e Evaldo | `pop-mp`, modelos de proposta, `carta-compromisso-cliente-mp` | não existe |
+| 5 | Agente de Atendimento | Ellen | `pop-mp` (POPs de atendimento) | não existe |
+| 6 | Agente de Contratos e Financeiro | Ellen e Gabriel | `cobranca-mp` (régua e acordo), `docx` | não existe |
+| 7 | Agente de Prazos | Responsável jurídico do caso | `prazos-mensais-mp` | pela metade (Colar publicações, Protocolo da semana) |
+| 8 | Agente de Produção | Responsável jurídico do caso | `advogado-mp`, `preparacao-audiencia-mp`, `iptu`, `docx` | skills prontas, sem botão |
+| 9 | Agente de Cobrança | Evaldo e Ellen | `cobranca-mp` v1.1, `xlsx` | pela metade (81 fichas, régua parada) |
+| 10 | Agente Manual | Todos | `pop-mp` | v0.1, sem Ellen e Evaldo |
 
-Formato de POP do manual, a adotar no Mapa: passos numerados, cada um com Responsável · Prazo ou gatilho · Ferramenta ou prompt · Etiqueta · Onde salva no Dropbox; depois "Próxima ação" e "Pontos a validar".
+Outras skills do escritório que continuam no Claude do Gabriel: `admissao-mp`, `auditoria-mp`, `relatorio-sicoob-mensal`, `preparacao-audiencia-mp`, `contratacao-embutidos`.
+
+**Formato de POP** a adotar no Mapa: passos numerados, cada um com Responsável · Prazo ou gatilho · Ferramenta ou agente · Etiqueta · Onde salva (pasta padrão do cliente no Drive); depois "Próxima ação" e "Pontos a validar".
