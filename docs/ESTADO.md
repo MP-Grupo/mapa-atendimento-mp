@@ -1,11 +1,13 @@
 # Estado atual do Mapa
 
-Atualizado em 29/11/2026, 12h40 (ver `docs/HANDOFF-2026-11-28.md`). Banco na **rev 960**.
+Atualizado em 29/11/2026, 13h15 (ver `docs/HANDOFF-2026-11-28.md`). Banco na **rev 960**.
 
 ## Em teste, não publicado (28/11)
 
 - **Pacotes 46, 47 e 48** (fila de 29/11, 12h), um ramo cada, testados na cópia de estudo sem banco, aguardando "aprovado, publica" um por vez. Ordem recomendada: **48** (Faz / Nunca em cada agente da Equipe) → **46** (regras do retorno: mensagem de documentos sem "já começamos o estudo"; meta 5 e limite 7 dias úteis no cartão e no caso) → **47** (Como trabalhamos por dentro: 8 partes por etapa). Detalhe: `docs/fichas/FICHA-13-PACOTES-46-48.md`.
 - Regras decididas em 29/11 já gravadas em `docs/ESTEIRA-COMPLETA.md` e `docs/pops/POP-TRIAGEM-E-RETORNO.md`.
+- **Pacotes 39b, 50, 51, 52 e 49** (fila de 29/11, 12h30), um ramo cada, testados na cópia de estudo sem banco, aguardando "aprovado, publica" um por vez. Ordem recomendada: **39b** (verificador de versão leve) → **50** (passagem: confirmação, liberação com motivo, aviso ao cliente, ficha de 1 página) → **51** (Evaldo na Hoje do Alan; kit por sócio; Minuta do agente) → **52** (audiências do Gabriel; Ellen avisa o cliente) → **49** (Central de controle). Detalhe: `docs/fichas/FICHA-14-PACOTES-49-52.md`.
+- **Publicação de 48, 46 e 47 parada** pela regra do Gabriel (só com cópia de hoje): a última cópia é de 28/11 23:34 (igual ao banco atual, rev 960). Espera a palavra dele.
 - Desenhos prontos para decisão: `docs/estudo/VERA-ENTRADA-WHATSAPP.md` e `docs/estudo/AGENTE-COBRANCA-CONTATO.md`.
 - Skill `casos-parados` ajustada no mesmo ramo (revisões em lote não contam como andamento; Protocolado com pendência entra na lista).
 - O Pacote 35 foi publicado em 28/11 à noite (abaixo).
@@ -59,6 +61,7 @@ Atualizado em 29/11/2026, 12h40 (ver `docs/HANDOFF-2026-11-28.md`). Banco na **r
 
 ## Últimas fichas
 
+- **Ficha 14** — Pacotes 49 a 52 e 39b (29/11/2026, em teste).
 - **Ficha 13** — Pacotes 46 a 48 (29/11/2026, em teste).
 - **Ficha 12** — Pacotes 41 a 45 (publicados em 29/11/2026).
 - **Ficha 11** — tela Equipe com os 10 agentes (aprovada em 29/11/2026; construída como Pacote 44).

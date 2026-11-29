@@ -61,7 +61,7 @@ Falta: Agente de Análise dentro do Mapa (botão no caso, via Edge Function).
 | Botão "Passar ao jurídico" (só com os 3 itens do portão) | caso › Etapa 5. Fechamento | `casos[].coluna`, `casos[].jur` |
 | Responsável jurídico (Alan ou Evaldo) e "em conjunto com o Grupo" | caso › Editar dados · **pronto (Pacote 35)** | `casos[].respJur`, `conjunto` |
 
-**Pronto (Pacote 41, 29/11):** o botão da etapa 5 confere o pacote de 9 itens, pergunta quem conduz (Alan, Evaldo ou Gabriel) e avisa quem recebe com recado e tarefa. Falta: Agente Auditor conferindo o pacote.
+**Pronto (Pacote 41, 29/11):** o botão da etapa 5 confere o pacote de 9 itens, pergunta quem conduz (Alan, Evaldo ou Gabriel) e avisa quem recebe com recado e tarefa. Falta: Agente Auditor conferindo o pacote. **Em teste (Pacote 50):** quem recebe confirma em 1 dia útil (alerta ao Gabriel); liberação com item faltando só pelo Gabriel, com motivo e pendências; aviso ao cliente; ficha de 1 página.
 
 ## 7. Produção (Alan e Evaldo; Gabriel em alguns)
 
@@ -71,7 +71,7 @@ Falta: Agente de Análise dentro do Mapa (botão no caso, via Edge Function).
 | Minuta ligada ao prazo ("Abrir minuta", selo "minuta pronta, validar", registro do que mudou) | Prazos › Protocolo da semana · **pronto (Pacote 35)** | `prazos[].prot.minuta`, `minutaPronta`, `ajuste` |
 | Skills de produção e auditoria | Claude do Gabriel (`advogado-mp`, `preparacao-audiencia-mp`, `auditoria-*`) | fora do Mapa |
 
-Falta: botão "Produzir" e "Auditar" no caso (agentes via API).
+**Em teste (Pacote 51):** Evaldo na mesma Hoje do Alan; kit judicial aprovado por sócio; bloco Minuta do agente no caso (link, situação, auditoria, o que mudou; pedidos ao Agente de Produção e ao Auditor, fase 1). Falta: agentes via API.
 
 ## 8. Prazos, protocolos e audiências (Alan e Evaldo; Ellen auxilia)
 
@@ -82,7 +82,7 @@ Falta: botão "Produzir" e "Auditar" no caso (agentes via API).
 | Botão "Abrir no eproc", caso ligado ao prazo | **pronto (Pacote 35)**; link a confirmar com o Alan | `prazos[].casoId`, `eproc` |
 | "Cumprida" visível na linha da audiência; só iniciais nos cards | **pronto (Pacotes 38 e 40, 29/11)** | exibição |
 
-**Pronto (Pacote 43, 29/11):** a Ellen vê o Protocolo da semana inteiro para acompanhar e cobrar, sem os botões de protocolar; cartão na Hoje dela. Falta: Agente de Prazos lendo o DJEN (API devolveu 403; teste no navegador pendente).
+**Pronto (Pacote 43, 29/11):** a Ellen vê o Protocolo da semana inteiro para acompanhar e cobrar, sem os botões de protocolar; cartão na Hoje dela. **Em teste (Pacote 52):** audiências do Gabriel (responsável padrão, cartão na Hoje, roteiro de preparação); Ellen avisa o cliente depois de cada protocolo. Falta: Agente de Prazos lendo o DJEN (API devolveu 403; teste no navegador pendente).
 
 ## 9. Acompanhamento e fim (quem conduz; Ellen avisa o cliente)
 
@@ -113,5 +113,6 @@ Falta: régua rodando (D0 a D+30) com responsável definido (80 cobranças sem d
 | Recados (post-its), chat, pedidos, avisos fixados | Recados; Chat da equipe; Pedidos |
 | Painel e dados: cópias automáticas, baixar e restaurar cópia | Painel e dados › Dados (nunca sai) |
 | Permissões por papel e acesso às áreas | `perfis`, `areaAcesso` |
+| Central de controle (só master): semana por pessoa, alertas, produção, acessos só leitura | **em teste (Pacote 49)** |
 
 **Pronto (29/11):** tela **Equipe** com as pessoas e os 10 agentes (Pacote 44, Ficha 11) e tela **Como trabalhamos** com as 10 etapas (Pacote 45). **Em teste:** Faz / Nunca em cada agente (Pacote 48) e cada etapa do Como trabalhamos aberta por dentro, em 8 partes (Pacote 47). Falta: menu em salas (34 telas → 10), versão para celular, dados sensíveis em tabela protegida (S4).
