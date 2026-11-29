@@ -3900,7 +3900,7 @@ function viewPrazos2(){
   const row=p=>{ const d=p.data?pzDias(p):null; const cls=p.done?"done":(p.tipo==="prazo"||p.tipo==="audiencia")?pzCls(p):"";
     return `<div class="pz-row2 ${cls}"><input type="checkbox" data-act="pzDone" data-id="${p.id}" ${p.done?"checked":""} aria-label="Cumprido">
       <div class="pz-when"><b>${p.data?esc(fmtIsoAno(p.data)):"—"}${p.hora?" "+esc(p.hora):""}</b><span>${p.done?"cumprido":p.data?esc(pzLabel(p)):esc(PZ_TIPOS[p.tipo])}</span></div>
-      <div class="pz-body" data-act="pzEdit2" data-id="${p.id}"><b>${esc(p.processo||p.caso)}${p.partes?` <span class="muted" style="font-weight:400">· ${esc(p.partes)}</span>`:""}</b><span>${esc(p.texto||p.acao||"")}</span>
+      <div class="pz-body" data-act="pzEdit2" data-id="${p.id}"><b>${esc(p.processo||p.caso)}${p.partes?` <span class="muted" style="font-weight:400">· ${esc(p40Partes(p.partes))}</span>`:""}</b><span>${esc(p.texto||p.acao||"")}</span>
         <small class="muted">${p.pub?"Publicação "+esc(fmtIso(p.pub))+" · ":""}${p.tipo==="prazo"?(p.conferido?"data conferida":"<b style='color:var(--warn)'>data a conferir</b>")+" · ":""}${p.enviado?"enviado":"<b>não enviado</b>"}${p.opcional?" · opcional":""}</small></div>
       <span class="tf-r">${esc(p.resp||"")}</span></div>`; };
   return `<div class="phead"><div><div class="crumb">Gestão › Prazos e publicações</div><h1>Prazos e publicações</h1><p>A Ellen cola o resumo do dia; o sistema separa por tipo, sugere a data final em dias úteis e monta a mensagem para os sócios. O Juridiq continua sendo a fonte oficial.</p></div>
@@ -12100,7 +12100,7 @@ function protCard(p){
   return `<div class="pt-card pr-${P.prio}${p.done?" ok":""}${!p.done&&d!==null&&d<=0?" hoje":""}" id="pt-${p.id}">
     <div class="pt-h"><button class="pt-cod" data-pt="det" data-id="${p.id}" title="Abrir o card completo">${esc(P.cod||"")}</button><span class="pt-q">${esc(quando)}</span>${P.corridos?`<span class="pt-tag">dias corridos</span>`:""}<span class="grow"></span><span class="pt-j" title="Juízo">${esc(P.juizo||"")}</span></div>
     <div class="pt-proc"><span>${esc(p.processo)}</span><button class="lnk" data-pt="copia" data-id="${p.id}" title="Copiar o número para colar no eproc">copiar</button></div>
-    <div class="pt-partes">${esc(p.partes||"")}</div>
+    <div class="pt-partes">${esc(p40Partes(p.partes))}</div>
     <div class="pt-cl">${esc([P.classe, P.evento, P.prazo?"prazo "+P.prazo:""].filter(Boolean).join(" · "))}</div>
     ${P.obs?`<div class="pt-obs">${esc(P.obs)}</div>`:""}
     ${protSugMini(p)}
@@ -12210,7 +12210,7 @@ function protDetHTML(p){
       <button class="lnk" data-pt="det" data-id="${(F[i-1]||{}).id||""}" ${i>0?"":"disabled"} aria-label="Anterior">‹</button><span class="muted pd-i">${i+1}/${F.length}</span><button class="lnk" data-pt="det" data-id="${(F[i+1]||{}).id||""}" ${i<F.length-1?"":"disabled"} aria-label="Próximo">›</button>
       <button class="lnk pd-x" data-pt="detX" aria-label="Fechar">✕</button></header>
     <div class="pd-proc"><span>${esc(p.processo)}</span><button class="btn sm" data-pt="copia" data-id="${p.id}">Copiar nº</button></div>
-    <div class="pd-meta"><span>${esc(p.partes||"")}</span><span>${esc([P.juizo, P.classe, P.evento, P.prazo?"prazo "+P.prazo:""].filter(Boolean).join(" · "))}</span>
+    <div class="pd-meta"><span>${esc(p40Partes(p.partes))}</span><span>${esc([P.juizo, P.classe, P.evento, P.prazo?"prazo "+P.prazo:""].filter(Boolean).join(" · "))}</span>
       <span>Vencimento <b>${esc(fmtIso(p.data))}</b>${P.meta?` · meta para protocolar <b class="${!p.done&&P.meta<hoje?"pd-late":""}">${esc(fmtIso(P.meta))}</b>`:""}</span></div>
     ${P.obs?`<div class="pt-obs pd-obs">${esc(P.obs)}</div>`:""}
     <div class="pd-fz"><span class="pd-l">O que fazer</span>${P.fazer?`<p>${esc(P.fazer)}</p>`:`<p class="muted">Sem sugestão escrita.</p>`}</div>
@@ -12338,7 +12338,7 @@ function maHTML(){
   const P=prox.prot, pasta=protUrl(P.pasta);
   const seg=ab.slice(1,3).map(p=>`<button class="ma2-ch${cls(p)}" data-pt="det" data-id="${p.id}" title="${esc(p.processo)}"><b>${esc(p.prot.cod)}</b> ${esc(pzLabel(p))}</button>`).join("");
   const l2=`<div class="ma2-l2"><span class="ma2-lbl">Próximo</span>
-    <button class="ma2-prox${cls(prox)}" data-pt="det" data-id="${prox.id}"><b>${esc(P.cod)}</b><span class="ma2-q">${esc(pzLabel(prox))}</span><span class="ma2-pr">${esc(String(prox.processo).replace(/\.8\.24\.\d{4}$/,""))}</span><span class="ma2-pt">${esc(prox.partes||"")}</span>${P.meta?`<span class="ma2-meta">meta ${esc(fmtIso(P.meta))}</span>`:""}</button>
+    <button class="ma2-prox${cls(prox)}" data-pt="det" data-id="${prox.id}"><b>${esc(P.cod)}</b><span class="ma2-q">${esc(pzLabel(prox))}</span><span class="ma2-pr">${esc(String(prox.processo).replace(/\.8\.24\.\d{4}$/,""))}</span><span class="ma2-pt">${esc(p40Partes(prox.partes))}</span>${P.meta?`<span class="ma2-meta">meta ${esc(fmtIso(P.meta))}</span>`:""}</button>
     ${pasta?`<a class="btn sm" href="${esc(pasta)}" target="_blank" rel="noopener" data-ptv="${prox.id}">Pasta do prazo</a>`:""}<button class="btn sm primary" data-pt="det" data-id="${prox.id}">Abrir e protocolar</button>
     ${seg?`<span class="ma2-dep">depois:</span>${seg}`:""}</div>`;
   return `<section class="ma2" id="maMesa">${l1}${l2}</section>`;
@@ -12592,7 +12592,7 @@ function pcItemHtml(p){
   const n=(P.cob||[]).filter(c=>c.dia===isoDia()).length;
   return `<div class="pc-it" id="pc-${p.id}">
     <div class="pc-h"><b>${esc(P.cod||"")}</b> ${q}<span class="grow"></span>${n>1?`<span class="pc-n">${n}ª cobrança hoje</span>`:""}</div>
-    <div class="pc-proc">${esc(p.processo||"")} · ${esc(p.partes||"")}</div>
+    <div class="pc-proc">${esc(p.processo||"")} · ${esc(p40Partes(p.partes))}</div>
     <div class="pc-cl">${esc([P.classe, P.evento].filter(Boolean).join(" · "))}</div>
     <div class="pc-acts"><input class="inp" id="pcEv-${p.id}" placeholder="Nº do evento" inputmode="numeric" aria-label="Número do evento de ${esc(P.cod||"")}"><button class="btn sm primary" data-pc="ok" data-id="${p.id}">Protocolei</button>
       <select class="inp" id="pcMot-${p.id}" aria-label="Motivo">${PC_MOTIVOS.map(m=>`<option>${esc(m)}</option>`).join("")}</select><button class="btn sm" data-pc="just" data-id="${p.id}">Não vou protocolar hoje</button></div>
@@ -14441,7 +14441,7 @@ function hjaProc(p){ return p.processo ? String(p.processo).replace(/\.8\.24\.\d
 function hjaProtLinha(p){
   const P=p.prot||{}; const d=pzDias(p); const q=d<0?"atrasado "+(-d)+" dia"+(d===-1?"":"s"):d===0?"vence hoje":d===1?"amanhã":"em "+d+" dias";
   const falta=[P.peca?"peça pronta":"peça por marcar", (P.intN?((Math.min(P.intV||0,P.intN))+"/"+P.intN+" intimações"):"")].filter(Boolean).join(" · ");
-  return `<li>${d<=0?`<span class="hj-ponto"></span>`:`<span class="hj-h">${esc(P.cod||"")}</span>`}<span class="hj-x">${d<=0?`<b>${esc(P.cod||"")}</b> · `:""}${esc(q)} · ${esc(hjaProc(p))}${p.partes?` <span class="hj-mu">· ${esc(p.partes)}</span>`:""} <span class="hj-mu">· ${esc(falta)}</span></span><button class="hj-l" data-pt="det" data-id="${p.id}">Abrir e protocolar</button></li>`;
+  return `<li>${d<=0?`<span class="hj-ponto"></span>`:`<span class="hj-h">${esc(P.cod||"")}</span>`}<span class="hj-x">${d<=0?`<b>${esc(P.cod||"")}</b> · `:""}${esc(q)} · ${esc(hjaProc(p))}${p.partes?` <span class="hj-mu">· ${esc(p40Partes(p.partes))}</span>`:""} <span class="hj-mu">· ${esc(falta)}</span></span><button class="hj-l" data-pt="det" data-id="${p.id}">Abrir e protocolar</button></li>`;
 }
 
 /* ---------- Começar o dia (Alan) ---------- */
@@ -15227,6 +15227,16 @@ document.addEventListener("click", e=>{
  + ".p36-manha{margin-top:8px}";
  document.head.appendChild(st); })();
 /* ================= fim do Pacote 36 · DECISÕES DE HOJE + FAXINA GUIADA ================= */
+
+
+/* ================= Pacote 40 · SÓ INICIAIS NOS CARDS DO PROTOCOLO E DE PRAZOS (28/11/2026, modo teste) ================= */
+/* Só na exibição: o dado gravado em prazos[].partes não muda e a janela de edição continua mostrando o texto inteiro. */
+/* Pessoa física vira "Primeiro S. N."; empresa e órgão público ficam como estão (mesma regra do protNome usado na importação). */
+function p40Partes(s){
+  s=String(s||"").trim(); if(!s) return "";
+  return s.split(/\s+(?:x|×|vs\.?|versus)\s+/i).map(protNome).filter(Boolean).join(" x ");
+}
+/* ================= fim do Pacote 40 · SÓ INICIAIS ================= */
 
 
 /* ================= INÍCIO ================= */
