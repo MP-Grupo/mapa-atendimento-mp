@@ -1,9 +1,16 @@
 # Estado atual do Mapa
 
-Atualizado em 29/11/2026, 15h55 (ver `docs/HANDOFF-2026-11-28.md`, seção 0). No ar: **até o Pacote 62** (Ficha 16 publicada às 15h35 a 15h49; Pacote 60 às 16h14; Pacote 61 às 16h27; Pacote 62 às 16h47). Banco na **rev 990** (51 seções); cópia exata do banco (rev 990) em `Dropbox/backup/Mapa/2026-11-29-1644.json`. Banco na **rev 989** (51 seções); cópia exata do banco (rev 989) em `Dropbox/backup/Mapa/2026-11-29-1612.json`, gerada só lendo o banco e conferida pela impressão digital do documento inteiro. Regra de status de `fechamento_itens` ampliada em 29/11 às 15h00 (Ficha 15, concluída).
+Atualizado em 29/11/2026, 17h50 (ver `docs/HANDOFF-2026-11-28.md`, seção 0; Rodada D em teste nos ramos `pacote-63` a `pacote-67`, nada publicado). No ar: **até o Pacote 62** (Ficha 16 publicada às 15h35 a 15h49; Pacote 60 às 16h14; Pacote 61 às 16h27; Pacote 62 às 16h47). Banco na **rev 990** (51 seções); cópia exata do banco (rev 990) em `Dropbox/backup/Mapa/2026-11-29-1644.json`. Banco na **rev 989** (51 seções); cópia exata do banco (rev 989) em `Dropbox/backup/Mapa/2026-11-29-1612.json`, gerada só lendo o banco e conferida pela impressão digital do documento inteiro. Regra de status de `fechamento_itens` ampliada em 29/11 às 15h00 (Ficha 15, concluída).
 
 ## Em teste, não publicado (28/11)
 
+- **Rodada D (29/11, 16h55 a 17h50), cinco pacotes em teste, um ramo cada, nada publicado.** Ramos só com o `index.html`; fichas e estudos estão aqui no `main`. Prints em `C:/Users/gabri/mapa-estudo/prints/p63-*.jpg` a `p67-*.jpg`; cópia de estudo em `http://localhost:5505/?como=Gabriel` (servidor desta sessão; `.claude/launch.json` aponta para a cópia `2026-11-29-1644.json`, rev 990).
+  - **Pacote 63 · Cliente novo do WhatsApp** (item 0), ramo `pacote-63-cliente-whatsapp`: botão com nome, assunto e dono que cria pessoa e caso de uma vez em 1. Contato; caso nasce "só no WhatsApp" (campo `soWhats`) e não conta como parado até mudar de etapa ou até "Cliente veio para a esteira"; no + Criar, em Atendimentos e casos e nas Hojes da Ellen e do Gabriel. Ficha 21. **Espera "aprovado, publica" sozinho, antes dos outros.**
+  - **Pacote 64 · Esqueleto único de tela + lateral nova + busca e + Criar** (item 1), ramo `pacote-64-esqueleto-telas`: Tarefas, Atendimentos e casos e Cobranças com caminho › título › busca, Filtrar e Ordenar › visão › botão principal; lateral da Folha com ícones de traço fino, contadores vermelhos e recolher para só ícones; busca global acha pessoas, casos, tarefas e cobranças; + Criar agrupado. Nada grava. Ficha 22. **Proposta de agrupamento do menu em `docs/estudo/MENU-AGRUPAMENTO-PROPOSTA.md`, aprovar item por item antes de aplicar.**
+  - **Pacote 65 · "O que mudou"** (item 2), ramo `pacote-65-o-que-mudou`: página com as novidades dos Pacotes 53 a 62 (o que mudou, como usar, por que importa), contador de não lidas por pessoa, faixa "Novidade" na tela afetada. "Já li" em `prefs[pessoa].novidades` (campo novo no objeto que já existe; nenhuma seção nova). Ficha 23. Ao publicar os Pacotes 63 a 67, acrescentar a novidade de cada um na lista `P65_NOVIDADES`.
+  - **Pacote 66 · Cartão do caso com tudo ligado** (item 3), ramo `pacote-66-caso-ligado`: régua no alto do caso (Pessoa, Tarefas, Prazos, Cobranças, Pasta, Recados, Análise do agente, Decisões pendentes) com contagens; caminho de volta na tarefa, no prazo e na cobrança; Copiar ONDE ESTAMOS no caso e em Parados no seu nome. Só ligações. Ficha 24.
+  - **Pacote 67 · Modelos em tudo** (item 4), ramo `pacote-67-modelos`: janela "Modelos de tarefa" com Modelo, Sequência e Recorrente sobre `tfModelos` e `recorrentes`; 8 sequências da esteira como sugestões (não gravadas). Ficha 25. **Conteúdo das sequências em `docs/estudo/SEQUENCIAS-PROPOSTA.md`, aprovar antes de valer.**
+  - **Item 5 (só documento):** `docs/estudo/JURIDIQ-O-QUE-TRAZER.md`, a fila das próximas rodadas com "já tem?" e tamanho por item.
 - ~~Pacote 61~~ **publicado em 29/11, 16h27** (merge `97cd6f5`; ver "Versão publicada" e `docs/fichas/FICHA-20-PACOTE-61-RECEPCAO-VERA.md`). Pendente: conferir no site a regra de uma vez por dia com o Gabriel.
 - ~~Pacote 60~~ **publicado em 29/11, 16h14** (merge `c2e0b56`; ver "Versão publicada" e `docs/fichas/FICHA-19-PACOTE-60-HOJE-VISUAL-C.md`).
 - ~~Pacotes 53 a 59~~ **publicados em 29/11, 15h35 a 15h49** (ordem 55 → 53 → 54 → 56 → 57 → 58 → 59; ver "Versão publicada" abaixo e `docs/fichas/FICHA-16-PACOTES-53-59.md`).
@@ -84,6 +91,11 @@ Atualizado em 29/11/2026, 15h55 (ver `docs/HANDOFF-2026-11-28.md`, seção 0). N
 
 ## Últimas fichas
 
+- **Ficha 25** — Pacote 67, Modelos em tudo (29/11/2026, em teste; sequências aguardam aprovação do conteúdo).
+- **Ficha 24** — Pacote 66, cartão do caso com tudo ligado (29/11/2026, em teste).
+- **Ficha 23** — Pacote 65, "O que mudou" (29/11/2026, em teste).
+- **Ficha 22** — Pacote 64, esqueleto único de tela, lateral nova, busca global e + Criar (29/11/2026, em teste; menu agrupado aguarda aprovação item por item).
+- **Ficha 21** — Pacote 63, Cliente novo do WhatsApp (29/11/2026, em teste, aguardando "aprovado, publica" sozinho).
 - **Ficha 20** — Pacote 61, Recepção da Vera (29/11/2026, publicado às 16h27).
 - **Ficha 19** — Pacote 60, Hoje do Gabriel no visual C (29/11/2026, publicado às 16h14).
 - **Ficha 18** — Renomear a coluna "5. Fechamento" (29/11/2026, desenho).

@@ -13,6 +13,7 @@ Rascunho de 28/11/2026 para o Claude do Gabriel (ajuste de 28/11 à noite: revis
 |---|---|
 | Caso sem andamento há 15 dias ou mais | último `registros[].t` do caso, ou `movidoEm`, ou `t` se não houver registro. **Andamentos de revisão em lote não contam como ação** (texto que começa com "Revisão DD/MM" ou contém "revisão em lote"): pule-os e use o andamento anterior. Casos em colunas finais (Concluído, Encerrada, Pago) não contam |
 | Protocolado com pendência | caso na coluna Protocolado `r61vc28` **entra na lista** quando o último andamento (sem contar as revisões em lote) indica pendência: "falta", "em preparo", "sem registro de envio", "pendente", "aguardando protocolo". Etiqueta: `[PROTOCOLADO, mas com pendência]`. Os demais Protocolados ficam fora |
+| **Caso só no WhatsApp não é parado** | caso com `soWhats: true` (criado pelo botão "Cliente novo do WhatsApp", Pacote 63): a conversa está só no grupo do WhatsApp, fora do Mapa. **Pule** até a marca sair (`soWhats` falso ou ausente) |
 | Viabilidade sem parecer há 5 dias ou mais | caso na coluna Viabilidade `lp0g8mk` com `movidoEm` (ou `t`) há 5 dias ou mais e sem andamento com "parecer" ou "viabilidade" depois dessa data |
 | Decisão do Gabriel vencida | tarefa aberta com `resp = Gabriel` e `data` anterior a hoje, ou item D# aberto na tabela `fechamento_itens` (conferir as colunas com `list_tables` antes) com data passada |
 | Também listar (bloco separado, sem contar como caso) | prazos abertos com data passada e sem "Protocolei" (`prazos[].done = false` e `data < hoje`) |
