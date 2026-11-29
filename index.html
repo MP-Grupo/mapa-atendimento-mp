@@ -797,7 +797,7 @@ function normalize(d){
   d.ideias.forEach(i=>{ i.votos=Array.isArray(i.votos)?i.votos:[]; i.conversa=Array.isArray(i.conversa)?i.conversa:[]; i.cat=IDEIA_CAT[i.cat]?i.cat:"outro"; i.status=IDEIA_ST.some(s=>s[0]===i.status)||i.status==="descartada"?i.status:"nova"; i.texto=i.texto||""; });
   d.pedidos=d.pedidos.filter(p=>p&&typeof p==="object").map(p=>({id:p.id||uid(), t:p.t||0, quem:p.quem||"?", tipo:["pedido","dado","duvida","decisao","urgente","documento","financeiro","info"].includes(p.tipo)?p.tipo:"pedido", para:String(p.para||""), caso:String(p.caso||""), vistoPor:Array.isArray(p.vistoPor)?p.vistoPor.filter(x=>typeof x==="string"):[], texto:String(p.texto||""), ia:!!p.ia, status:p.status==="atendido"?"atendido":"aberto", resp:(Array.isArray(p.resp)?p.resp:[]).map(r=>({id:r.id||uid(), t:r.t||0, quem:r.quem||"?", txt:String(r.txt||"")})).sort((a,b)=>a.t-b.t), atendidoPor:p.atendidoPor||"", atendidoEm:p.atendidoEm||""}));
   d.conversaIA=(Array.isArray(d.conversaIA)?d.conversaIA:[]).filter(m=>m&&typeof m==="object").map(m=>({id:m.id||uid(), t:m.t||0, quem:m.quem||"?", role:m.role==="assistant"?"assistant":"user", txt:String(m.txt||"")}));
-  d.postits=(Array.isArray(d.postits)?d.postits:[]).filter(p=>p&&typeof p==="object").map(p=>({id:p.id||uid(), t:p.t||0, quem:p.quem||"?", pagina:String(p.pagina||"hoje"), cliente:String(p.cliente||""), passo:String(p.passo||""), para:["Todos","Ellen","Gabriel","Alan","Evaldo","Só eu"].includes(p.para)?p.para:"Todos", texto:String(p.texto||""), cor:["amarelo","rosa","azul","verde"].includes(p.cor)?p.cor:"amarelo", feito:!!p.feito, feitoPor:p.feitoPor||"", feitoEm:Number(p.feitoEm)||0, pessoa:String(p.pessoa||""), lidoPor:Array.isArray(p.lidoPor)?p.lidoPor.filter(x=>typeof x==="string"):[], solto:!!p.solto, x:Number(p.x)||0, y:Number(p.y)||0, min:!!p.min, vis:Array.isArray(p.vis)?p.vis.filter(x=>typeof x==="string"):[]}));
+  d.postits=(Array.isArray(d.postits)?d.postits:[]).filter(p=>p&&typeof p==="object").map(p=>({id:p.id||uid(), t:p.t||0, quem:p.quem||"?", pagina:String(p.pagina||"hoje"), cliente:String(p.cliente||""), passo:String(p.passo||""), para:["Todos","Ellen","Gabriel","Alan","Evaldo","Só eu"].includes(p.para)?p.para:"Todos", texto:String(p.texto||""), cor:["amarelo","rosa","azul","verde"].includes(p.cor)?p.cor:"amarelo", feito:!!p.feito, feitoPor:p.feitoPor||"", feitoEm:Number(p.feitoEm)||0, pessoa:String(p.pessoa||""), caso:String(p.caso||""), lidoPor:Array.isArray(p.lidoPor)?p.lidoPor.filter(x=>typeof x==="string"):[], solto:!!p.solto, x:Number(p.x)||0, y:Number(p.y)||0, min:!!p.min, vis:Array.isArray(p.vis)?p.vis.filter(x=>typeof x==="string"):[]}));
   d.cobrancas=d.cobrancas.filter(c=>c&&typeof c==="object").map(c=>Object.assign(c,{id:c.id||uid(), hist:Array.isArray(c.hist)?c.hist:[], pagtos:Array.isArray(c.pagtos)?c.pagtos:[], etapa:c.etapa||"notificar", via:c.via==="judicial"?"judicial":"extra"}));
   if(!d.cobAcesso||typeof d.cobAcesso!=="object"||Array.isArray(d.cobAcesso)) d.cobAcesso={};
   d.lembretes=d.lembretes.filter(p=>p&&typeof p==="object").map(p=>({id:p.id||uid(), t:p.t||0, quem:p.quem||"?", para:["Todos","Ellen","Gabriel","Alan","Evaldo"].includes(p.para)?p.para:"Todos", titulo:String(p.titulo||""), obs:String(p.obs||""), quando:/^\d{4}-\d{2}-\d{2}$/.test(p.quando||"")?p.quando:"", hora:/^\d{2}:\d{2}$/.test(p.hora||"")?p.hora:"", repetir:["nao","diario","uteis","semanal","mensal"].includes(p.repetir)?p.repetir:"nao", tipo:p.tipo==="eproc"?"eproc":"", feitoEm:(p.feitoEm&&typeof p.feitoEm==="object"&&!Array.isArray(p.feitoEm))?p.feitoEm:{}, ativo:p.ativo!==false}));
@@ -16657,6 +16657,87 @@ document.addEventListener("click", e=>{
 /* ================= fim do Pacote 49 · CENTRAL DE CONTROLE ================= */
 
 
+/* ================= Pacote 57 · RECADOS DENTRO DO CASO E "TEXTO DE STATUS" AO CLIENTE (Ficha 04, itens 5 e 6; 29/11/2026, modo teste) ================= */
+/* Na janela do caso: "Recados deste caso" (post-its ligados ao caso ou à pessoa do caso) e "Deixar recado" já ligado ao caso. */
+/* Botão "Texto de status": monta o texto para a Ellen (ou quem conduz) copiar e mandar ao cliente: etapa, último andamento visível */
+/* ao cliente, próximo passo e quem acompanha. O Mapa nunca envia. */
+/* Grava só post-its novos (seção postits, que já existe) com o campo opcional caso. Nenhuma seção nova. */
+function p57Recados(c){
+  return pnAll().filter(n=>n && !n.feito && (n.caso===c.id || (c.pessoa && n.pessoa===c.pessoa)) && ((typeof pnVisivel!=="function") || pnVisivel(n))).sort((a,b)=>(b.t||0)-(a.t||0));
+}
+function p57Etapa(c){ return String(csColNome(c)||"").replace(/^\d+\.\s*/,""); }
+function p57Proximo(c){
+  if(c.proxTxt) return String(c.proxTxt);
+  const F=funil(); const i=F.findIndex(f=>f.id===c.coluna); const col=i>=0?F[i]:null;
+  const prox=(col && F[i+1] && (F[i+1].esteira||"A")===(col.esteira||"A") && !/n[ãa]o (fechou|seguiu)/i.test(F[i+1].nome||"")) ? F[i+1] : null;
+  return prox ? String(prox.nome).replace(/^\d+\.\s*/,"") : "encerramento do caso";
+}
+function p57UltimoVisivel(c){
+  return (c.registros||[]).filter(r=>r && (r.ve||"todos")==="todos" && (r.txt||r.relato) && !/^an[áa]lise conclu/i.test(String(r.txt||""))).sort((a,b)=>(b.t||0)-(a.t||0))[0]||null;
+}
+function p57Quem(c){
+  const q=c.respJur||c.resp||"Gabriel";
+  if(q==="Ellen") return "a Ellen, do atendimento, com o Dr. Gabriel";
+  if(q==="Gabriel") return "o Dr. Gabriel";
+  return "o Dr. "+q+" com o Dr. Gabriel";
+}
+function p57Status(c){
+  const nome=String(esNome(c)||"").trim().split(/\s+/)[0]||"";
+  const ult=p57UltimoVisivel(c);
+  const quando=ult?fmtIso(ult.data||isoDia(new Date(ult.t||Date.now()))):"";
+  return [`Olá${nome?", "+nome:""}! Passando para atualizar você sobre o seu caso.`, "",
+    "• Onde está: "+p57Etapa(c)+".",
+    "• Último andamento: "+(ult?quando+" · "+String(ult.txt||ult.relato).trim():"sem novidade desde a última conversa; seguimos acompanhando")+".",
+    "• Próximo passo: "+p57Proximo(c)+".",
+    "• Quem acompanha: "+p57Quem(c)+".", "",
+    "Qualquer dúvida, é só responder por aqui. Equipe M&P."].join("\n");
+}
+function p57Html(c){
+  const R=p57Recados(c);
+  const li=R.slice(0,8).map(n=>`<li><span class="p57-cor" style="background:${(typeof PN_CORES!=="undefined"&&PN_CORES[n.cor])||"#fff1a8"}"></span><span>${esc(n.texto)} <small class="muted">· de ${esc(n.quem)} para ${esc((typeof pnPara==="function")?pnPara(n):n.para)} · ${esc(fmtT(n.t))}</small></span><button class="lnk" data-act="pnVer" data-id="${n.id}">abrir</button></li>`).join("");
+  const paraPadrao = ui.me==="Ellen" ? "Gabriel" : "Ellen";
+  const PARA=(typeof PN_PARA!=="undefined")?PN_PARA:["Todos","Ellen","Gabriel","Alan","Evaldo"];
+  return `<div class="cb-sec p57-sec" id="p57Sec"><h4 style="margin:0 0 6px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">Recados deste caso <span class="muted" style="font-weight:400">· ${R.length||"nenhum"}</span><span class="grow"></span><button class="btn sm" data-p57="status" data-id="${c.id}" title="Monta o texto para copiar e mandar ao cliente; o Mapa nunca envia">Texto de status</button><button class="btn sm primary" data-p57="novo" data-id="${c.id}">Deixar recado</button></h4>
+    ${li?`<ul class="p57-ul">${li}</ul>`:`<p class="muted" style="margin:0">Nenhum recado aberto ligado a este caso.</p>`}
+    <div class="p57-form" id="p57Form" style="display:none"><textarea class="inp" id="p57Txt" style="min-height:70px" placeholder="Recado para a equipe sobre este caso (sem CPF, endereço ou dados bancários)."></textarea>
+      <div class="row" style="gap:8px;margin-top:6px;align-items:center;flex-wrap:wrap"><span class="muted">Para</span><select class="inp" id="p57Para" style="width:auto">${PARA.map(p=>`<option ${p===paraPadrao?"selected":""}>${p}</option>`).join("")}</select><button class="btn sm primary" data-p57="gravar" data-id="${c.id}">Colocar recado</button><button class="btn sm" data-p57="fechar">Cancelar</button></div></div>
+    <div class="p57-status" id="p57Status" style="display:none"><textarea class="inp" id="p57StTxt" style="min-height:150px"></textarea><div class="row" style="gap:8px;margin-top:6px;align-items:center;flex-wrap:wrap"><button class="btn sm primary" data-p57="copiar">Copiar texto</button><span class="muted" style="font-size:12px">Revise antes de mandar pelo WhatsApp. O Mapa nunca envia sozinho.</span></div></div></div>`;
+}
+function p57Montar(c){
+  const root=$("#modalRoot .modal"); if(!root || root.querySelector("#p57Sec")) return;
+  const f=root.querySelector(".cb-form"); if(!f) return;
+  f.insertAdjacentHTML("afterend", p57Html(c));
+}
+const p57ModalBase = csModal;
+csModal = function(c, pre){ p57ModalBase(c, pre); try{ if(c && c.id) p57Montar(csGet(c.id)||c); }catch(e){ console.warn("p57", e); } };
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest("[data-p57]"); if(!b) return;
+  e.preventDefault(); const a=b.dataset.p57; const c=b.dataset.id?csGet(b.dataset.id):null;
+  if(a==="novo"){ const f=$("#p57Form"); if(f){ f.style.display=""; const t=$("#p57Txt"); if(t) t.focus(); } return; }
+  if(a==="fechar"){ const f=$("#p57Form"); if(f) f.style.display="none"; return; }
+  if(a==="gravar"){
+    if(!c) return;
+    const t=$("#p57Txt"), p=$("#p57Para"); const txt=t?t.value.trim():"";
+    if(!txt){ if(t) t.focus(); toast("Escreva o recado."); return; }
+    if(typeof esSensivel==="function" && esSensivel(txt)){ toast("Sem CPF, endereço ou dados bancários no recado."); return; }
+    if(!ui.me){ toast("Antes, escolha quem é você."); return; }
+    const para=p?p.value:"Todos";
+    snap();
+    pnAll().push({id:uid(), t:Date.now(), quem:ui.me, pagina:"hoje", cliente:"", passo:"", para, texto:txt, cor:"amarelo", feito:false, feitoPor:"", feitoEm:0, pessoa:c.pessoa||"", lidoPor:[], solto:false, x:0, y:0, min:false, vis:para==="Todos"?[]:[para], caso:c.id});
+    logA("deixou um recado no caso “"+c.titulo+"” para "+para);
+    save();
+    const s=$("#p57Sec"); if(s){ s.insertAdjacentHTML("afterend", p57Html(c)); s.remove(); }
+    toast("Recado colocado. Aparece em Recados e aqui no caso.", ()=>{ undo(); render(); });
+    return;
+  }
+  if(a==="status"){ if(!c) return; const box=$("#p57Status"), t=$("#p57StTxt"); if(!box||!t) return; t.value=p57Status(c); box.style.display=""; t.focus(); return; }
+  if(a==="copiar"){ const t=$("#p57StTxt"); if(t) copyText(t.value, "Texto copiado. Revise e mande pelo WhatsApp."); return; }
+});
+(function(){ const st=document.createElement("style"); st.id="p57Css"; st.textContent=
+   ".p57-ul{list-style:none;margin:0;padding:0}.p57-ul li{display:flex;gap:8px;align-items:flex-start;font-size:13px;padding:4px 0;border-top:1px solid var(--line)}.p57-ul li:first-child{border-top:0}"
+ + ".p57-cor{width:10px;height:10px;border-radius:3px;flex:none;margin-top:4px}.p57-ul li>span:nth-child(2){flex:1}.p57-form,.p57-status{margin-top:8px}";
+ document.head.appendChild(st); })();
+/* ================= fim do Pacote 57 · RECADOS NO CASO E TEXTO DE STATUS ================= */
 /* ================= INÍCIO ================= */
 render();
 updUndo();
