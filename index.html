@@ -17650,6 +17650,137 @@ html[data-theme='dark'] .p62-v .p61-tag.pz,html[data-theme='dark'] .p62-v .p61-t
 .p62-v .p61-hero{border-bottom:1px solid var(--hl)}
 `; document.head.appendChild(st); })();
 /* ================= fim do Pacote 62 · AJUSTES VISUAIS ================= */
+/* ================= Pacote 65 · "O QUE MUDOU": NOVIDADES DENTRO DO MAPA (Rodada D, item 2; 29/11/2026, modo teste) ================= */
+/* Página "O que mudou" (menu Manuais e método), com as novidades dos Pacotes 53 a 62: em cada uma, o que mudou, como usar e por que */
+/* importa, com botão para abrir a tela. Contador de não lidas por pessoa no menu lateral. Em cada tela afetada, uma faixa "Novidade" */
+/* que a pessoa fecha. O "já li" e o "fechei a faixa" de cada pessoa ficam em prefs[pessoa].novidades = {lidas:{id:data}, fechadas:{id:data}}: */
+/* campo novo dentro do objeto de preferências que já existe (mesmo lugar de prefs[pessoa].dia e prefs[pessoa].entrada). Nenhuma seção nova. */
+/* Cada novidade diz para quem é (todos, ou só o Gabriel): o contador só conta o que é da pessoa. Nada mais é gravado. */
+const P65_NOVIDADES = [
+  {id:"p62", pacote:62, data:"2026-11-29", para:"todos", telas:["dia"], titulo:"Busca legível e recepção no padrão da Folha",
+   mudou:"A janela de busca (Ctrl K) ganhou fundo sólido, claro ou escuro conforme o tema. A Recepção da Vera entrou no padrão visual: faixa escura só no topo, cartões claros, botão verde Entrar.",
+   usar:"Aperte Ctrl K em qualquer tela para buscar. A recepção aparece uma vez por dia; para rever, use o botão Recepção da Vera na Hoje.",
+   importa:"A busca ficava transparente por cima da Hoje e não dava para ler. Agora tudo da entrada segue a mesma cara."},
+  {id:"p61", pacote:61, data:"2026-11-29", para:"todos", telas:["dia"], titulo:"Recepção da Vera",
+   mudou:"A janela de entrada virou uma recepção: saudação, primeiro o que está atrasado no seu nome (tarefas e prazos vencidos, cliente em iniciais, há quantos dias), depois compromissos, prazos e decisões do dia. Um botão só: Entrar.",
+   usar:"Aparece no primeiro acesso de cada dia. Clicar num item atrasado abre o item. Para rever: botão Recepção da Vera no alto da Hoje ou ⋯ › Recepção da Vera.",
+   importa:"Cada pessoa começa o dia vendo o que está no nome dela, sem procurar."},
+  {id:"p60", pacote:60, data:"2026-11-29", para:["Gabriel"], telas:["dia"], titulo:"Hoje do Gabriel no visual C",
+   mudou:"A aba Durante o dia da Hoje foi reorganizada: faixa de abertura com relógio e resumo, faixa da semana, números grandes, a lista O que precisa de você hoje, calendário do mês que abre e fecha, duas colunas e fileira de apoio.",
+   usar:"Nada mudou de lugar nos dados: são os mesmos cartões. Botões Visual clássico e Menos movimento desligam o visual só neste aparelho. Ver o mês abre o calendário.",
+   importa:"É a base visual escolhida para o Mapa inteiro; as outras telas vão seguindo este padrão."},
+  {id:"p59", pacote:59, data:"2026-11-29", para:"todos", telas:["comotrab"], titulo:"Como trabalhamos: etapas 9 e 10",
+   mudou:"As etapas Acompanhamento e fim e Setor de cobranças ganharam o conteúdo decidido pelo Gabriel (status ao cliente a cada movimentação, caso parado 15 dias, lista de encerramento, régua de 30 dias com 5 contatos e os limites do agente).",
+   usar:"Menu › Como trabalhamos › abrir a etapa 9 ou a 10 e ler por dentro (Prazos, Documentos, Mensagens prontas, Decisões, O agente…).",
+   importa:"É o combinado do escritório, escrito num lugar só, para todo mundo seguir igual."},
+  {id:"p58", pacote:58, data:"2026-11-29", para:"todos", telas:["docsarea"], titulo:"Documentos por área, editáveis",
+   mudou:"Em Ajustes › Documentos por área, a lista padrão de documentos de cada área (Família, Trabalhista, Previdenciário…) pode ser editada pelos sócios; os demais leem.",
+   usar:"Menu › Documentos por área. A lista editada é a que entra no cartão do caso quando você monta o pedido de documentos.",
+   importa:"A lista deixa de ser fixa no código: o escritório ajusta sem precisar de publicação."},
+  {id:"p57", pacote:57, data:"2026-11-29", para:"todos", telas:["casos"], titulo:"Recados dentro do caso e Texto de status",
+   mudou:"Dentro do caso: Recados deste caso (post-its ligados ao caso ou à pessoa), Deixar recado já ligado ao caso e o botão Texto de status, que monta o texto para mandar ao cliente (etapa, último andamento, próximo passo, quem acompanha).",
+   usar:"Abra o caso › role até Recados deste caso. Texto de status: revise e copie; o Mapa nunca envia sozinho.",
+   importa:"O cliente recebe o status sem ninguém redigir do zero, e os recados ficam no caso certo."},
+  {id:"p56", pacote:56, data:"2026-11-29", para:["Gabriel"], telas:["controle"], titulo:"Central de controle: indicadores e Atribuir em lote",
+   mudou:"A Central ganhou 4 indicadores (em produção no seu nome, análises aguardando decisão, casos sem responsável jurídico, cobranças sem dono) e a aba Atribuir em lote, com Simular antes de gravar.",
+   usar:"Menu › Central de controle. Em Atribuir em lote: escolha, clique em Simular, confira, e só então aprove. Cada lote tem desfazer.",
+   importa:"47 casos sem responsável jurídico e 80 cobranças sem dono podem ser resolvidos em poucos cliques, com conferência."},
+  {id:"p55", pacote:55, data:"2026-11-29", para:["Gabriel"], telas:["dia"], titulo:"Parados no seu nome e comando DESAFOGA",
+   mudou:"Cartão Parados no seu nome na Hoje: casos seus sem registro há mais de 7 dias ou com tarefa sua vencida. Marque até 5 e copie um comando DESAFOGA só.",
+   usar:"Hoje › Parados no seu nome › marcar › Copiar comando DESAFOGA › colar no seu Claude uma vez por semana. O agente analisa, grava na pasta e lança no Mapa; você decide em Decisões de hoje.",
+   importa:"Os casos parados saem da sua cabeça e viram uma rodada semanal com o agente."},
+  {id:"p54", pacote:54, data:"2026-11-29", para:"todos", telas:["casos"], titulo:"No topo do caso: último andamento do agente e estado da conversa",
+   mudou:"O caso mostra, no alto, o último andamento do agente e o estado da conversa: aguardando você (D#), aguardando equipe (nomes) ou sem pendência, respeitando quem pode ver.",
+   usar:"Abra qualquer caso. O estado muda sozinho conforme as decisões e os andamentos.",
+   importa:"Em um olhar você sabe se a bola está com você, com a equipe ou com ninguém."},
+  {id:"p53", pacote:53, data:"2026-11-29", para:["Gabriel"], telas:["dia"], titulo:"Decisões de hoje mostram a análise do agente",
+   mudou:"Cada decisão D# da Hoje traz o resumo da análise do agente em 3 linhas, Abrir pasta e Abrir caso; as opções que o agente propôs viram botões, com campo de observação.",
+   usar:"Hoje › Decisões de hoje › clicar na opção escolhida (e escrever a observação, se quiser). Grava decidido na tabela de fechamento; a rotina da Vera aplica.",
+   importa:"Decidir passa a ser um clique com a análise ao lado, sem abrir a pasta para lembrar do caso."}
+];
+function p65Prefs(){
+  const p=prefsMe(); if(!p.novidades || typeof p.novidades!=="object") p.novidades={lidas:{}, fechadas:{}};
+  if(!p.novidades.lidas) p.novidades.lidas={}; if(!p.novidades.fechadas) p.novidades.fechadas={};
+  return p.novidades;
+}
+function p65PrefsLeitura(){ const p=(S.prefs||{})[ui.me||"?"]; const n=p && p.novidades; return {lidas:(n&&n.lidas)||{}, fechadas:(n&&n.fechadas)||{}}; }
+function p65Minhas(){ const me=ui.me||""; return P65_NOVIDADES.filter(n=>n.para==="todos" || (Array.isArray(n.para) && n.para.includes(me))); }
+function p65NaoLidas(){ const L=p65PrefsLeitura().lidas; return p65Minhas().filter(n=>!L[n.id]); }
+function p65MarcarLida(id){ const n=p65Prefs(); if(n.lidas[id]) return; n.lidas[id]=isoDia(); save(); }
+function p65MarcarTodas(){ const n=p65Prefs(); let mudou=false; p65Minhas().forEach(x=>{ if(!n.lidas[x.id]){ n.lidas[x.id]=isoDia(); mudou=true; } }); if(mudou) save(); }
+function p65Fechar(id){ const n=p65Prefs(); n.fechadas[id]=isoDia(); save(); }
+function p65Tela(v){ const M={dia:"Hoje",casos:"Atendimentos e casos",controle:"Central de controle",comotrab:"Como trabalhamos",docsarea:"Documentos por área"}; return M[v]||v; }
+function p65Item(n, lida){
+  return `<article class="p65-it${lida?"":" nova"}" id="p65-${n.id}"><div class="p65-h"><span class="p65-tag">${lida?"lida":"nova"}</span><h3>${esc(n.titulo)}</h3><span class="p65-meta">Pacote ${n.pacote} · ${esc(fmtIsoAno(n.data))}</span></div>
+    <div class="p65-b"><b>O que mudou</b><p>${esc(n.mudou)}</p></div>
+    <div class="p65-b"><b>Como usar</b><p>${esc(n.usar)}</p></div>
+    <div class="p65-b"><b>Por que importa</b><p>${esc(n.importa)}</p></div>
+    <div class="p65-acts">${n.telas.map(v=>`<button class="btn sm" data-go="${v}">Abrir ${esc(p65Tela(v))}</button>`).join("")}${lida?"":`<button class="btn sm primary" data-p65="li" data-id="${n.id}">Li</button>`}</div></article>`;
+}
+function p65View(){
+  const L=p65PrefsLeitura().lidas; const M=p65Minhas(); const nl=M.filter(n=>!L[n.id]).length;
+  return `<div class="hj-wrap p65-wrap"><div class="phead"><div><div class="crumb">Hoje › O que mudou</div><h1>O que mudou</h1><p>As novidades do Mapa, da mais recente para a mais antiga. ${nl?nl+" não lida"+(nl>1?"s":"")+" para você.":"Você já leu tudo."}</p></div><div class="row" style="gap:8px">${nl?`<button class="btn" data-p65="todas">Marcar todas como lidas</button>`:""}</div></div>
+    ${M.length?M.map(n=>p65Item(n, !!L[n.id])).join(""):`<p class="muted">Nenhuma novidade para você ainda.</p>`}
+    <p class="muted p65-rodape">A cada publicação, uma novidade nova entra aqui e aparece como faixa na tela que mudou.</p></div>`;
+}
+function p65Faixa(){
+  const c=$("#content"); if(!c || c.querySelector(".p65-faixa") || ui.view==="novidades") return;
+  const P=p65PrefsLeitura(); const v=ui.view;
+  const N=p65Minhas().filter(n=>n.telas.includes(v) && !P.lidas[n.id] && !P.fechadas[n.id]);
+  if(!N.length) return;
+  const n=N[0]; const mais=N.length-1;
+  const alvo=c.querySelector(".hj-wrap") || c;
+  alvo.insertAdjacentHTML("afterbegin", `<div class="p65-faixa"><span class="p65-tag nova">Novidade</span><span class="p65-ft"><b>${esc(n.titulo)}.</b> ${esc(n.usar)}${mais?` <i>(+${mais} nesta tela)</i>`:""}</span><button class="btn sm" data-go="novidades">Ver em O que mudou</button><button class="p65-x" data-p65="fechar" data-id="${n.id}" title="Fechar esta faixa">×</button></div>`);
+}
+try{ const g=HJ_MENU.find(x=>x[0]==="Manuais e método"); if(g && !g[1].some(i=>i[2]==="novidades")) g[1].push(["O que mudou","go","novidades"]); }catch(e){}
+(function(){
+  const r=document.querySelector(".rail"); const ref=document.getElementById("nav-ideias"); if(!r || !ref || document.getElementById("nav-novidades")) return;
+  ref.insertAdjacentHTML("afterend", `<button class="nav" data-go="novidades" id="nav-novidades"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 6h16M4 12h10M4 18h7"/><circle cx="18" cy="16" r="3"/></svg><span>O que mudou</span></button>`);
+})();
+const p65RenderBase = render;
+render = function(){
+  p65RenderBase.apply(this, arguments);
+  try{
+    if(ui.view==="novidades"){ const c=$("#content"); if(c) c.innerHTML=p65View(); const t=$("#hjTela"); if(t) t.textContent="O que mudou"; const nv=document.getElementById("nav-novidades"); if(nv) nv.classList.add("on"); }
+    else p65Faixa();
+    const n=p65NaoLidas().length; const nv=document.getElementById("nav-novidades");
+    if(nv){ const d=nv.querySelector(".dot"); if(d) d.remove(); if(n) nv.insertAdjacentHTML("beforeend", `<span class="dot">${n}</span>`); }
+  }catch(e){ console.warn("p65", e); }
+};
+if(typeof hjCasaArrumar==="function"){
+  const p65CasaBase = hjCasaArrumar;
+  hjCasaArrumar = function(){
+    p65CasaBase.apply(this, arguments);
+    try{
+      const n=p65NaoLidas().length;
+      document.querySelectorAll('.hj-mi[data-go="novidades"]').forEach(b=>{ const d=b.querySelector(".p65-dot"); if(d) d.remove(); if(n) b.insertAdjacentHTML("beforeend", `<span class="p65-dot">${n}</span>`); b.classList.toggle("on", ui.view==="novidades"); });
+    }catch(e){}
+  };
+}
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest("[data-p65]"); if(!b) return;
+  e.preventDefault(); const a=b.dataset.p65;
+  if(a==="li"){ p65MarcarLida(b.dataset.id); render(); return; }
+  if(a==="todas"){ p65MarcarTodas(); render(); return; }
+  if(a==="fechar"){ p65Fechar(b.dataset.id); const f=b.closest(".p65-faixa"); if(f) f.remove(); try{ hjCasaArrumar(); }catch(x){} return; }
+});
+(function(){ const st=document.createElement("style"); st.id="p65Css"; st.textContent=
+   ".p65-wrap{max-width:860px}.p65-it{border:1px solid var(--line);border-radius:8px;padding:14px 16px;margin:0 0 12px;background:var(--surface)}"
+  +".p65-it.nova{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}"
+  +".p65-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 8px}.p65-h h3{margin:0;font-size:17px;font-weight:600}"
+  +".p65-meta{margin-left:auto;font-size:12px;color:var(--muted);white-space:nowrap}"
+  +".p65-tag{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--surface-2);color:var(--muted);text-transform:none}"
+  +".p65-tag.nova,.p65-it.nova .p65-tag{background:var(--accent);color:var(--accent-fg)}"
+  +".p65-b{display:grid;grid-template-columns:120px 1fr;gap:10px;font-size:14px;margin:0 0 6px}.p65-b b{font-weight:500;color:var(--muted)}.p65-b p{margin:0;line-height:1.5}"
+  +".p65-acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.p65-rodape{font-size:12.5px;margin-top:14px}"
+  +".p65-faixa{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 14px;padding:9px 12px;border:1px solid var(--accent);border-radius:8px;background:var(--accent-soft);font-size:13.5px}"
+  +".p65-ft{flex:1 1 300px;line-height:1.4}.p65-ft i{color:var(--muted);font-style:normal}"
+  +".p65-x{border:0;background:transparent;font-size:20px;line-height:1;color:var(--muted);cursor:pointer;padding:0 4px;border-radius:6px}.p65-x:hover{background:var(--surface);color:var(--fg)}"
+  +".p65-dot{margin-left:auto;flex:none;min-width:20px;height:20px;border-radius:99px;background:var(--hr,#b4553f);color:#fff;font-size:11px;font-weight:700;display:inline-grid;place-items:center;padding:0 6px;line-height:1}"
+  +".hj-barra-lado .hj-mi{display:flex;align-items:center;gap:8px}"
+  +"@media (max-width:640px){.p65-b{grid-template-columns:1fr;gap:2px}}";
+ document.head.appendChild(st); })();
+/* ================= fim do Pacote 65 · O QUE MUDOU ================= */
 /* ================= INÍCIO ================= */
 render();
 updUndo();
