@@ -15691,6 +15691,63 @@ render = function(){
  + ".p44-pend{margin:0;padding:0;list-style:none}.p44-pend li{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:13px}.p44-pend li:first-child{border-top:0}.p44-dot{width:8px;height:8px;border-radius:50%;display:inline-block}";
  document.head.appendChild(st); })();
 /* ================= fim do Pacote 44 · TELA EQUIPE ================= */
+/* ================= Pacote 42 · TRANSCRIÇÃO DA CONSULTA VIRA ANDAMENTO DO CASO (29/11/2026, modo teste) ================= */
+/* Etapa 3 da esteira: a primeira consulta é gravada; o Transcritor M&P deixa o .txt na pasta do cliente (01 WhatsApp e áudios ou 00_Atendimentos). */
+/* Aqui a pessoa cola o texto no caso: o Mapa monta o roteiro do resumo (o que o cliente contou, o que foi pedido, o que ficou combinado), */
+/* a pessoa confere e registra; o registro é o mesmo "Histórico de atendimento" que já existe (casos[].registros). */
+/* A transcrição inteira NÃO é gravada no documento (ficaria pesado); fica no arquivo da pasta, cujo link vai no campo que já existe. */
+ui.p42 = ui.p42 || {aberto:false};
+function p42Frases(txt){
+  const out=[];
+  String(txt||"").split(/\n+/).forEach(l=>{
+    l=l.trim().replace(/^\[?\d{1,2}:\d{2}(:\d{2})?\]?\s*[-–]?\s*/,"").replace(/^(cliente|advogad[oa]|gabriel|dr\.?|dra\.?|speaker\s*[a-z0-9]+|[A-ZÁ-Ú][a-zá-ú]+)\s*:\s*/i,"");
+    l.split(/(?<=[.!?])\s+/).forEach(f=>{ f=f.trim(); if(f.length>=18) out.push(f); });
+  });
+  return out;
+}
+function p42Resumo(txt){
+  const F=p42Frases(txt); if(!F.length) return "";
+  const pedidos=F.filter(f=>/\?|preciso|quero|gostaria|pode(ria)?\b|consegue|como fa[cç]o|tem como|d[aá] para|queria/i.test(f)).slice(0,5);
+  const combinados=F.filter(f=>!pedidos.includes(f) && /combinad|vamos|\bvou\b|fica(mos)? de|prazo|at[eé] (segunda|ter[cç]a|quarta|quinta|sexta|s[aá]bado|o dia|dia)|retorno|mand(ar|e|a|o)\b|enviar|trazer|assinar|pagar|boleto|pix|documento|procura[cç][aã]o|contrato/i.test(f)).slice(0,5);
+  const contou=F.filter(f=>!pedidos.includes(f) && !combinados.includes(f)).slice(0,4);
+  const b=L=>L.length?L.map(f=>"• "+f).join("\n"):"• (completar)";
+  return "O que o cliente contou:\n"+b(contou)+"\n\nO que foi pedido:\n"+b(pedidos)+"\n\nO que ficou combinado:\n"+b(combinados)+"\n\n(rascunho montado pelo Mapa a partir da transcrição; confira e corrija antes de registrar)";
+}
+function p42Prompt(c, txt){
+  const nome=esPrimeiro(c)||"cliente";
+  return "Vera, resuma esta transcrição de consulta em 3 partes: o que o cliente contou, o que foi pedido e o que ficou combinado. Português simples, no máximo 8 linhas, sem CPF, sem valores e sem senha. É para colar no Mapa como histórico do cliente "+nome+" (caso: "+(c.titulo||"")+").\n\nTranscrição:\n\n"+txt;
+}
+const p42EsSecBase = esSecHTML;
+esSecHTML = function(c){
+  let h=p42EsSecBase(c);
+  const m=`<div class="es-regform">`;
+  if(h.indexOf(m)<0) return h;
+  const bloco=`<details class="p42-box" ${ui.p42.aberto?"open":""}><summary class="lnk">Colar a transcrição da consulta (vira o resumo do atendimento)</summary>
+    <p class="muted" style="margin:6px 0">Cole o texto que o Transcritor gerou (ou qualquer anotação da consulta). O Mapa monta o roteiro em 3 partes; você confere e clica em Registrar atendimento. O arquivo inteiro fica na pasta do cliente: cole o link dele no campo "Link do arquivo".</p>
+    <textarea class="inp" id="p42Txt" data-id="${c.id}" placeholder="Cole aqui a transcrição…" style="min-height:90px"></textarea>
+    <div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"><button class="btn sm primary" data-p42="montar" data-id="${c.id}">Montar o resumo em 3 partes</button><button class="btn sm" data-p42="vera" data-id="${c.id}">Copiar pedido de resumo para a Vera</button><span class="muted" style="font-size:12px">Nada da transcrição é gravado no Mapa, só o resumo e o link.</span></div></details>`;
+  return h.replace(m, bloco+m);
+};
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest("[data-p42]"); if(!b) return;
+  e.preventDefault();
+  const c=csGet(b.dataset.id); const ta=$("#p42Txt"); const txt=(ta&&ta.value||"").trim();
+  if(!c) return;
+  if(!txt){ if(ta) ta.focus(); toast("Cole a transcrição primeiro."); return; }
+  if(b.dataset.p42==="montar"){
+    const r=p42Resumo(txt); if(!r){ toast("Não achei frases na transcrição."); return; }
+    const sel=$("#esRegTipo"); if(sel){ const o=[...sel.options].find(x=>x.value==="Consulta"); if(o) sel.value="Consulta"; }
+    const res=$("#esRegResumo"); if(res){ res.value=r; res.focus(); res.scrollIntoView({block:"center"}); }
+    ui.p42.aberto=true;
+    toast("Roteiro montado. Confira as 3 partes e clique em Registrar atendimento."); return;
+  }
+  if(b.dataset.p42==="vera"){ copyText(p42Prompt(c, txt), "Pedido copiado. Cole no Claude (Vera) e traga o resumo de volta para o campo."); return; }
+});
+document.addEventListener("toggle", e=>{ const d=e.target; if(d && d.classList && d.classList.contains("p42-box")) ui.p42.aberto=d.open; }, true);
+(function(){ const st=document.createElement("style"); st.id="p42Css"; st.textContent=
+   ".p42-box{border:1px dashed var(--line);border-radius:10px;padding:8px 10px;margin:8px 0}.p42-box summary{cursor:pointer;font-size:13px}";
+ document.head.appendChild(st); })();
+/* ================= fim do Pacote 42 · TRANSCRIÇÃO DA CONSULTA ================= */
 
 
 /* ================= INÍCIO ================= */
