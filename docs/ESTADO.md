@@ -4,7 +4,7 @@ Atualizado em 28/11/2026, 23h20 (ver `docs/HANDOFF-2026-11-28.md`). Banco na **r
 
 ## Em teste, não publicado (28/11)
 
-- **Pacote 36 · Decisões de hoje + faxina guiada** (Ficha 09): ramo `pacote-36-decisoes`, testado na cópia de estudo sem banco em 28/11 à noite. Bloco "Decisões de hoje" (lê `fechamento_itens`, botões Decidir, Delegar e Nova data) e "Faxina das atrasadas" (tarefas vencidas agrupadas por caso, mais o grupo Sem data) na Hoje do Gabriel. Só aparece para o Gabriel. Pendências em `docs/HANDOFF-2026-11-28.md`, seção 6. Aguarda "aprovado, publica".
+- Nada em teste do Pacote 36: publicado em 28/11, 23h40 (abaixo). Pacotes 37 a 40 em ramos de teste (ver seção abaixo quando existirem).
 - Skill `casos-parados` ajustada no mesmo ramo (revisões em lote não contam como andamento; Protocolado com pendência entra na lista).
 - O Pacote 35 foi publicado em 28/11 à noite (abaixo).
 - **Ficha S1 · Sala:** SQL pronto em `docs/fichas/FICHA-S1-SALA.md`. **Adiada, sem data, por decisão do Gabriel em 28/11: a Rafa e a Lys precisam da Sala livre** (não são do grupo e não podem digitar senha). Nada da S1 foi rodado. Caminho possível quando voltar: o código ir embutido no link (`sala.html#c=CODIGO`, que o `sala.html` já lê e guarda), sem ninguém digitar nada. A porta segue aberta.
@@ -17,6 +17,10 @@ Atualizado em 28/11/2026, 23h20 (ver `docs/HANDOFF-2026-11-28.md`). Banco na **r
 
 ## Versão publicada
 
+- **Pacote 36 · Decisões de hoje + faxina guiada** — 28/11/2026, 23h40, commit de merge `e6d8a29` no `main` (código em `920d074`; ver `docs/fichas/FICHA-09-DECISOES-FAXINA.md`). Junto: `CLAUDE.md` ganhou a seção "Autonomia por faixa" (`cf53b09`) e a skill `casos-parados` ajustada.
+  - Só na Hoje do Gabriel: cartão "Decisões de hoje" (D# do fechamento com Decidir, Delegar e Nova data) e "Faxina das atrasadas" (vencidas por caso, grupo Sem data, arquivar com nota). Nada muda para Ellen, Alan e Evaldo.
+  - Cópia das 23:34 em `Dropbox/backup/Mapa/mapa-atendimento-copia-2026-11-29T02h34.json`; contagem igual antes e depois (51 seções, rev 959).
+  - Desfazer: `git revert -m 1 e6d8a29` no `main`.
 - **Pacote 35 · Prazos adiantados + caso no prazo** — 28/11/2026, 23h, commit de merge `bb04cdd` no `main` (código em `bc29d2a`; ver `docs/fichas/FICHA-08-PRAZOS-ADIANTADOS.md`, seção 7). Antecipado de domingo para sábado à noite com "aprovado, publica" do Gabriel.
   - Ficha do caso: nº do processo, responsável jurídico (Alan ou Evaldo), "Em conjunto com o Grupo" e seção "Prazos deste caso". Prazo: select "Caso no Mapa" (`casoId`). Importar semana: aliases `tipo`, `eproc`, `caso`, `grau`. Card da semana, card completo e Sala do Alan: botão "Abrir no eproc", selo "minuta pronta, validar", caso ligado; ao marcar Peça pronta com minuta, pergunta "o que você mudou?" (`prot.ajuste`).
   - Tudo aditivo, dentro de `casos[]` e `prazos[].prot`. Nenhuma seção criada, removida ou renomeada; o pacote não grava nada sozinho. Cópia das 22:57 em `Dropbox/backup/Mapa/`; contagem igual antes e depois (51 seções, rev 958).
@@ -47,7 +51,7 @@ Atualizado em 28/11/2026, 23h20 (ver `docs/HANDOFF-2026-11-28.md`). Banco na **r
 
 ## Últimas fichas
 
-- **Ficha 09** — Pacote 36, Decisões de hoje + faxina guiada (28/11/2026, em teste).
+- **Ficha 09** — Pacote 36, Decisões de hoje + faxina guiada (publicada em 28/11/2026).
 - **Ficha 08** — Pacote 35, Prazos adiantados + caso no prazo (S2), publicada em 28/11/2026. **Ficha S1** (Sala) adiada sem data.
 - **Ficha 07** — Pacote 34, Casa Folha: barra lateral, menu da pessoa e tela de entrada (28/11/2026).
 - **Ficha 06** — Pacote 33, Sala do Alan (28/11/2026). Seis decisões tomadas como rascunho (ver a ficha), o Gabriel pode mudar.

@@ -16,4 +16,23 @@
 | Modelo | Sonnet (triagem e fechamento); Haiku na varredura de e-mail |
 | Uso e custo | 2 rotinas por dia útil mais a de segunda (≈ 50 sessões/mês) e 10 a 20 chamadas manuais. Custo mensal baixo |
 
+## Status das decisões D# (desde o Pacote 36, 28/11/2026)
+
+O Mapa grava a resposta do Gabriel na própria linha de `fechamento_itens`. A rotina do fechamento passa a ler assim (texto pronto para colar na rotina):
+
+| `status` | Significa | O que a rotina faz |
+|---|---|---|
+| `pendente` | ainda sem resposta | continua perguntando; se `obs` tiver "nova data DD/MM", só volta a perguntar nesse dia |
+| `aprovado` | Gabriel disse **sim** (a frase está em `obs`) | executa a ação do item (ou cria a tarefa) e marca `aplicado_em` |
+| `recusado` | Gabriel disse **não** | encerra o item, registra no diário |
+| `decidido` | Gabriel escreveu a decisão em `obs` | lê a frase em `obs` e age conforme; na dúvida, pergunta de novo em 1 linha |
+| `delegado` | passou para `novo_dono` | o Mapa já criou a tarefa para a pessoa; a rotina só registra no diário e não cria outra |
+
+```sql
+-- itens que ainda esperam o Gabriel
+select id, codigo, texto, obs from public.fechamento_itens where tipo='decisao' and dono='Gabriel' and status='pendente' order by dia, id;
+-- respostas dadas pelo Mapa desde ontem, ainda não aplicadas
+select id, codigo, status, novo_dono, obs, decidido_em from public.fechamento_itens where status in ('aprovado','recusado','decidido','delegado') and aplicado_em is null order by decidido_em;
+```
+
 **Hoje:** rotinas no Cowork gravando como "(Claude)". Falta: nome no log, decisões D# na Hoje (ficha prioritária), ligação com o WhatsApp.

@@ -1,6 +1,6 @@
 # Ficha 09 · Decisões de hoje na Hoje + faxina guiada das atrasadas (Pacote 36)
 
-**Data:** 28/11/2026 (noite) · **Pedida por:** Gabriel (ficha 2 da `ORDEM-DAS-FICHAS.md`) · **Situação:** construída em modo teste no ramo `pacote-36-decisoes`, testada na cópia de estudo sem banco. **Nada no site nem no banco.**
+**Data:** 28/11/2026 (noite) · **Pedida por:** Gabriel (ficha 2 da `ORDEM-DAS-FICHAS.md`) · **Situação:** publicada em 28/11/2026, 23h40 (merge `e6d8a29` no `main`), com cópia das 23:34 e contagem igual antes e depois (rev 959). Desfazer: `git revert -m 1 e6d8a29`.
 
 ## 1. O que entra (só na Hoje do Gabriel)
 
