@@ -18371,6 +18371,169 @@ if(typeof p49Alertas==="function"){
   +".p69-grp b{color:var(--warn)}";
  document.head.appendChild(st); })();
 /* ================= fim do Pacote 69 · TAREFAS: PEQUENOS DO JURIDIQ + SEM CONTRATO ================= */
+/* ================= Pacote 67 · MODELOS EM TUDO: MODELO, SEQUÊNCIA E RECORRENTE NA TELA DE TAREFAS (Rodada D, item 4; 29/11/2026, modo teste) ================= */
+/* Uma janela só, "Modelos de tarefa", com três abas: Modelo (uma tarefa pronta), Sequência (várias tarefas em ordem, cada uma com dono e */
+/* prazo em dias) e Recorrente (o Mapa cria sozinho). Usa o que já existe: tfModelos (um modelo com 1 tarefa é "Modelo"; com 2 ou mais é */
+/* "Sequência"; o campo opcional tipo dentro do modelo só confirma) e recorrentes. Nenhuma seção nova. As sequências montadas a partir da */
+/* esteira (uma por etapa) aparecem como SUGESTÕES, com "Adicionar": só entram nos dados quando alguém clicar, e só valem depois do Gabriel */
+/* aprovar a lista (docs/estudo/SEQUENCIAS-PROPOSTA.md). Prazo em dias úteis (como antes) ou em dias corridos (campo novo corridos no item, */
+/* para a régua de cobrança). Os botões "Modelos" e "↻ Recorrentes" da tela de Tarefas abrem esta janela na aba certa. */
+const P67_SEQ = [
+  {k:"caso-novo", nome:"Caso novo: cadastro e documentos", desc:"Data base = dia do primeiro contato (etapas 1 e 2 da esteira).", itens:[
+    {txt:"Cadastrar pessoa e caso no Mapa e criar a pasta padrão do cliente", resp:"Ellen", uteis:0, prio:"alta"},
+    {txt:"Enviar a lista de documentos da área pelo WhatsApp (principais e complementares)", resp:"Ellen", uteis:0, prio:""},
+    {txt:"Agendar a consulta e mandar a chave Pix do sinal", resp:"Ellen", uteis:0, prio:"alta"},
+    {txt:"Confirmar o horário e mandar o lembrete na véspera", resp:"Ellen", uteis:1, prio:""},
+    {txt:"Cobrar os documentos que não chegaram (D+3)", resp:"Ellen", uteis:3, prio:""},
+    {txt:"Cobrar os documentos que não chegaram (D+5)", resp:"Ellen", uteis:5, prio:""},
+    {txt:"Cobrar os documentos (D+10) e avisar o Gabriel do que falta", resp:"Ellen", uteis:10, prio:"media"}]},
+  {k:"viabilidade", nome:"Viabilidade e retorno", desc:"Data base = dia em que todos os documentos chegaram (etapas 3, 4 e 5). Meta 5 dias úteis, limite 7.", itens:[
+    {txt:"Marcar \"Todos os documentos recebidos\" na Viabilidade do caso", resp:"Ellen", uteis:0, prio:"alta"},
+    {txt:"Registrar o atendimento no caso (transcrição e resumo, se veio só o áudio)", resp:"Ellen", uteis:1, prio:""},
+    {txt:"Estudo de viabilidade (rode a pasta e decida)", resp:"Gabriel", uteis:5, prio:"alta"},
+    {txt:"Agendar o retorno com o cliente", resp:"Ellen", uteis:5, prio:""},
+    {txt:"Preparar a proposta (viável) ou o parecer por escrito (não viável)", resp:"Gabriel", uteis:6, prio:""},
+    {txt:"Retorno: apresentar o estudo e fechar", resp:"Gabriel", uteis:7, prio:"alta"}]},
+  {k:"fechamento", nome:"Fechamento: contrato, procuração e boleto", desc:"Data base = dia em que o cliente disse sim (etapa 5).", itens:[
+    {txt:"Preparar o contrato de honorários", resp:"Ellen", uteis:0, prio:"alta"},
+    {txt:"Preparar a procuração", resp:"Ellen", uteis:0, prio:""},
+    {txt:"Emitir o boleto ou Pix dos honorários iniciais", resp:"Ellen", uteis:0, prio:""},
+    {txt:"Enviar para assinatura e acompanhar", resp:"Ellen", uteis:1, prio:""},
+    {txt:"Conferir pagamento e assinaturas (os 3 itens da Contratação)", resp:"Ellen", uteis:3, prio:"alta"},
+    {txt:"Montar o pacote de passagem ao jurídico (9 itens)", resp:"Ellen", uteis:3, prio:""}]},
+  {k:"passagem", nome:"Passagem ao jurídico", desc:"Data base = dia da passagem (etapa 6).", itens:[
+    {txt:"Conferir o pacote de 9 itens; item faltando só com motivo escrito", resp:"Gabriel", uteis:0, prio:"alta"},
+    {txt:"Definir quem conduz (Alan, Evaldo ou Gabriel) e avisar", resp:"Gabriel", uteis:0, prio:""},
+    {txt:"Confirmar que assumiu o caso (1 dia útil)", resp:"Alan", uteis:1, prio:"alta"},
+    {txt:"Mensagem ao cliente: o jurídico vai conduzir a partir de agora", resp:"Ellen", uteis:1, prio:""},
+    {txt:"Ficha do caso de 1 página salva na pasta", resp:"Ellen", uteis:2, prio:""},
+    {txt:"Abrir o caso e planejar a primeira peça", resp:"Alan", uteis:3, prio:""}]},
+  {k:"producao", nome:"Produção e protocolo", desc:"Data base = dia em que o kit foi recebido (etapas 7 e 8).", itens:[
+    {txt:"Pesquisa e teses", resp:"Alan", uteis:3, prio:""},
+    {txt:"Minuta com os modelos do escritório (lugar da minuta do agente)", resp:"Alan", uteis:7, prio:"alta"},
+    {txt:"Revisão e auditoria contra o processo inteiro", resp:"Evaldo", uteis:9, prio:"alta"},
+    {txt:"Protocolar", resp:"Alan", uteis:10, prio:"alta"},
+    {txt:"Lançar o nº do evento e os prazos seguintes no Mapa", resp:"Alan", uteis:10, prio:""},
+    {txt:"Avisar o cliente do protocolo (mensagem pronta)", resp:"Ellen", uteis:11, prio:""}]},
+  {k:"audiencia", nome:"Audiência marcada: preparação", desc:"Data base = dia em que a audiência foi marcada (etapa 8); conferir as datas contra o dia da audiência.", itens:[
+    {txt:"Ligar a audiência ao caso e ao Gabriel no Mapa", resp:"Ellen", uteis:0, prio:""},
+    {txt:"Roteiro de preparação da audiência", resp:"Gabriel", uteis:5, prio:"alta"},
+    {txt:"Confirmar cliente e testemunhas", resp:"Ellen", uteis:5, prio:""},
+    {txt:"Preparar o cliente para a audiência", resp:"Gabriel", uteis:7, prio:""},
+    {txt:"Lembrete da véspera para o cliente", resp:"Ellen", uteis:9, prio:""}]},
+  {k:"encerramento", nome:"Encerramento do caso", desc:"Data base = dia do resultado (etapa 9).", itens:[
+    {txt:"Registrar o resultado no caso antes de qualquer contato", resp:"Alan", uteis:0, prio:"alta"},
+    {txt:"Explicar o resultado em 5 linhas e dar a notícia ao cliente", resp:"Gabriel", uteis:1, prio:"alta"},
+    {txt:"Honorários finais e valores a repassar", resp:"Ellen", uteis:2, prio:""},
+    {txt:"Devolver originais e arquivar a pasta", resp:"Ellen", uteis:5, prio:""},
+    {txt:"Zerar prazos e mover o caso para Concluído", resp:"Alan", uteis:5, prio:""},
+    {txt:"Pedir indicação, avaliação ou feedback e registrar no histórico", resp:"Ellen", uteis:10, prio:""}]},
+  {k:"regua", nome:"Cobrança: régua de 30 dias", desc:"Data base = dia 0 do contato (etapa 10). Dias corridos. A validar com o Evaldo.", itens:[
+    {txt:"Dia 0: apresentação ao devedor (mensagem aprovada)", resp:"Ellen", uteis:0, corridos:true, prio:"alta"},
+    {txt:"Dia 3: lembrete", resp:"Ellen", uteis:3, corridos:true, prio:""},
+    {txt:"Dia 7: proposta dentro do limite do credor", resp:"Ellen", uteis:7, corridos:true, prio:""},
+    {txt:"Dia 15: última tentativa amigável", resp:"Ellen", uteis:15, corridos:true, prio:""},
+    {txt:"Dia 21: aviso formal", resp:"Evaldo", uteis:21, corridos:true, prio:"media"},
+    {txt:"Dia 30: sem resposta, subir ao advogado (kit judicial)", resp:"Evaldo", uteis:30, corridos:true, prio:"alta"}]}
+];
+ui.p67 = ui.p67 || {aba:"modelo"};
+function p67Tipo(m){ if(m.tipo==="modelo" || m.tipo==="sequencia") return m.tipo; return (m.itens||[]).length>1 ? "sequencia" : "modelo"; }
+function p67Data(base, it){ return it.corridos ? agSoma(base, Math.max(0, +it.uteis||0)) : agUteis(base, Math.max(0, +it.uteis||0)); }
+function p67Dias(it){ const n=Math.max(0,+it.uteis||0); return n===0 ? "no dia" : "+"+n+(it.corridos?" dia"+(n>1?"s":""):" útil"+(n>1?"eis":"")).replace("úteis","úteis"); }
+function p67PrioN(p){ return (typeof AG_PRIO!=="undefined" && AG_PRIO[p||""]) ? AG_PRIO[p||""].n : "Normal"; }
+function p67Abas(){
+  const M=agModAll(); const nm=M.filter(m=>p67Tipo(m)==="modelo").length, ns=M.filter(m=>p67Tipo(m)==="sequencia").length, nr=agRecAll().length;
+  const a=ui.p67.aba;
+  return `<div class="p67-abas">${[["modelo","Modelo",nm,"uma tarefa pronta"],["sequencia","Sequência",ns,"várias tarefas em ordem"],["recorrente","Recorrente",nr,"o Mapa cria sozinho"]].map(([k,n,c,s])=>`<button type="button" class="p67-aba${a===k?" on":""}" data-p67="aba" data-v="${k}"><b>${n}</b><span>${c} · ${s}</span></button>`).join("")}</div>`;
+}
+function p67Linha(m){
+  const it=m.itens||[]; const t=p67Tipo(m);
+  const sub = t==="modelo" && it[0] ? `${esc(it[0].resp||"")} · ${esc(p67Dias(it[0]))} · ${esc(p67PrioN(it[0].prio))}` : `${it.length} tarefa(s)${m.desc?" · "+esc(m.desc):""}`;
+  return `<div class="ag-rl p67-rl"><div class="ag-rl-t"><b>${esc(m.nome)}</b><small>${sub}</small>${t==="sequencia"?`<details class="p67-det"><summary>ver as tarefas</summary><ol>${it.map(i=>`<li>${esc(i.txt)} <span class="muted">· ${esc(i.resp)} · ${esc(p67Dias(i))}</span></li>`).join("")}</ol></details>`:""}</div><button class="btn sm primary" data-p67="usar" data-id="${m.id}">Usar</button><button class="btn sm" data-p67="editar" data-id="${m.id}">Editar</button></div>`;
+}
+function p67Corpo(){
+  const a=ui.p67.aba; const M=agModAll();
+  if(a==="recorrente"){
+    const L=agRecAll(); const sug=(typeof AG_REC_SUGESTOES!=="undefined"?AG_REC_SUGESTOES:[]).filter(s=>!L.some(r=>r.txt===s.txt));
+    return `<p class="muted p67-p">O Mapa cria a tarefa sozinho, com o responsável e a data de fazer. Semanais e mensais aparecem com até 7 dias de antecedência; as de todo dia útil, no próprio dia.</p>
+      ${L.length?L.map(r=>`<div class="ag-rl${r.ativo===false?" off":""}"><div class="ag-rl-t"><b>${agPrioDot(r.prio)}${esc(r.txt)}</b><small>${esc(agRecRotulo(r))} · ${esc(r.resp||"")}${r.ativo===false?" · pausada":""}</small></div><button class="btn sm" data-act="agRecPausa" data-id="${r.id}">${r.ativo===false?"Retomar":"Pausar"}</button><button class="btn sm" data-act="agRecEdit" data-id="${r.id}">Editar</button></div>`).join(""):`<p class="muted">Nenhuma recorrente ainda.</p>`}
+      ${sug.length?`<div class="ag-sug"><b>Sugestões</b>${sug.map(s=>`<div class="ag-rl"><div class="ag-rl-t"><b>${esc(s.txt)}</b><small>${esc(agRecRotulo(s))} · ${esc(s.resp)}</small></div><button class="btn sm" data-act="agRecSug" data-i="${AG_REC_SUGESTOES.indexOf(s)}">Adicionar</button></div>`).join("")}</div>`:""}`;
+  }
+  if(a==="sequencia"){
+    const L=M.filter(m=>p67Tipo(m)==="sequencia"); const sug=P67_SEQ.filter(s=>!M.some(m=>m.nome===s.nome));
+    return `<p class="muted p67-p">Uma sequência cria várias tarefas de uma vez, em ordem, cada uma com dono e prazo contado a partir da data base (dias úteis; a régua de cobrança usa dias corridos).</p>
+      ${L.length?L.map(p67Linha).join(""):`<p class="muted">Nenhuma sequência sua ainda.</p>`}
+      ${sug.length?`<div class="ag-sug"><b>Sugeridas pela esteira</b> <span class="muted" style="font-weight:400">· só entram quando alguém clicar em Adicionar; a lista espera a aprovação do Gabriel</span>${sug.map(s=>`<div class="ag-rl p67-rl"><div class="ag-rl-t"><b>${esc(s.nome)}</b><small>${s.itens.length} tarefas · ${esc(s.desc)}</small><details class="p67-det"><summary>ver as tarefas</summary><ol>${s.itens.map(i=>`<li>${esc(i.txt)} <span class="muted">· ${esc(i.resp)} · ${esc(p67Dias(i))}</span></li>`).join("")}</ol></details></div><button class="btn sm" data-p67="addseq" data-k="${s.k}">Adicionar</button></div>`).join("")}</div>`:""}`;
+  }
+  const L=M.filter(m=>p67Tipo(m)==="modelo");
+  return `<p class="muted p67-p">Um modelo é uma tarefa pronta: nome, dono, prazo e prioridade. "Usar" cria a tarefa já ligada à pessoa e ao caso que você escolher.</p>
+    ${L.length?L.map(p67Linha).join(""):`<p class="muted">Nenhum modelo de uma tarefa ainda. Crie o primeiro em "Novo modelo".</p>`}`;
+}
+function p67Modal(aba){
+  if(aba) ui.p67.aba=aba;
+  const a=ui.p67.aba;
+  const novo = a==="recorrente" ? {label:"Nova recorrente", cls:"primary", fn:()=>{ setTimeout(()=>agRecModal(null),0); }}
+             : a==="sequencia" ? {label:"Nova sequência", cls:"primary", fn:()=>{ setTimeout(()=>agModEdit(null),0); }}
+             : {label:"Novo modelo", cls:"primary", fn:()=>{ setTimeout(()=>p67NovoModelo(null),0); }};
+  modal("Modelos de tarefa", `${p67Abas()}<div class="p67-corpo" id="p67Corpo">${p67Corpo()}</div>`, [{label:"Fechar"}, novo], true);
+}
+function p67NovoModelo(m){
+  const novo=!m; const it=(m&&m.itens&&m.itens[0])||{txt:"", resp:ui.me||"Gabriel", uteis:0, prio:""};
+  modal(novo?"Novo modelo (uma tarefa pronta)":"Modelo", `<div class="cb-form">
+    <div class="df cb-span"><label>Nome do modelo</label><input class="inp" id="p67Nm" value="${esc(m?m.nome:"")}" placeholder="Ex.: Cobrar documentos que faltam"></div>
+    <div class="df cb-span"><label>Texto da tarefa</label><input class="inp" id="p67Tx" value="${esc(it.txt)}" placeholder="Como vai aparecer na lista de tarefas"></div>
+    <div class="df"><label>Dono</label><select class="inp" id="p67Re">${TF_RESP.map(r=>`<option ${it.resp===r?"selected":""}>${r}</option>`).join("")}</select></div>
+    <div class="df"><label>Prazo (dias úteis a partir da data base)</label><input class="inp" type="number" min="0" id="p67Ut" value="${+it.uteis||0}"></div>
+    <div class="df"><label>Prioridade</label><select class="inp" id="p67Pr">${["","media","alta","baixa"].map(p=>`<option value="${p}" ${(it.prio||"")===p?"selected":""}>${esc(p67PrioN(p))}</option>`).join("")}</select></div>
+  </div>`,
+  [...(novo?[]:[{label:"Excluir", cls:"danger", fn:()=>{ snap(); S.tfModelos=agModAll().filter(x=>x.id!==m.id); logA("apagou o modelo de tarefa “"+m.nome+"”"); save(); render(); toast("Modelo apagado.",()=>{ undo(); render(); }); setTimeout(()=>p67Modal("modelo"),0); }}]),
+   {label:"Cancelar", fn:()=>{ setTimeout(()=>p67Modal("modelo"),0); }},
+   {label:"Salvar", cls:"primary", fn:()=>{
+    const nm=$("#p67Nm").value.trim(), tx=$("#p67Tx").value.trim(); if(!nm){ $("#p67Nm").focus(); return false; } if(!tx){ $("#p67Tx").focus(); return false; }
+    if(esSensivel(nm)||esSensivel(tx)){ toast("Parece ter senha ou CPF: isso não entra no Mapa."); return false; }
+    snap(); if(novo){ m={id:uid(), t:Date.now(), quem:ui.me||"?", nome:"", desc:"", itens:[]}; agModAll().push(m); }
+    Object.assign(m, {nome:nm, tipo:"modelo", itens:[{txt:tx, resp:$("#p67Re").value, uteis:Math.max(0,parseInt($("#p67Ut").value,10)||0), prio:$("#p67Pr").value}]});
+    logA((novo?"criou":"editou")+" o modelo de tarefa “"+nm+"”"); save(); render(); setTimeout(()=>p67Modal("modelo"),0); }}], true);
+}
+function p67Usar(m){
+  const it=m.itens||[]; const seq=p67Tipo(m)==="sequencia";
+  const prev=()=>{ const b=($("#p67Base")||{}).value||isoDia(); const box=$("#p67Prev"); if(box) box.innerHTML=it.map(i=>`<li><b>${esc(fmtIso(p67Data(b,i)))}</b> · ${esc(i.txt)} <span class="muted">(${esc(i.resp)})</span></li>`).join(""); };
+  modal((seq?"Usar a sequência “":"Usar o modelo “")+m.nome+"”", `<div class="cb-form">
+    <div class="df"><label>Data base</label><input class="inp" type="date" id="p67Base" value="${isoDia()}"></div>
+    <div class="df"><label>Pessoa (cliente)</label><select class="inp" id="p67Pes">${psOpts("")}</select></div>
+    <div class="df cb-span"><label>Caso (opcional)</label><select class="inp" id="p67Caso">${csOpts("")}</select></div>
+    <div class="cb-span"><b style="font-size:13px">${seq?"Tarefas que serão criadas, em ordem":"Tarefa que será criada"}</b><ul class="sm-ul" id="p67Prev"></ul></div>
+  </div>`,
+  [{label:"Cancelar"},{label:"Criar "+it.length+" tarefa"+(it.length>1?"s":""), cls:"primary", fn:()=>{
+    const b=$("#p67Base").value||isoDia(); const pes=$("#p67Pes").value, caso=$("#p67Caso").value; snap();
+    it.forEach((i,k)=>tfAll().push({id:uid(), t:Date.now()+k, quem:ui.me||"?", txt:i.txt, area:"", resp:i.resp, prio:i.prio||"", dataComp:p67Data(b,i), data:"", pessoa:pes, caso, status:"pendente", done:false, obs:(seq?"Sequência “":"Modelo “")+m.nome+"” · data base "+fmtIsoAno(b)+(seq?" · passo "+(k+1)+" de "+it.length:""), modeloId:m.id}));
+    logA("usou "+(seq?"a sequência “":"o modelo “")+m.nome+"” ("+it.length+" tarefa"+(it.length>1?"s":"")+(pes?" para "+psNome(pes):"")+")"); save(); render(); toast(it.length+" tarefa"+(it.length>1?"s criadas":" criada")+(seq?" com as datas em ordem.":".")); }}], true);
+  setTimeout(()=>{ prev(); const i=$("#p67Base"); if(i) i.addEventListener("input", prev); },30);
+}
+/* Os botões antigos da tela de Tarefas passam a abrir a janela nova, na aba certa. */
+agModList = function(){ p67Modal(ui.p67.aba==="recorrente" ? "modelo" : ui.p67.aba); };
+agRecList = function(){ p67Modal("recorrente"); };
+agModAplicar = function(m){ p67Usar(m); };
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest("[data-p67]"); if(!b) return;
+  e.preventDefault(); const a=b.dataset.p67;
+  if(a==="aba"){ ui.p67.aba=b.dataset.v; p67Modal(); return; }
+  if(a==="usar"){ const m=agModAll().find(x=>x.id===b.dataset.id); if(m){ closeModal(); p67Usar(m); } return; }
+  if(a==="editar"){ const m=agModAll().find(x=>x.id===b.dataset.id); if(!m) return; closeModal(); if(p67Tipo(m)==="modelo") p67NovoModelo(m); else agModEdit(m); return; }
+  if(a==="addseq"){ const s=P67_SEQ.find(x=>x.k===b.dataset.k); if(!s) return; if(agModAll().some(m=>m.nome===s.nome)){ toast("Essa sequência já está na sua lista."); return; }
+    snap(); agModAll().push(Object.assign({id:uid(), t:Date.now(), quem:ui.me||"?", tipo:"sequencia", origem:"esteira"}, JSON.parse(JSON.stringify({nome:s.nome, desc:s.desc, itens:s.itens}))));
+    logA("adicionou a sequência de tarefas “"+s.nome+"” (sugestão da esteira)"); save(); render(); p67Modal("sequencia"); toast("Sequência adicionada. Use quando quiser; dá para editar.", ()=>{ undo(); render(); p67Modal("sequencia"); }); return; }
+});
+(function(){ const st=document.createElement("style"); st.id="p67Css"; st.textContent=
+   ".p67-abas{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0 0 12px}"
+  +".p67-aba{display:flex;flex-direction:column;align-items:flex-start;gap:2px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--surface);text-align:left;cursor:pointer;color:var(--fg)}"
+  +".p67-aba b{font-size:14px;font-weight:600}.p67-aba span{font-size:12px;color:var(--muted)}"
+  +".p67-aba.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}"
+  +".p67-p{margin:0 0 10px;font-size:13.5px}.p67-corpo{max-height:60vh;overflow:auto;padding-right:4px}"
+  +".p67-det{margin-top:4px;font-size:12.5px}.p67-det summary{cursor:pointer;color:var(--accent)}.p67-det ol{margin:4px 0 0 18px;padding:0;display:flex;flex-direction:column;gap:2px}"
+  +".p67-rl .ag-rl-t{min-width:0}";
+ document.head.appendChild(st); })();
+/* ================= fim do Pacote 67 · MODELOS EM TUDO ================= */
 /* ================= INÍCIO ================= */
 render();
 updUndo();
