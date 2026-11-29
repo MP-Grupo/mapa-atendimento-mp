@@ -16374,6 +16374,80 @@ hjDurante = function(){
    ".p50-box{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 12px}";
  document.head.appendChild(st); })();
 /* ================= fim do Pacote 50 · PASSAR AO JURÍDICO, COMPLEMENTOS ================= */
+/* ================= Pacote 51 · PRODUÇÃO: Alan e Evaldo validam e protocolam sem o Gabriel; Evaldo no mesmo caminho do Alan; lugar da minuta do agente (29/11/2026, modo teste) ================= */
+/* 1. O Evaldo passa a abrir a mesma Hoje do Alan (Protocolo de hoje e da semana, esteira do Jurídico, check-in), com os prazos e casos dele. */
+/* 2. No kit judicial da cobrança, "Aprovado para protocolo" pode ser marcado por Gabriel, Alan ou Evaldo (antes, só o Gabriel). */
+/* 3. No caso do Jurídico, bloco "Minuta do agente": link, situação, auditoria e o que mudou; botões que montam o pedido ao Agente de Produção e ao Auditor. */
+/* Novo, aditivo: casos[].minutaAgente {url, status, auditoriaUrl, auditoriaOk, ajuste{tipo,motivo,em,quem}, pedidoEm}. O protocolo em si continua pelos botões de sempre. */
+const p51HjAlanBase = hjAlan;
+hjAlan = function(){ return p51HjAlanBase() || hjEu()==="Evaldo"; };
+const P51_STATUS = [["aguardando","aguardando a minuta"],["pronta","minuta pronta, validar"],["validada","validada pelo responsável"],["protocolada","protocolada"]];
+const P51_AJUSTE = [["nada","Nada: usei como veio"],["forma","Forma e texto"],["tese","Tese ou pedido"],["fatos","Fatos ou documentos"]];
+function p51MA(c){ if(!c.minutaAgente || typeof c.minutaAgente!=="object") c.minutaAgente={url:"", status:"aguardando", auditoriaUrl:"", auditoriaOk:false, ajuste:null, pedidoEm:""}; return c.minutaAgente; }
+function p51PromptProd(c){
+  const pz=pzAll().map(pzN).filter(x=>!x.done && (x.casoId===c.id || (c.processo && String(x.processo||"").replace(/\D/g,"")===String(c.processo||"").replace(/\D/g,"")))).sort((a,b)=>(a.data||"9").localeCompare(b.data||"9"))[0];
+  return "[Agente de Produção] Minuta · pedido de "+(ui.me||"?")+" em "+fmtIso(isoDia())+"\nCaso: "+(c.titulo||"")+(esPrimeiro(c)?" · cliente "+esPrimeiro(c):"")+(c.area?" · área "+c.area:"")+(c.processo?" · processo "+c.processo:"")+"\nConduz: "+(c.respJur||c.resp||"")+(pz?"\nPrazo mais próximo: "+(pz.data?fmtIso(pz.data):"sem data")+" · "+(pz.texto||pz.tipo||""):"")+(c.resumo?"\nResumo: "+c.resumo:"")+"\n\nMonte a minuta com os modelos da casa, lendo o processo inteiro (pasta 03 Processo eproc). Jurisprudência só com \"a conferir\". Salve em 05 Peças, peça a auditoria ao Agente Auditor antes de entregar e grave o resumo no Mapa com [Agente de Produção]. Quem valida e protocola é "+(c.respJur||c.resp||"o responsável")+".";
+}
+function p51PromptAud(c){
+  const m=p51MA(c);
+  return "[Agente Auditor] Auditoria da minuta · pedido de "+(ui.me||"?")+" em "+fmtIso(isoDia())+"\nCaso: "+(c.titulo||"")+(c.processo?" · processo "+c.processo:"")+(m.url?"\nMinuta: "+m.url:"")+"\n\nConfira a minuta contra o processo inteiro: contradições, pendências, afirmações sem fonte, prazos. Devolva o relatório grifado em 06 Resultados da IA e grave o resumo no Mapa com [Agente Auditor]. Não corrija por conta própria; não aprove para protocolo.";
+}
+const p51EsSecBase = esSecHTML;
+esSecHTML = function(c){
+  let h=p51EsSecBase(c); const col=esColDe(c); if(!col || (col.esteira||"A")!=="B") return h;
+  const m=p51MA(c); const st=P51_STATUS.find(x=>x[0]===m.status)||P51_STATUS[0];
+  const bloco=`<div class="p51-box"><h4 style="margin:0 0 4px">Minuta do agente <span class="muted es-h4d">· a primeira minuta será do Agente de Produção; o responsável valida e protocola</span></h4>
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin:0 0 8px"><button class="btn sm" data-p51="pedir" data-id="${c.id}">Pedir minuta ao Agente de Produção</button><button class="btn sm" data-p51="auditar" data-id="${c.id}">Pedir auditoria</button>${m.pedidoEm?`<span class="muted" style="font-size:12px">pedido em ${esc(fmtIso(m.pedidoEm))}</span>`:""}</div>
+    <div class="grid2" style="grid-template-columns:1fr 1fr;gap:10px">
+      <div class="df"><label>Link da minuta (05 Peças)</label><div class="row" style="gap:6px"><input class="inp" data-p51i="url" data-id="${c.id}" value="${esc(m.url||"")}" placeholder="https://…" style="flex:1">${m.url?`<a class="btn sm" href="${esc(m.url)}" target="_blank" rel="noopener">Abrir</a>`:""}</div></div>
+      <div class="df"><label>Situação</label><select class="inp" data-p51i="status" data-id="${c.id}">${P51_STATUS.map(([k,n])=>`<option value="${k}" ${m.status===k?"selected":""}>${n}</option>`).join("")}</select></div>
+      <div class="df"><label>Relatório da auditoria (06 Resultados da IA)</label><div class="row" style="gap:6px"><input class="inp" data-p51i="auditoriaUrl" data-id="${c.id}" value="${esc(m.auditoriaUrl||"")}" placeholder="https://…" style="flex:1">${m.auditoriaUrl?`<a class="btn sm" href="${esc(m.auditoriaUrl)}" target="_blank" rel="noopener">Abrir</a>`:""}</div></div>
+      <div class="df"><label>Auditoria</label><label class="check" style="margin-top:6px"><input type="checkbox" data-p51i="auditoriaOk" data-id="${c.id}" ${m.auditoriaOk?"checked":""}> Auditoria feita e pendências resolvidas</label></div>
+    </div>
+    ${m.status==="validada"||m.status==="protocolada"?`<div class="df" style="margin-top:6px"><label>O que mudou na minuta do agente (aprendizado)</label><div class="row" style="gap:6px;flex-wrap:wrap"><select class="inp" data-p51i="ajusteTipo" data-id="${c.id}" style="width:auto">${P51_AJUSTE.map(([k,n])=>`<option value="${k}" ${m.ajuste&&m.ajuste.tipo===k?"selected":""}>${n}</option>`).join("")}</select><input class="inp" data-p51i="ajusteMotivo" data-id="${c.id}" value="${esc((m.ajuste&&m.ajuste.motivo)||"")}" placeholder="motivo em uma frase" style="flex:1;min-width:200px"></div></div>`:""}
+    <p class="muted" style="font-size:12px;margin:6px 0 0">Selo: <b>${esc(st[1])}</b>${m.auditoriaOk?" · auditoria ok":" · sem auditoria registrada"}. A Central de controle lê daqui.</p></div>`;
+  const mk=`<div class="es-reg">`;
+  return h.indexOf(mk)>=0 ? h.replace(mk, bloco+mk) : h+bloco;
+};
+document.addEventListener("change", e=>{
+  const t=e.target; if(!t || !t.dataset || !t.dataset.p51i) return;
+  const c=csGet(t.dataset.id); if(!c) return; const m=p51MA(c); const k=t.dataset.p51i;
+  if((k==="url"||k==="auditoriaUrl") && t.value.trim() && !/^https?:\/\//i.test(t.value.trim())){ toast("Cole o link completo (começa com https://)."); return; }
+  snap();
+  if(k==="auditoriaOk") m.auditoriaOk=!!t.checked;
+  else if(k==="ajusteTipo"){ m.ajuste=Object.assign({}, m.ajuste||{}, {tipo:t.value, em:isoDia(), quem:ui.me||"?"}); }
+  else if(k==="ajusteMotivo"){ m.ajuste=Object.assign({}, m.ajuste||{tipo:"nada"}, {motivo:t.value.trim(), em:isoDia(), quem:ui.me||"?"}); }
+  else m[k]=t.value.trim();
+  if(k==="status" && t.value==="validada" && !m.ajuste) m.ajuste={tipo:"nada", motivo:"", em:isoDia(), quem:ui.me||"?"};
+  logA("atualizou a minuta do agente no caso “"+c.titulo+"” ("+k+")"); save();
+  if(k==="status" || k==="url" || k==="auditoriaUrl"){ render(); const cc=csGet(c.id); if(cc && $("#esSec")) esRefresh(cc); }
+});
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest("[data-p51]"); if(!b) return;
+  e.preventDefault(); const c=csGet(b.dataset.id); if(!c) return; const a=b.dataset.p51;
+  if(a==="pedir"){ snap(); p51MA(c).pedidoEm=isoDia(); logA("pediu a minuta do Agente de Produção para “"+c.titulo+"”"); save(); copyText(p51PromptProd(c), "Pedido copiado. Cole no Claude (Agente de Produção)."); const cc=csGet(c.id); if(cc && $("#esSec")) esRefresh(cc); return; }
+  if(a==="auditar"){ copyText(p51PromptAud(c), "Pedido de auditoria copiado. Cole no Claude (Agente Auditor)."); return; }
+});
+/* Kit judicial da cobrança: aprovação para protocolo por Gabriel, Alan ou Evaldo */
+const p51CbKitBase = PACT.cbKit;
+PACT.cbKit = function(el){
+  const c=cbGet(el.dataset.id);
+  if(c && el.dataset.k==="aprovDr" && ui.papel!=="master" && typeof isApprover==="function" && isApprover()){
+    snap(); c.kit=c.kit||{}; c.kit.aprovDr=el.checked; cbHist(c, (el.checked?"Aprovado":"Desmarcada a aprovação")+" para protocolo por "+(ui.me||"?")); logA((el.checked?"aprovou":"desmarcou a aprovação d")+"o kit judicial para protocolo: “"+(c.credor||"")+"”"); cbRefaz(c.id); return;
+  }
+  return p51CbKitBase.apply(this, arguments);
+};
+const p51CbVerBase = cbVer;
+cbVer = function(id){
+  p51CbVerBase(id);
+  if(!(typeof isApprover==="function" && isApprover())) return;
+  const i=document.querySelector('#modalRoot input[data-act="cbKit"][data-k="aprovDr"]'); if(!i) return;
+  i.disabled=false; const lab=i.closest("label"); if(lab){ const b=lab.querySelector("b"); if(b) b.textContent="Aprovado para protocolo"; const s=lab.querySelector("small"); if(s) s.textContent="(Gabriel, Alan ou Evaldo)"; }
+};
+(function(){ const st=document.createElement("style"); st.id="p51Css"; st.textContent=
+   ".p51-box{border:1px solid #c9b8e8;border-left:4px solid #6b4fa0;border-radius:10px;padding:10px 12px;margin:0 0 12px;background:rgba(107,79,160,.05)}html[data-theme='dark'] .p51-box{border-color:#4e3f70;background:rgba(107,79,160,.12)}";
+ document.head.appendChild(st); })();
+/* ================= fim do Pacote 51 · PRODUÇÃO ================= */
 
 
 /* ================= INÍCIO ================= */
