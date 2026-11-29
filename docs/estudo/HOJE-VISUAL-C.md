@@ -21,3 +21,7 @@ As 3 propostas estão na cópia de estudo (`C:\Users\gabri\mapa-estudo\site\visu
 ## Próximo passo (só com ficha e "aprovado")
 
 Pacote próprio "Hoje visual C" em ramo de teste: aplicar na Hoje do Gabriel primeiro, com as três correções; depois, tela por tela (Atendimentos e casos, Tarefas, Cobranças), sempre em teste e com prints, e "Aplicar para todos" só por decisão dele.
+
+## Feito em 29/11 (16h), em teste
+
+Ramo `pacote-60-hoje-visual-c` (commit `3b10324`): a Hoje do Gabriel no visual C com o que entra da A e da B e as três correções. Nada publicado. Cópia de estudo em `http://localhost:5504/?como=Gabriel`; print em `C:/Users/gabri/mapa-estudo/prints/p60-hoje-visual-c.jpg`. Medido: a camada visual custa 2 a 5 ms por montagem; 60 quadros por segundo com e sem movimento. Botões "Visual clássico" e "Menos movimento" desligam só no aparelho.
