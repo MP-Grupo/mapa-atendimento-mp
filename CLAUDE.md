@@ -51,6 +51,13 @@ Versão final · conferida em 27/11/2026 contra o código do ramo `main` (Pacote
 - Personalizações de cada pessoa (`prefs`: painel, tela inicial, fundo) devem continuar funcionando ou ser levadas para o equivalente novo, avisando a pessoa.
 - Cores: o Gabriel gostou do **Verde M&P atual** e do **Petróleo maduro** (24/11/2026). Use como ponto de partida, sem aplicar para todos sem aprovação.
 
+## Autonomia por faixa (regra do Gabriel, 28/11/2026)
+
+- **VERDE, sem perguntar:** ler o banco (só leitura); escrever e commitar em `docs/`; ramos de teste; cópia de estudo; prints.
+- **AMARELO, um "aprovado" por lote, com simulação antes:** gravar dados pelas funções `mapa_*` (`mapa_lancar`, `mapa_limpar`, `mapa_ajustar`, `mapa_aplicar`), sempre com cópia automática antes e lote anotado para desfazer.
+- **VERMELHO, como sempre (cópia, contagem, "aprovado, publica"):** publicar no `main`; SQL direto no banco; `perfis`; permissões (RLS); `areaAcesso`.
+- **Travou:** anota no `docs/HANDOFF-*.md` como pendência e segue para o próximo bloco. Não para a fila esperando resposta.
+
 ## Sinal vermelho: pare e pergunte
 
 Não execute sem explicar ao Gabriel em linguagem simples e receber "aprovado":
