@@ -26,7 +26,7 @@ Nada no documento de dados. No aparelho: só `mp-p64-mini` (lateral recolhida ou
 
 ## Travou / fora do escopo
 
-- Nomes longos de tela ficam cortados com reticências na lateral de 220 px ("Processos administra…", "Equipe (escritório virt…"); o nome inteiro aparece no balão. Renomear só com a lista aprovada.
+- Nomes longos de tela quebram em até duas linhas na lateral de 220 px (ajuste de 29/11, 17h45, commit `19b95ac`, a pedido do Gabriel); o nome inteiro também fica na dica ao passar o mouse. Renomear só com a lista aprovada.
 - O Ordenar reordena o que está na tela; não muda a ordem gravada nem a de outras telas.
 - As demais telas (Prazos, Pessoas, Documentos, Agenda…) continuam com o cabeçalho antigo até a próxima rodada, tela por tela.
 - Contadores da lateral usam os cálculos que já existiam na barra antiga (inclusive "Prazos em até 3 dias"); se o Gabriel quiser só vencidos, é uma linha.

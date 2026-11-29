@@ -1,8 +1,8 @@
-# Ficha 21 · Pacote 63 · Cliente novo do WhatsApp (29/11/2026, em teste)
+# Ficha 21 · Pacote 63 · Cliente novo do WhatsApp (29/11/2026, publicada às 17h37)
 
 **Pedida por:** Gabriel (Rodada D de 29/11, item 0): "um botão que cria pessoa e caso numa linha só (nome, assunto, dono). É para a Ellen cadastrar no mesmo dia em que o grupo do WhatsApp nasce; caso que fica só no WhatsApp nunca aparece em Parados. Grave pelos caminhos que o Mapa já usa." Pacote separado e pequeno, para publicar sozinho.
 
-**Situação:** construído no ramo `pacote-63-cliente-whatsapp` (sai do `main` `14879cf`, já com o Pacote 62), testado na cópia de estudo sem banco (cópia `2026-11-29-1644.json`, rev 990) como Ellen, Gabriel, Alan e Evaldo, sem erro no console. **Não publicado.** Espera o "aprovado, publica" do Gabriel.
+**Situação:** construído no ramo `pacote-63-cliente-whatsapp` (sai do `main` `14879cf`, já com o Pacote 62), testado na cópia de estudo sem banco (cópia `2026-11-29-1644.json`, rev 990) como Ellen, Gabriel, Alan e Evaldo, sem erro no console. **Publicado no `main` em 29/11/2026, 17h37** (merge `f4d13b0`), com "Aprovado, publica o 63" do Gabriel. Rito: banco conferido na rev 990 (igual à cópia das 16h44: 51 seções, mesmos números, mesma impressão digital), `preparar.sh`, teste dos quatro no arquivo unido (sem erro; botão na Hoje da Ellen e no + Criar), `confirmar.sh` (Pages serviu em 50 s), site 200 e sem erro no console na tela de entrada, contagem depois idêntica (rev 990, 51 seções, md5 do documento igual). Desfazer: `git revert -m 1 f4d13b0`. Aviso à equipe em `docs/estudo/PARA-O-GABRIEL-30-11.md`.
 
 ## O que faz
 
