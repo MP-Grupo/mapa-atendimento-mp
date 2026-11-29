@@ -1,8 +1,8 @@
 # Ficha 16 · Pacotes 53 a 59 · Agente que desafoga os casos + pendências (rodada de 29/11/2026, tarde)
 
-**Pedida por:** Gabriel (rodada C de 29/11, com dois complementos: "fechar o ciclo agente ↔ Gabriel sem copiar e colar" e o conteúdo das etapas 9 e 10). **Situação:** sete pacotes construídos, cada um no seu ramo de teste, testados na cópia de estudo sem banco (dados da cópia de 29/11 14h01, idêntica ao banco na rev 971). **Nada publicado; nada no banco.** Prints em `C:\Users\gabri\mapa-estudo\prints\p53-*.jpg` a `p59-*.jpg` e enviados no chat.
+**Pedida por:** Gabriel (rodada C de 29/11, com dois complementos: "fechar o ciclo agente ↔ Gabriel sem copiar e colar" e o conteúdo das etapas 9 e 10). **Situação:** sete pacotes construídos, cada um no seu ramo de teste, testados na cópia de estudo sem banco (dados da cópia de 29/11 14h01, idêntica ao banco na rev 971). **Publicados no `main` em 29/11/2026, 15h35 a 15h49**, um por vez, na ordem 55 → 53 → 54 → 56 → 57 → 58 → 59, com "aprovado, publica" do Gabriel: merges `a3c9718` (55), `089a790` (53), `d166a58` (54), `2d40753` (56), `5e86925` (57), `1e22e88` (58), `e794d2f` (59). Cópia-base: `Dropbox/backup/Mapa/2026-11-29-1534.json` (rev 988, idêntica ao banco). Contagem igual antes e depois de cada um (51 seções; só `tarefas` 188 → 190 e `log` 1013 → 1016 por uso normal). Desfazer um: `git revert -m 1 <merge>`. Prints em `C:\Users\gabri\mapa-estudo\prints\p53-*.jpg` a `p59-*.jpg` e enviados no chat.
 
-**Pré-requisito no banco:** Ficha 15 (o CHECK de status aceitar `decidido` e `delegado`), faixa vermelha, esperando o "aprovado".
+**Pré-requisito no banco:** Ficha 15 (o CHECK de status aceitar `decidido` e `delegado`): **aplicada em 29/11 às 15h00** com o "aprovado"; conferido de novo antes desta publicação (sete valores no CHECK; 44 pendentes, 3 aprovados, 1 decidido).
 
 | Pacote | Ramo | O que faz | Para quem | Ordem sugerida |
 |---|---|---|---|---|
@@ -32,7 +32,7 @@ Todos saem do `main` (`7216159`). Publicar um por vez: `preparar.sh` (merge sem 
 - 58: 12 áreas; edição salva; o caso passa a usar a lista editada em "Usar a lista padrão"; Ellen só lê.
 - 59: etapa 9 e 10 abrem por dentro com o texto novo, sem nomes.
 
-Nenhum dos sete foi testado no site oficial.
+Antes de publicar, cada arquivo unido foi aberto de novo na cópia de estudo (dados da cópia das 15h34) como Gabriel, Ellen, Alan e Evaldo, sem erro: 55 (cartão só para o Gabriel), 53 (Abrir pasta, Abrir caso e 4 botões de opção), 54 ("aguardando você" para o Gabriel; a Ellen vê o bloco sem o andamento só de sócios), 56 (indicadores 20 · 2 · 50 · 80, simulação sem gravar), 57 (Texto de status com 8 linhas para Gabriel e Ellen), 58 (12 áreas; a Ellen só lê), 59 (etapas 9 e 10 para Gabriel e Ellen). O site oficial abriu sem erro no console depois de cada merge; o primeiro uso real de cada botão no site é do Gabriel e da equipe.
 
 ## Travou / fora do escopo
 
