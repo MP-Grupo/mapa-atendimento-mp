@@ -1,6 +1,17 @@
 # Estado atual do Mapa
 
-Atualizado em 28/11/2026 (Pacote 34, Ficha 07).
+Atualizado em 28/11/2026, 22h50 (fim da sessão; ver `docs/HANDOFF-2026-11-28.md`). Banco na **rev 957**.
+
+## Em teste, não publicado (28/11)
+
+- **Pacote 35 · Prazos adiantados + caso no prazo** (Ficha 08 + S2): ramo `pacote-35-prazos`, commit `bc29d2a`. Testado na cópia de estudo. Publicação prevista para domingo 30/11 à noite, com cópia nova, contagem e "aprovado, publica" (roteiro no handoff).
+- **Ficha S1 · Sala:** SQL pronto em `docs/fichas/FICHA-S1-SALA.md`. **Adiada, sem data, por decisão do Gabriel em 28/11: a Rafa e a Lys precisam da Sala livre** (não são do grupo e não podem digitar senha). Nada da S1 foi rodado. Caminho possível quando voltar: o código ir embutido no link (`sala.html#c=CODIGO`, que o `sala.html` já lê e guarda), sem ninguém digitar nada. A porta segue aberta.
+- Docs do dia (commit `5311112` na `main` e os do ramo) ainda sem push; sobem junto.
+
+## Dados (28/11, à noite)
+
+- Faxina gravada com "aprovado, lança": 8 tarefas de configuração concluídas (rev 950) e tarefa do Evaldo para 01/12 (rev 951). Gabriel deu baixa pela tela em 6 prazos vencidos do Protocolo (rev 957, evento "a informar"). Contagem igual à cópia das 22:29, exceto `tarefas` 159 → 160. Nada removido.
+- Conferência só leitura na noite de 28/11 (sessão nova): banco na rev 957, 51 seções, contagem igual à cópia das 22:29 (fora `tarefas` 160 e `log` 1000); contra a base de 27/11 só subiu (`eventos` 22, `tarefas` 160). `meu_papel()` existe no banco; o SQL da Ficha S1 pode rodar como está. Nada gravado.
 
 ## Versão publicada
 
@@ -43,6 +54,11 @@ Atualizado em 28/11/2026 (Pacote 34, Ficha 07).
 
 ## Pendências
 
+- **Do Gabriel (28/11):** marcar a audiência de 24/11 como cumprida; trocar o responsável da cobrança F. T. L. × S. S. para Evaldo; Aparência › Folha › Aplicar para todos; decidir as 14 tarefas para a Ellen (`docs/estudo/LOTE-FAXINA-2026-11-28.md`); testar o Transcritor modo pasta; copiar as skills `rode-a-pasta` e `casos-parados`; testar o DJEN no navegador.
+- **Do Gabriel, confirmadas na noite de 28/11:** marcar a audiência de 24/11 como cumprida; trocar o responsável da cobrança F. T. L. para o Evaldo; aplicar a Folha para todos; decidir as 14 tarefas da Ellen; testar o Transcritor modo pasta.
+- **Segunda 01/12:** Alan testa o link do eproc e confirma as intimações dos 6 prazos baixados (o Protocolar marcou como vinculadas sem conferência no eproc; preencher o nº do evento). Na semana de 30/11, P14 vence de fato em 01/12 e P1 e P2 vencem na segunda.
+- **Nomes completos de partes nos cards do Protocolo** (regra: só iniciais ou primeiro nome): faxina futura, com ficha própria.
+- A pasta `.claude/` fica fora de qualquer commit.
 - **Revisão do Mapa**: reorganização do menu (34 telas → 10) e limpeza, aguardando aprovação item por item. Fluxos e Painel e dados não saem.
 - **Repositório privado** (plano Team do GitHub, US$ 4/mês): decisão do Gabriel.
 - Versão para celular: planejada, ainda sem ficha.

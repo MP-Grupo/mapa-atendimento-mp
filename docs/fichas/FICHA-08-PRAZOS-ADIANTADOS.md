@@ -112,3 +112,26 @@ Desenho do Agente de Prazos, quando a consulta existir:
 - Nenhuma seção nova; só campos dentro de `prazos[].prot` (aditivo). Contagem igual antes e depois.
 
 **Teste:** cópia de estudo com um CSV de exemplo de 5 linhas; entrar como Alan e como Gabriel. **Publicação:** domingo à noite, com "aprovado, publica". Desfazer: reverter o commit.
+
+## 7. Execução em modo teste (28/11/2026, ramo `pacote-35-prazos`, nada publicado)
+
+Gabriel decidiu em 28/11: Ficha 08 e S2 juntas, no mesmo pacote de domingo. Construído como **Pacote 35 · PRAZOS ADIANTADOS + CASO NO PRAZO**, bloco novo no fim do `index.html` (depois do Pacote 34) mais 3 linhas na ficha do caso (`csModal`). Testado na cópia de estudo, sem banco, com o CSV `semana-teste.csv` (5 prazos fictícios) como Alan e como Gabriel.
+
+**O que entrou (tudo aditivo):**
+
+| Onde | Campo ou botão novo | Como aparece |
+|---|---|---|
+| Ficha do caso › Editar dados | `processo` (nº), `respJur` (Alan ou Evaldo), `conjunto` (caixa "Em conjunto com o Grupo") | 3 campos novos ao lado de Área; o cartão da esteira ganha as etiquetas "Alan" e "em conjunto" |
+| Ficha do caso (rodapé) | seção **Prazos deste caso** | lista os prazos abertos ligados pelo id ou pelo nº do processo, com "abrir" |
+| Janela do prazo (Prazos e publicações) | select **Caso no Mapa** (`casoId`) | sugere o caso pelo nº do processo; salva junto com o Salvar da janela |
+| Importar semana | aliases `tipo`, `eproc`, `caso`, `grau` | `tipo` audiencia/prazo/acao/aguardar; `status` com "minuta" liga o selo; `caso` por id ou casado pelo processo |
+| Card da semana | **abrir no eproc**, selo **minuta pronta, validar**, responsável (quando não é o Alan), linha **Caso: … · abrir** | o selo é link para a minuta e some ao marcar Peça pronta |
+| Card completo | **Abrir no eproc** ao lado de Copiar nº, selo no cabeçalho, caso ligado, linha "Minuta: tese ou pedido · motivo · quem · data" | |
+| Sala do Alan (Começar o dia › Protocolo de hoje) | selo e link "eproc" na linha do prazo | só nos pendentes do dia |
+| Marcar Peça pronta (quando há minuta) | janela "o que você mudou na minuta?" com 4 opções e motivo | grava `prot.ajuste = {tipo, motivo, em, quem}` e o log |
+
+**Link do eproc:** montado só para processos do TJSC (dígitos 8.24), no formato `externo_controlador.php?acao=SSO/login&num_processo_bi=<20 dígitos>`, 1º grau por padrão (`grau` 2 no arquivo muda para `eproc2g`). Se o arquivo trouxer `eproc` com link, usa o link. **Ainda não confirmado com login**: o Alan testa na segunda; se não abrir, o formato muda numa linha (`protEprocUrl`).
+
+**O que não mudou:** nenhuma seção nova no documento; o campo antigo `caso` do prazo (texto) continua igual (o novo é `casoId`); `protLer`, `protValido` e o fluxo de Protocolar são os mesmos. A janela do Mapa (modal) passou a ficar acima do card completo do protocolo (antes ficava escondida pela metade).
+
+**Antes de publicar (domingo):** cópia em `Dropbox/backup/Mapa/`, contagem das 51 seções antes e depois, "aprovado, publica". Aviso para a equipe: "Mapa atualizado: feche e abra o app (ou Ctrl+F5). Novidades em Prazos: botão Abrir no eproc, selo de minuta pronta e caso ligado ao prazo."
