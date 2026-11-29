@@ -15967,6 +15967,120 @@ document.addEventListener("click", e=>{
 /* ================= fim do Pacote 41 · PASSAR AO JURÍDICO ================= */
 
 
+/* ================= Pacote 50 · PASSAR AO JURÍDICO, COMPLEMENTOS (decisões do Gabriel de 29/11/2026, modo teste) ================= */
+/* 1. Quem recebe confirma que assumiu em 1 dia útil; sem confirmação, alerta para o Gabriel (Hoje dele e Central). */
+/* 2. Item faltando no pacote: só o Gabriel libera, escrevendo o motivo; cada item que falta vira pendência visível (tarefa para quem resolve). */
+/* 3. Mensagem pronta avisando o cliente de que o jurídico vai conduzir. 4. Lugar para a ficha do caso de uma página (link e rascunho). */
+/* Novo, aditivo: casos[].passagem.{ate, confirmadoEm, confirmadoPor, liberacao{quem,em,motivo}}, casos[].fichaUrl; tarefas com origem "passagem-pend". */
+const P50_DONO_ITEM = {relato:"Gabriel", estudo:"Gabriel", viabilidade:"Gabriel", documentos:"Ellen", cadastro:"Ellen", pasta:"Ellen", contrato:"Ellen", boleto:"Ellen", assinado:"Ellen"};
+function p50Master(){ return (typeof souMasterReal==="function") ? souMasterReal() : ui.papel==="master"; }
+function p50Dr(n){ return n==="Gabriel" ? "Dr. Gabriel" : n==="Alan" ? "Dr. Alan" : n==="Evaldo" ? "Dr. Evaldo" : n; }
+function p50MsgCliente(c){
+  const nome=esPrimeiro(c)||"tudo bem"; const q=p50Dr(p41Conduz(c));
+  return "Olá, "+nome+"! Boas notícias: o seu caso já está com o nosso jurídico. Quem vai conduzir é o "+q+", que vai se apresentar e combinar os próximos passos com você. Eu continuo acompanhando por aqui; qualquer dúvida, pode me chamar.";
+}
+function p50FichaRascunho(c){
+  const p=c.pessoa?psGet(c.pessoa):null; const D=esDocs(c); const regs=(c.registros||[]).slice().sort((a,b)=>(b.t||0)-(a.t||0)).slice(0,3);
+  const pz=pzAll().map(pzN).filter(x=>!x.done && (x.casoId===c.id || (c.processo && String(x.processo||"").replace(/\D/g,"")===String(c.processo||"").replace(/\D/g,"")))).sort((a,b)=>(a.data||"9").localeCompare(b.data||"9")).slice(0,5);
+  const L=[];
+  L.push("FICHA DO CASO · 1 PÁGINA (rascunho montado pelo Mapa em "+fmtIso(isoDia())+"; interno, não enviar ao cliente)");
+  L.push("1. Identificação: "+(c.titulo||"")+(c.area?" · área "+c.area:"")+(c.processo?" · processo "+c.processo:""));
+  L.push("2. De / Para: "+(ui.me||"?")+" → "+p41Conduz(c)+" · cliente "+(p?p47Ini?p47Ini(p.nome):p.nome:esPrimeiro(c))+" · status: passagem ao jurídico"+(c.passagem&&c.passagem.em?" em "+fmtIso(c.passagem.em):""));
+  L.push("3. Resumo executivo e ação mais urgente: "+(c.resumo||"(completar)"));
+  L.push("4. Status e pendências: "+((c.passagem&&c.passagem.falta&&c.passagem.falta.length)?"PENDENTE: "+c.passagem.falta.join(", "):"PRONTO (pacote completo)"));
+  L.push("5. Dados do cliente: ver ficha da pessoa no Mapa (sem CPF aqui)");
+  L.push("6. Síntese dos fatos: "+(regs.length?regs.map(r=>(r.data?fmtIso(r.data):"")+" "+(r.resumo||r.txt||"")).join(" | "):"(completar com o histórico)"));
+  L.push("7. Enquadramento legal (ação, fundamentos, réu, foro, valor da causa): (completar)");
+  L.push("8. Estratégia e teses (jurisprudência marcada \"a conferir\"): (completar)");
+  L.push("9. Entregáveis com responsável e prazo: (completar)");
+  L.push("10. Prazos críticos (prescrição e decadência sempre): "+(pz.length?pz.map(x=>(x.data?fmtIso(x.data):"sem data")+" "+(x.texto||x.tipo||"")).join("; "):"nenhum prazo aberto no Mapa; conferir prescrição"));
+  L.push("11. Documentos em mãos e pendentes: "+(D.length?D.filter(d=>d.ok).map(d=>d.txt).join(", ")+(D.some(d=>!d.ok)?" | pendentes: "+D.filter(d=>!d.ok).map(d=>d.txt).join(", "):""):"(sem lista no Mapa)"));
+  L.push("12. Cenários melhor, provável e pior: (completar)");
+  L.push("13. Confirmação de repasse: "+p41Conduz(c)+" confirma no Mapa (botão \"Assumi este caso\")");
+  return L.join("\n");
+}
+function p50SemConfirmar(){
+  const h=isoDia();
+  return csAll().filter(c=>c.passagem && c.passagem.em && !c.passagem.confirmadoEm && !csFim(c)).map(c=>({c, ate:c.passagem.ate||p36ProxUtil(c.passagem.em), dias:-diasAte(c.passagem.em)})).map(x=>Object.assign(x,{atrasado:x.ate<h}));
+}
+function p50Assumir(c){
+  c=csGet(c.id)||c; if(!c.passagem) return;
+  snap(); c.passagem.confirmadoEm=isoDia(); c.passagem.confirmadoPor=ui.me||"?";
+  tfAll().filter(t=>!t.done && t.caso===c.id && t.origem==="esteira" && /^Caso recebido do atendimento/.test(t.txt||"")).forEach(t=>{ t.done=true; t.status="concluida"; t.doneEm=Date.now(); t.doneBy=ui.me||"?"; });
+  if(!Array.isArray(c.registros)) c.registros=[];
+  c.registros.push({id:uid(), t:Date.now(), quem:ui.me||"?", tipo:"Assumiu o caso", data:isoDia(), txt:(ui.me||"?")+" confirmou que assumiu o caso."});
+  logA("assumiu o caso “"+c.titulo+"”");
+  save(); render(); const cc=csGet(c.id); if(cc && $("#modalRoot .modal")){ closeModal(); csModalEs(cc); }
+  toast("Confirmado: o caso é seu. O Gabriel vê a confirmação.", ()=>{ undo(); render(); });
+}
+/* ---------- Liberação com motivo e pendências visíveis ---------- */
+const p50PassarBase = p41Passar;
+p41Passar = function(c){
+  c=csGet(c.id)||c; const falta=p41Falta(c);
+  if(falta.length){
+    if(!p50Master()){ toast("Falta "+falta.length+" item do pacote. Só o Gabriel libera a passagem com item faltando (ele escreve o motivo)."); return false; }
+    const mot=(($("#p50Motivo")||{}).value||"").trim();
+    if(!mot){ const i=$("#p50Motivo"); if(i) i.focus(); toast("Escreva o motivo da liberação com item faltando."); return false; }
+    snap(); c.passagem=Object.assign({}, c.passagem||{}, {liberacao:{quem:ui.me||"?", em:isoDia(), motivo:mot}});
+  }
+  const antes=tfAll().length;
+  const ok=p50PassarBase(c); if(ok===false) return false;
+  c=csGet(c.id)||c; const P=c.passagem||{}; P.ate=p36ProxUtil(P.em||isoDia()); P.confirmadoEm=""; P.confirmadoPor="";
+  const itensFalta=P41_ITENS.filter(i=>!p41Estado(c).st[i.k]);
+  itensFalta.forEach(i=>{
+    if(tfAll().some(t=>!t.done && t.caso===c.id && t.origem==="passagem-pend" && t.item===i.k)) return;
+    tfAll().push({id:uid(), t:Date.now(), quem:ui.me||"?", area:c.area||"", txt:"Pendência do pacote: "+i.n+" — "+c.titulo, resp:P50_DONO_ITEM[i.k]||"Ellen", data:p36ProxUtil(), dataComp:"", done:false, status:"pendente", obs:"Liberado pelo Gabriel em "+fmtIso(isoDia())+(P.liberacao?": "+P.liberacao.motivo:""), pessoa:c.pessoa||"", caso:c.id, prio:"alta", origem:"passagem-pend", item:i.k});
+  });
+  if(itensFalta.length) logA("abriu "+itensFalta.length+" pendência(s) do pacote no caso “"+c.titulo+"” (liberação com motivo)");
+  save(); render();
+  return ok;
+};
+const p50ModalBase = p41Modal;
+p41Modal = function(c){
+  p50ModalBase(c); c=csGet(c.id)||c;
+  const av=$("#p41Aviso"); if(!av) return;
+  const falta=p41Falta(c);
+  if(falta.length && p50Master()) av.insertAdjacentHTML("beforebegin", `<div class="df" id="p50MotivoBox"><label>Motivo da liberação com item faltando (só o Gabriel)</label><input class="inp" id="p50Motivo" placeholder="Ex.: cliente assina a procuração na segunda; prazo não espera" value="${esc((c.passagem&&c.passagem.liberacao&&c.passagem.liberacao.motivo)||"")}"></div>`);
+  else if(falta.length) av.insertAdjacentHTML("afterend", `<p class="muted" style="margin:6px 0 0">Com item faltando, só o Gabriel libera (ele escreve o motivo). Complete o pacote ou peça a liberação.</p>`);
+};
+/* ---------- Bloco no caso: confirmar, aviso ao cliente, ficha de 1 página ---------- */
+const p50EsSecBase = esSecHTML;
+esSecHTML = function(c){
+  let h=p50EsSecBase(c); const P=c.passagem; if(!P || !P.em) return h;
+  const eu=ui.me||""; const podeAssumir=!P.confirmadoEm && (eu===p41Conduz(c) || (typeof isApprover==="function" && isApprover()));
+  const atrasado=!P.confirmadoEm && (P.ate||p36ProxUtil(P.em))<isoDia();
+  const bloco=`<div class="p50-box"><h4 style="margin:0 0 6px">Passagem ao jurídico <span class="muted es-h4d">· conduz ${esc(p41Conduz(c))}</span></h4>
+    ${P.confirmadoEm?`<p class="es-d0">Assumido por <b>${esc(P.confirmadoPor||"")}</b> em ${esc(fmtIso(P.confirmadoEm))}.</p>`:`<p class="${atrasado?"cb-alert":"muted"}" style="margin:0 0 6px">${atrasado?"Sem confirmação de quem recebe desde "+esc(fmtIso(P.em))+" (prazo era "+esc(fmtIso(P.ate||p36ProxUtil(P.em)))+").":"Esperando "+esc(p41Conduz(c))+" confirmar até "+esc(fmtIso(P.ate||p36ProxUtil(P.em)))+"."}</p>${podeAssumir?`<div class="es-acoes" style="margin:0 0 8px"><button class="btn sm primary" data-p50="assumi" data-id="${c.id}">Assumi este caso</button></div>`:""}`}
+    ${P.liberacao?`<p class="muted" style="font-size:12.5px;margin:0 0 6px">Liberado com item faltando por ${esc(P.liberacao.quem)} em ${esc(fmtIso(P.liberacao.em))}: “${esc(P.liberacao.motivo)}”. Pendências abertas: ${esc((P.falta||[]).join(", "))}.</p>`:""}
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin:0 0 8px"><button class="btn sm" data-p50="msgCliente" data-id="${c.id}">Copiar aviso ao cliente (jurídico vai conduzir)</button><button class="btn sm" data-p50="ficha" data-id="${c.id}">Montar rascunho da ficha de 1 página</button></div>
+    <div class="df" style="margin:0"><label>Link da ficha do caso (1 página)</label><div class="row" style="gap:6px"><input class="inp" id="p50Ficha" data-id="${c.id}" value="${esc(c.fichaUrl||"")}" placeholder="https://docs.google.com/… (Drive, pasta 06 Resultados da IA)" style="flex:1">${c.fichaUrl?`<a class="btn sm" href="${esc(c.fichaUrl)}" target="_blank" rel="noopener">Abrir</a>`:""}</div></div></div>`;
+  const m=`<div class="es-reg">`;
+  return h.indexOf(m)>=0 ? h.replace(m, bloco+m) : h+bloco;
+};
+document.addEventListener("change", e=>{ const t=e.target; if(!t || t.id!=="p50Ficha") return; const c=csGet(t.dataset.id); if(!c) return; const v=t.value.trim(); if(v && !/^https?:\/\//i.test(v)){ toast("Cole o link completo (começa com https://)."); return; } snap(); c.fichaUrl=v; logA((v?"ligou":"tirou")+" a ficha de 1 página do caso “"+c.titulo+"”"); save(); });
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest("[data-p50]"); if(!b) return;
+  e.preventDefault(); const c=csGet(b.dataset.id); if(!c) return; const a=b.dataset.p50;
+  if(a==="assumi"){ p50Assumir(c); return; }
+  if(a==="msgCliente"){ copyText(p50MsgCliente(c), "Aviso copiado. A Ellen cola no WhatsApp do cliente."); return; }
+  if(a==="ficha"){ copyText(p50FichaRascunho(c), "Rascunho da ficha copiado (13 partes). Complete e salve na pasta 06; depois cole o link aqui."); return; }
+});
+/* ---------- Hoje do Gabriel: passagens sem confirmação ---------- */
+const p50DuranteBase = hjDurante;
+hjDurante = function(){
+  let h=p50DuranteBase(); if(!(typeof p36Gabriel==="function" && p36Gabriel())) return h;
+  const L=p50SemConfirmar(); if(!L.length) return h;
+  const card=`<div class="hj-cd" id="p50Card"><div class="hj-n">Passagens ao jurídico sem confirmação<span class="hj-grow"></span><span>${L.filter(x=>x.atrasado).length} fora do prazo</span></div>
+    <ul class="hj-lista" style="margin-top:4px">${L.map(x=>`<li>${x.atrasado?`<span class="hj-ponto"></span>`:`<span class="hj-h">até ${esc(fmtIso(x.ate))}</span>`}<span class="hj-x">${esc(x.c.titulo)} <span class="hj-mu">· com ${esc(p41Conduz(x.c))} desde ${esc(fmtIso(x.c.passagem.em))}${x.atrasado?" · <b>sem confirmação</b>":""}</span></span><span class="p36-acts"><button class="hj-l" data-act="csAbrir" data-id="${x.c.id}">Abrir</button><button class="hj-l" data-pc2="wa" data-n="${esc(p41Conduz(x.c))}">Cobrar no WhatsApp</button></span></li>`).join("")}</ul></div>`;
+  const m=`<div class="hj-cd"><div class="hj-n">Agora</div>`;
+  return h.indexOf(m)>=0 ? h.replace(m, card+m) : h;
+};
+(function(){ const st=document.createElement("style"); st.id="p50Css"; st.textContent=
+   ".p50-box{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 12px}";
+ document.head.appendChild(st); })();
+/* ================= fim do Pacote 50 · PASSAR AO JURÍDICO, COMPLEMENTOS ================= */
+
+
 /* ================= INÍCIO ================= */
 render();
 updUndo();
