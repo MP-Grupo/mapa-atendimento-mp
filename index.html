@@ -17650,6 +17650,136 @@ html[data-theme='dark'] .p62-v .p61-tag.pz,html[data-theme='dark'] .p62-v .p61-t
 .p62-v .p61-hero{border-bottom:1px solid var(--hl)}
 `; document.head.appendChild(st); })();
 /* ================= fim do Pacote 62 · AJUSTES VISUAIS ================= */
+/* ================= Pacote 66 · CARTÃO DO CASO COM TUDO LIGADO + CAMINHO DE VOLTA + COPIAR ONDE ESTAMOS (Rodada D, item 3; 29/11/2026, modo teste) ================= */
+/* No alto do caso, uma régua de ligações: Pessoa, Tarefas (abertas), Prazos, Cobranças (só quem tem acesso), Pasta, Recados, Análise do */
+/* agente e Decisões pendentes (só o Gabriel). Cada uma leva em um clique ao lugar certo (ficha, tela filtrada, seção dentro do caso, */
+/* pasta no Drive/Dropbox). Caminho de volta: na tarefa, no prazo e na cobrança, botões "Abrir caso" e "Abrir pessoa". */
+/* Botão "Copiar ONDE ESTAMOS" no caso e em cada linha de "Parados no seu nome": copia ONDE ESTAMOS <primeiro nome do cliente>, */
+/* no padrão do DESAFOGA (só vai para a área de transferência). Só ligações: nenhum dado muda, nada é gravado. Nenhuma seção nova. */
+function p66Dig(s){ return String(s||"").replace(/\D/g,""); }
+function p66Prazos(c){
+  const dc=p66Dig(c.processo); const tit=String(c.titulo||"").trim().toLowerCase();
+  return pzAll().map(pzN).filter(p=>!p.done && (p.casoId===c.id || (!p.casoId && dc.length>=15 && p66Dig(p.processo)===dc) || (!p.casoId && tit && String(p.caso||"").trim().toLowerCase()===tit)));
+}
+function p66Tarefas(c){ return tfLista().filter(t=>!t.done && !t.arq && t.caso===c.id); }
+function p66Pessoa(c){ return c.pessoa ? psGet(c.pessoa) : null; }
+function p66NomeIgual(a,b){ a=String(a||"").trim().toLowerCase(); b=String(b||"").trim().toLowerCase(); return a && b && a===b; }
+function p66Cobrancas(c){
+  if(typeof cbPode!=="function" || !cbPode()) return [];
+  const p=p66Pessoa(c); if(!p) return [];
+  return cbAll().filter(x=>x.etapa!=="pago" && x.etapa!=="encerrada" && (p66NomeIgual(x.devedor,p.nome) || p66NomeIgual(x.credor,p.nome)));
+}
+function p66Recados(c){ return (typeof p57Recados==="function") ? p57Recados(c) : []; }
+function p66Decisoes(c){ if(typeof p36Lista!=="function" || !((typeof souMasterReal==="function")?souMasterReal():ui.papel==="master")) return null; try{ return p36Lista().filter(d=>d.caso_id===c.id); }catch(e){ return []; } }
+function p66Primeiro(c){
+  const n=String((typeof esNome==="function" && esNome(c)) || c.rotulo || "").trim();
+  const w=n.split(/\s+/)[0]||""; return w ? (w===w.toUpperCase() && w.length>2 ? w[0]+w.slice(1).toLowerCase() : w) : "";
+}
+function p66Onde(c){ const n=p66Primeiro(c); return "ONDE ESTAMOS"+(n?" "+n:""); }
+function p66Lig(c){
+  const p=p66Pessoa(c), T=p66Tarefas(c), PZ=p66Prazos(c), CB=p66Cobrancas(c), R=p66Recados(c), D=p66Decisoes(c);
+  const pasta=(typeof esPastaDe==="function") ? esPastaDe(c) : (c.pastaUrl||"");
+  const temAn=!!(c.registros||[]).some(r=>r && (r.agente || /^an[áa]lise/i.test(String(r.txt||r.tipo||""))));
+  const b=(k,txt,n,extra,off)=>`<button type="button" class="p66-b${off?" off":""}" data-p66="${k}" data-id="${c.id}" ${extra||""} ${off?"disabled":""}>${esc(txt)}${n!=null&&n!==""?`<b>${esc(String(n))}</b>`:""}</button>`;
+  return `<div class="p66-lig" id="p66Lig">
+    ${b("pessoa", p?"Pessoa · "+p66Primeiro(c):"Sem pessoa ligada", null, "", !p)}
+    ${b("tarefas", "Tarefas", T.length)}
+    ${b("prazos", "Prazos", PZ.length)}
+    ${(typeof cbPode==="function" && cbPode())?b("cobrancas", "Cobranças", CB.length, "", !CB.length):""}
+    ${pasta?`<a class="p66-b" href="${esc(pasta)}" target="_blank" rel="noopener">Pasta</a>`:b("pasta","Sem pasta",null,"",true)}
+    ${b("recados", "Recados", R.length)}
+    ${b("analise", "Análise do agente", null, "", !temAn && !document.querySelector("#p54Sec"))}
+    ${D!==null?b("decisoes", "Decisões pendentes", D.length, "", !D.length):""}
+    <span class="grow"></span>
+    <button type="button" class="p66-b p66-onde" data-p66="onde" data-id="${c.id}" title="Copia o comando para colar no Claude: ${esc(p66Onde(c))}">Copiar ONDE ESTAMOS</button>
+  </div>`;
+}
+function p66Montar(c){
+  const root=$("#modalRoot .modal"); if(!root || !c || !c.id || root.querySelector("#p66Lig")) return;
+  const h3=root.querySelector("h3"); if(!h3) return;
+  h3.insertAdjacentHTML("afterend", p66Lig(c));
+}
+const p66ModalBase = csModal;
+csModal = function(c, pre){
+  p66ModalBase.apply(this, arguments);
+  try{ if(c && c.id) setTimeout(()=>{ try{ p66Montar(csGet(c.id)||c); }catch(e){} }, 0); }catch(e){ console.warn("p66", e); }
+};
+function p66Rolar(sel, txtH4){
+  const root=$("#modalRoot .modal"); if(!root) return false;
+  let el=sel?root.querySelector(sel):null;
+  if(!el && txtH4){ el=Array.from(root.querySelectorAll(".cb-sec > h4, h4")).find(h=>h.textContent.trim().indexOf(txtH4)===0); if(el) el=el.parentNode; }
+  if(!el) return false;
+  el.scrollIntoView({behavior:"smooth", block:"start"}); el.classList.add("p66-flash"); setTimeout(()=>el.classList.remove("p66-flash"), 1400); return true;
+}
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest("[data-p66]"); if(!b || b.disabled) return;
+  e.preventDefault(); const a=b.dataset.p66; const c=csGet(b.dataset.id); if(!c) return;
+  if(a==="onde"){ copyText(p66Onde(c), "Comando copiado: "+p66Onde(c)+". Cole no seu Claude."); return; }
+  if(a==="pessoa"){ if(!c.pessoa) return; ui.psId=c.pessoa; ui.psAba="geral"; closeModal(); go("pessoa"); return; }
+  if(a==="tarefas"){ ui.tf.modo="cliente"; ui.tf.cli=c.pessoa||"__sem"; try{ localStorage.setItem("mp-tf-modo","cliente"); }catch(x){} closeModal(); go("tarefas"); return; }
+  if(a==="prazos"){ if(!p66Rolar(null, "Prazos deste caso")){ closeModal(); go("prazos"); } return; }
+  if(a==="cobrancas"){ const L=p66Cobrancas(c); if(!L.length) return; if(L.length===1){ closeModal(); cbVer(L[0].id); return; } const p=p66Pessoa(c); ui.cb.busca=p?p.nome:""; ui.cb.credor=""; closeModal(); go("cobrancas"); return; }
+  if(a==="recados"){ if(!p66Rolar("#p57Sec", "Recados deste caso")) toast("Os recados ficam na seção Recados deste caso."); return; }
+  if(a==="analise"){ if(!p66Rolar("#p54Sec", "Análise do agente")){ if(!p66Rolar(null, "Andamento")) toast("Ainda não há análise do agente neste caso."); } return; }
+  if(a==="decisoes"){ closeModal(); if(ui.view!=="dia") go("dia"); setTimeout(()=>{ const d=document.getElementById("p36Dec"); if(d){ d.scrollIntoView({behavior:"smooth", block:"start"}); d.classList.add("p66-flash"); setTimeout(()=>d.classList.remove("p66-flash"),1400); } }, 80); return; }
+});
+/* ---------- Caminho de volta: tarefa, prazo e cobrança → caso e pessoa ---------- */
+function p66Volta(caso, pessoaId, rotulo){
+  const c=caso?csGet(caso):null; const p=pessoaId?psGet(pessoaId):(c&&c.pessoa?psGet(c.pessoa):null);
+  if(!c && !p) return "";
+  return `<div class="p66-volta"><span class="muted">${esc(rotulo||"Ligado a")}:</span>${c?`<button type="button" class="btn sm" data-act="csAbrir" data-id="${c.id}">Abrir caso · ${esc(String(c.titulo||"").slice(0,48))}</button>`:""}${p?`<button type="button" class="btn sm" data-act="psAbrir" data-id="${p.id}">Abrir pessoa · ${esc(p66Primeiro({pessoa:p.id}))}</button>`:""}</div>`;
+}
+function p66Inserir(html){
+  if(!html) return; const root=$("#modalRoot .modal"); if(!root || root.querySelector(".p66-volta")) return;
+  const f=root.querySelector(".cb-form") || root.querySelector(".cb-top") || root.querySelector("h3");
+  if(f) f.insertAdjacentHTML(f.classList.contains("cb-form")?"afterend":"afterend", html);
+}
+const p66TfBase = tfModal2;
+tfModal2 = function(t, pre){
+  p66TfBase.apply(this, arguments);
+  try{ if(t && t.id) p66Inserir(p66Volta(t.caso, t.pessoa, "Ligada a")); }catch(e){}
+};
+function p66CasoDoPrazo(p){
+  if(p.casoId && csGet(p.casoId)) return csGet(p.casoId);
+  const d=p66Dig(p.processo); if(d.length>=15){ const c=csAll().find(x=>p66Dig(x.processo)===d); if(c) return c; }
+  const t=String(p.caso||"").trim().toLowerCase(); if(t){ const c=csAll().find(x=>String(x.titulo||"").trim().toLowerCase()===t); if(c) return c; }
+  return null;
+}
+const p66PzBase = pzModal2;
+pzModal2 = function(p){
+  p66PzBase.apply(this, arguments);
+  try{ const c=p66CasoDoPrazo(p); if(c) p66Inserir(p66Volta(c.id, c.pessoa, "Ligado a")); }catch(e){}
+};
+function p66PessoaDaCobranca(c){ return psPorNome(c.devedor) || psPorNome(c.credor) || null; }
+const p66CbBase = cbVer;
+cbVer = function(id){
+  p66CbBase.apply(this, arguments);
+  try{
+    const c=cbGet(id); if(!c) return; const p=p66PessoaDaCobranca(c); if(!p) return;
+    const casos=csAll().filter(x=>x.pessoa===p.id && !(typeof csFim==="function" && csFim(x))).slice(0,3);
+    const root=$("#modalRoot .modal"); if(!root || root.querySelector(".p66-volta")) return;
+    const top=root.querySelector(".cb-top"); if(!top) return;
+    top.insertAdjacentHTML("afterend", `<div class="p66-volta"><span class="muted">Ligada a:</span><button type="button" class="btn sm" data-act="psAbrir" data-id="${p.id}">Abrir pessoa · ${esc(p66Primeiro({pessoa:p.id}))}</button>${casos.map(x=>`<button type="button" class="btn sm" data-act="csAbrir" data-id="${x.id}">Abrir caso · ${esc(String(x.titulo||"").slice(0,40))}</button>`).join("")}</div>`);
+  }catch(e){}
+};
+/* ---------- Parados no seu nome: ONDE ESTAMOS em cada linha ---------- */
+if(typeof p55Card==="function"){
+  const p66P55Base = p55Card;
+  p55Card = function(){
+    return p66P55Base.apply(this, arguments).replace(/(<button class="hj-l" data-p55="cmd" data-id="([^"]+)"[^>]*>copiar só este<\/button>)/g, (m, btn, id)=>btn+`<button class="hj-l" data-p66="onde" data-id="${id}" title="Copia ONDE ESTAMOS com o primeiro nome do cliente">ONDE ESTAMOS</button>`);
+  };
+}
+(function(){ const st=document.createElement("style"); st.id="p66Css"; st.textContent=
+   ".p66-lig{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 12px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2)}"
+  +".p66-b{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--fg);font:inherit;font-size:13px;font-weight:500;cursor:pointer;text-decoration:none;line-height:1}"
+  +".p66-b b{display:inline-grid;place-items:center;min-width:18px;height:18px;border-radius:99px;background:var(--accent);color:var(--accent-fg);font-size:11px;font-weight:700;padding:0 5px}"
+  +".p66-b:hover{border-color:var(--accent);color:var(--accent)}.p66-b.off{opacity:.5;cursor:default}.p66-b.off:hover{border-color:var(--line);color:var(--fg)}"
+  +".p66-onde{border-color:var(--accent);color:var(--accent)}"
+  +".p66-volta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0 0 10px;font-size:13px}"
+  +".p66-flash{outline:2px solid var(--accent);outline-offset:4px;border-radius:8px;transition:outline-color .6s}"
+  +"@media (max-width:640px){.p66-lig .grow{display:none}}";
+ document.head.appendChild(st); })();
+/* ================= fim do Pacote 66 · CARTÃO DO CASO COM TUDO LIGADO ================= */
 /* ================= INÍCIO ================= */
 render();
 updUndo();
