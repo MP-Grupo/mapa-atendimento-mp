@@ -15274,7 +15274,7 @@ async function p39Checar(primeira){
   if(h!==ui.p39.atual){ ui.p39.nova=true; p39Faixa(); }
   return h;
 }
-setTimeout(()=>{ p39Checar(true); }, 15000);
+setTimeout(()=>{ p39Checar(true); }, 60000);
 setInterval(()=>{ p39Checar(false); }, 10*60*1000);
 document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible" && Date.now()-ui.p39.ultimo>2*60*1000) p39Checar(false); });
 document.addEventListener("click", e=>{
@@ -16241,6 +16241,27 @@ document.addEventListener("click", e=>{
  + ".p47-dia{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}.p47-pd{border:1px solid var(--line);border-left:5px solid var(--cp);border-radius:10px;padding:8px 10px}.p47-pd>b{display:block;margin-bottom:2px}";
  document.head.appendChild(st); })();
 /* ================= fim do Pacote 47 · COMO TRABALHAMOS EM PROFUNDIDADE ================= */
+/* ================= Pacote 39b · VERIFICADOR DE VERSÃO MAIS LEVE (29/11/2026, modo teste) ================= */
+/* O Pacote 39 baixava o index.html inteiro (465 KB comprimidos) 15 s depois de abrir e a cada 10 minutos, só para comparar. */
+/* Agora pergunta só a "etiqueta" do arquivo ao GitHub (pedido HEAD: ETag, Last-Modified e tamanho, sem corpo): alguns bytes. */
+/* O arquivo inteiro só é baixado se o HEAD falhar. A primeira verificação passa de 15 s para 60 s, para não disputar a rede com a carga dos dados. */
+const p39bBuscarBase = p39Buscar;
+p39Buscar = async function(){
+  try{
+    const base=location.pathname.replace(/[^/]*$/,"");
+    const r=await fetch(base+"index.html?v="+Date.now(), {method:"HEAD", cache:"no-store"});
+    if(r.ok){
+      const et=r.headers.get("etag")||"", lm=r.headers.get("last-modified")||"", cl=r.headers.get("content-length")||"";
+      if(et || lm || cl) return "h:"+et+"|"+lm+"|"+cl;
+    }
+  }catch(e){}
+  return p39bBuscarBase();
+};
+/* A etiqueta guardada pela versão anterior (hash do conteúdo) não bate com a nova; na primeira abertura isso vale como "versão mudou" uma única vez, o que já era o comportamento esperado depois de publicar. */
+(function(){
+  try{ const ant=localStorage.getItem("mp-build")||""; if(ant && !/^h:/.test(ant)) localStorage.removeItem("mp-build"); }catch(e){}
+})();
+/* ================= fim do Pacote 39b · VERIFICADOR MAIS LEVE ================= */
 
 
 /* ================= INÍCIO ================= */
