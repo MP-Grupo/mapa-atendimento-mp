@@ -17249,6 +17249,192 @@ document.addEventListener("click", e=>{
   }
 })();
 /* ================= fim do Pacote 59 · COMO TRABALHAMOS: ETAPAS 9 E 10 ================= */
+/* ================= Pacote 60 · HOJE DO GABRIEL: VISUAL C (29/11/2026, modo teste) ================= */
+/* Só visual e organização da aba "Durante o dia" da Hoje do Gabriel (master real). Nada sai da Hoje: os cartões de sempre */
+/* são só reorganizados; nenhuma seção de dados muda e nada é gravado no banco. Base: proposta C (docs/estudo/HOJE-VISUAL-C.md): */
+/* faixa de abertura com relógio, data, resumo do dia e a primeira decisão; faixa da semana; cartões em vidro com entrada suave; */
+/* duas colunas principais e uma fileira de apoio. Da B: números grandes e a lista "O que precisa de você hoje". Da A: o calendário */
+/* do mês como painel que abre e fecha (fechado por padrão). Três correções: "item/itens" em português; "desde DD/MM" sem quebra */
+/* de linha; título de caso só com inicial ou primeiro nome na tela (o dado gravado não muda). */
+/* "Visual clássico" desliga só neste aparelho (localStorage mp-p60-off); "menos movimento" idem (mp-p60-mov=0). */
+ui.p60 = ui.p60 || {dia:"", mes:null, cal:false, perf:[]};
+function p60Gabriel(){ return hjEu()==="Gabriel" && ((typeof souMasterReal==="function") ? souMasterReal() : ui.papel==="master"); }
+function p60Off(){ try{ return localStorage.getItem("mp-p60-off")==="1"; }catch(e){ return false; } }
+function p60Mov(){ try{ return localStorage.getItem("mp-p60-mov")!=="0"; }catch(e){ return true; } }
+function p60Hoje(){ return isoDia(); }
+function p60Mais(n, b){ const d=b?new Date(b):new Date(); d.setHours(12,0,0,0); d.setDate(d.getDate()+n); return d; }
+function p60Seg(){ const d=new Date(); d.setHours(12,0,0,0); const w=(d.getDay()+6)%7; d.setDate(d.getDate()-w); return d; }
+function p60Itens(n){ return n+(n===1?" item":" itens"); }
+/* Redutor de nomes: sequências de duas ou mais palavras com inicial maiúscula viram "Primeiro S." (nunca sobrenome). */
+function p60Nomes(s){
+  return String(s||"").replace(/([A-Z\u00C0-\u00DD][\w\u00C0-\u00FF'\u2019-]+)((?:\s+(?:d[aeo]s?|e)\s+|\s+)[A-Z\u00C0-\u00DD][\w\u00C0-\u00FF'\u2019-]+)+/g, (m, a, b, off)=>{
+    const w=m.split(/\s+/).filter(x=>!/^(d[aeo]s?|e)$/i.test(x));
+    const ini=x=>x[0].toUpperCase()+".";
+    return off===0 ? w[0]+" "+w.slice(1).map(ini).join(" ") : w.map(ini).join(" ");
+  });
+}
+/* Título de caso na tela: sobrenomes do cliente (como está em pessoas) viram inicial; depois o redutor geral. O dado não muda. */
+function p60Titulo(c, titulo){
+  let t=String(titulo!=null?titulo:((c&&c.titulo)||""));
+  const nome=c?String(esNome(c)||"").trim():"";
+  if(nome){
+    const w=nome.split(/\s+/).filter(x=>x.length>2 && !/^(d[aeo]s?|e)$/i.test(x)).slice(1).map(x=>x.toLowerCase());
+    if(w.length) t=t.replace(/[A-Za-z\u00C0-\u00FF][\w\u00C0-\u00FF'\u2019-]*/g, x=>w.includes(x.toLowerCase()) ? x[0].toUpperCase()+"." : x);
+  }
+  return p60Nomes(t);
+}
+function p60Ini(n){ return (typeof p47Ini==="function") ? p47Ini(n) : String(n||"").split(/\s+/).slice(0,2).map(w=>w[0]?w[0].toUpperCase()+".":"").join(" "); }
+function p60Partes(s){ return (typeof p40Partes==="function") ? p40Partes(s) : p60Ini(String(s||"").split(/\s[x×]\s/)[0]); }
+function p60Dados(){
+  const H=p60Hoje(); const seg=p60Seg(); const semIni=isoDia(seg), semFim=isoDia(p60Mais(6,seg)); const h14=isoDia(p60Mais(14));
+  const dec=(typeof p36Lista==="function") ? p36Lista() : [];
+  const ana=dec.filter(d=>(typeof p53Acao==="function") && p53Acao(d));
+  const PZ=pzAll().map(pzN);
+  const prazSem=PZ.filter(p=>!p.done && p.data && p.data>=semIni && p.data<=semFim);
+  const aud14=PZ.filter(p=>p.tipo==="audiencia" && !p.done && p.data && p.data>=H && p.data<=h14);
+  const par=(typeof p55Lista==="function") ? p55Lista() : [];
+  const atr=tfLista().filter(t=>!t.done && t.resp==="Gabriel" && (t.data||t.dataComp) && (t.data||t.dataComp)<H);
+  return {H, semIni, semFim, dec, ana, prazSem, aud14, par, atr, PZ};
+}
+function p60ItensDia(k, D){
+  const L=[];
+  evAll().filter(e=>e.data===k).forEach(e=>L.push({k:"ev", h:e.hora||"", t:p60Nomes(e.titulo||"Compromisso")}));
+  D.PZ.filter(p=>p.data===k && !p.done).forEach(p=>L.push({k:p.tipo==="audiencia"?"aud":"pz", h:p.hora||"", t:(p.tipo==="audiencia"?"Audiência · ":"Prazo · ")+p60Partes(p.partes)+(p.resp?" · "+p.resp:"")}));
+  tfLista().filter(t=>!t.done && t.resp==="Gabriel" && (t.data||t.dataComp)===k).slice(0,3).forEach(t=>L.push({k:"tf", h:"", t:p60Nomes(String(t.txt||"").slice(0,44))}));
+  return L.sort((a,b)=>a.h.localeCompare(b.h));
+}
+const P60_DS=["seg","ter","qua","qui","sex","sáb","dom"];
+function p60Calendario(D){
+  const ref=ui.p60.mes||p60Mais(0); const y=ref.getFullYear(), m=ref.getMonth(); const p=new Date(y,m,1,12); const w=(p.getDay()+6)%7; const ini0=p60Mais(-w,p);
+  let h=`<div class="p60-cal" id="p60Cal"><div class="p60-cal-h"><button class="p60-nav" data-p60="mes" data-d="-1" title="Mês anterior">‹</button><b>${HJ_MS[m]} de ${y}</b><button class="p60-nav" data-p60="mes" data-d="1" title="Mês seguinte">›</button><span class="p60-leg"><i class="ev"></i>agenda <i class="pz"></i>prazo <i class="aud"></i>audiência <i class="tf"></i>sua tarefa</span></div><div class="p60-grid">${P60_DS.map(d=>`<div class="p60-dn">${d}</div>`).join("")}`;
+  for(let i=0;i<42;i++){ const d=p60Mais(i,ini0); const k=isoDia(d); const L=p60ItensDia(k,D); const out=d.getMonth()!==m;
+    h+=`<div class="p60-cel${out?" out":""}${k===D.H?" hoje":""}${k===ui.p60.dia?" sel":""}" data-p60="dia" data-k="${k}"><span class="p60-num">${d.getDate()}</span>${L.slice(0,3).map(x=>`<span class="p60-chip ${x.k}" title="${esc(x.t)}">${esc((x.h?x.h+" ":"")+x.t)}</span>`).join("")}${L.length>3?`<span class="p60-mais">+${L.length-3}</span>`:""}</div>`; }
+  return h+`</div></div>`;
+}
+function p60Semana(D){
+  const seg=p60Seg();
+  return `<div class="p60-sem">${[0,1,2,3,4,5,6].map(i=>{ const d=p60Mais(i,seg); const k=isoDia(d); const L=p60ItensDia(k,D); return `<button class="p60-sd${k===D.H?" hoje":""}${k===ui.p60.dia?" sel":""}" data-p60="dia" data-k="${k}"><small>${P60_DS[i]}</small><b>${d.getDate()}</b><span>${L.length?p60Itens(L.length):"livre"}</span></button>`; }).join("")}</div>`;
+}
+function p60ListaDia(D){
+  const k=ui.p60.dia||D.H; const L=p60ItensDia(k,D); const d=new Date(k+"T12:00:00");
+  return `<div class="hj-cd p60-dia" id="p60Dia"><div class="hj-n">${k===D.H?"Hoje":d.getDate()+" de "+HJ_MS[d.getMonth()]}<span class="hj-grow"></span><span>${L.length?p60Itens(L.length):"nada marcado"}</span><button class="hj-l" data-p60="cal" title="Abre e fecha o calendário do mês">${ui.p60.cal?"Fechar o mês":"Ver o mês"}</button></div>
+    ${L.length?`<ul class="hj-lista p60-ld" style="margin:0">${L.map(x=>`<li class="${x.k}"><span class="hj-h">${esc(x.h||"—")}</span><span class="hj-x">${esc(x.t)}</span></li>`).join("")}</ul>`:`<div class="hj-mu">Nada marcado neste dia.</div>`}
+    ${ui.p60.cal?p60Calendario(D):""}</div>`;
+}
+function p60Kpis(D){
+  const K=[["Decisões pendentes",D.dec.length,"esperando você"],["Análises do agente",D.ana.length,"aguardando decisão"],["Prazos da semana",D.prazSem.length,fmtIso(D.semIni)+" a "+fmtIso(D.semFim)],["Audiências",D.aud14.length,"próximos 14 dias"],["Parados no seu nome",D.par.length,"mais de 7 dias"],["Tarefas atrasadas",D.atr.length,"suas, com data vencida"]];
+  return `<div class="p60-kpis">${K.map(([n,v,s],i)=>`<div class="p60-kpi k${i}"><span class="p60-kl">${n}</span><b>${v}</b><small>${esc(s)}</small></div>`).join("")}</div>`;
+}
+function p60PrecisaDeMim(D){
+  const L=[];
+  D.dec.slice(0,4).forEach(d=>{ const c=(typeof p36Caso==="function") ? p36Caso(d) : null; L.push({k:"dec", t:(d.codigo||"D?")+" · "+p60Titulo(c, String(d.texto||"").slice(0,90)), s:(typeof p53Acao==="function" && p53Acao(d))?"análise pronta":"decisão", act:c?`data-act="csAbrir" data-id="${c.id}"`:""}); });
+  D.atr.slice(0,3).forEach(t=>L.push({k:"tf", t:p60Nomes(String(t.txt||"").slice(0,90)), s:"venceu <span class=\"p60-nw\">"+esc(fmtIso(t.data||t.dataComp))+"</span>", raw:true}));
+  D.par.slice(0,3).forEach(c=>L.push({k:"par", t:p60Ini(esNome(c)||c.rotulo||"?")+" · "+p60Titulo(c, String(c.titulo||"").slice(0,70)), s:"parado há "+((typeof p55Dias==="function")?p55Dias(c):"?")+" dias", act:`data-act="csAbrir" data-id="${c.id}"`}));
+  D.aud14.slice(0,2).forEach(p=>L.push({k:"aud", t:"Audiência "+fmtIso(p.data)+(p.hora?" "+p.hora:"")+" · "+p60Partes(p.partes), s:"audiência"}));
+  return `<div class="hj-cd p60-pm"><div class="hj-n">O que precisa de você hoje<span class="hj-grow"></span><span>${p60Itens(L.length)}</span></div><ol class="p60-ol">${L.map(x=>`<li class="${x.k}"><span class="p60-tag">${x.raw?x.s:esc(x.s)}</span>${x.act?`<button class="hj-l hj-sub" ${x.act}>${esc(x.t)}</button>`:esc(x.t)}</li>`).join("")||"<li class=\"hj-mu\">Nada esperando você.</li>"}</ol></div>`;
+}
+function p60Hero(D){
+  const n=new Date(); const d1=D.dec[0];
+  return `<div class="p60-hero${p60Mov()?" p60-mov":""}"><div class="p60-hero-in"><div><small>${esc(hjDataLonga())}</small><h1><span id="p60Relogio">${hjHM(n)}</span> · ${esc(hjEu())}</h1><p>${D.dec.length} decis${D.dec.length===1?"ão":"ões"} · ${D.prazSem.length} prazo${D.prazSem.length===1?"":"s"} na semana · ${D.par.length} parado${D.par.length===1?"":"s"} no seu nome · ${D.aud14.length} audiência${D.aud14.length===1?"":"s"} em 14 dias</p><div class="p60-links"><button class="hj-l" data-p60="off" title="Volta ao visual de antes, só neste aparelho">Visual clássico</button><button class="hj-l" data-p60="mov" title="Liga ou desliga o movimento, só neste aparelho">${p60Mov()?"Menos movimento":"Mais movimento"}</button></div></div><div class="p60-foco">${d1?`<small>Primeira decisão</small><b>${esc(d1.codigo||"D?")}</b><p>${esc(p60Nomes(String(d1.texto||"").slice(0,120)))}</p>`:`<small>Sem decisão pendente</small><b>Dia livre para produzir</b>`}</div></div>${p60Semana(D)}</div>`;
+}
+function p60CardPor(cards, re){ const i=cards.findIndex(c=>{ const n=c.querySelector(".hj-n"); return re.test((n?n.textContent:"")||""); }); return i>=0?cards.splice(i,1)[0]:null; }
+function p60Slot(cls, ...els){ const d=document.createElement("div"); d.className=cls; els.flat().filter(Boolean).forEach(e=>{ if(typeof e==="string") d.insertAdjacentHTML("beforeend", e); else d.appendChild(e); }); return d; }
+function p60Pode(){ return p60Gabriel() && !p60Off() && ui.hj && (ui.hj.aba||"")==="dia" && !!document.querySelector("#content .hj-wrap"); }
+function p60Aplicar(){
+  const wrap=document.querySelector("#content .hj-wrap"); if(!wrap || wrap.querySelector(".p60-root")) return false;
+  const cards=[...wrap.querySelectorAll(".hj-cd")]; if(cards.length<4) return false;
+  const cab=[...wrap.children].filter(el=>!el.classList.contains("hj-cd") && !el.querySelector(".hj-cd"));
+  const D=p60Dados(); if(!ui.p60.dia) ui.p60.dia=D.H;
+  const C={dec:p60CardPor(cards,/^Decisões de hoje/), par:p60CardPor(cards,/^Parados no seu nome/), agora:p60CardPor(cards,/^Agora/), caixa:p60CardPor(cards,/^Caixa rápida/), fax:p60CardPor(cards,/^Faxina/), post:p60CardPor(cards,/^Post-its/), aud:p60CardPor(cards,/^Suas audiências/), agSem:p60CardPor(cards,/^Agenda da semana/), agHoje:p60CardPor(cards,/^Agenda de hoje/), prot:p60CardPor(cards,/^Protocolo da semana/), eq:p60CardPor(cards,/^Equipe agora/), cob:p60CardPor(cards,/^Cobranças/), at:p60CardPor(cards,/^Atalhos/)};
+  const resto=cards;
+  const sobra=[...wrap.children].filter(el=>!cab.includes(el) && !el.classList.contains("hj-cd") && !el.querySelector(".hj-cd"));
+  const root=document.createElement("div"); root.className="p60-root";
+  root.appendChild(p60Slot("p60-topo", p60Hero(D)));
+  root.appendChild(p60Slot("p60-kpiwrap", p60Kpis(D)));
+  root.appendChild(p60Slot("p60-2col", p60Slot("p60-col", p60PrecisaDeMim(D), C.dec, C.par, C.aud, C.agora), p60Slot("p60-col", p60ListaDia(D), C.prot, C.agHoje, C.eq)));
+  root.appendChild(p60Slot("p60-3col", C.cob, C.caixa, C.fax, C.post, C.agSem, C.at, resto, sobra));
+  [...wrap.children].forEach(el=>{ if(!cab.includes(el)) el.remove(); });
+  cab.forEach(el=>{ el.classList.add("p60-cab"); });
+  wrap.appendChild(root);
+  /* correção 2: "desde DD/MM" num pedaço inquebrável; correção 3: títulos de caso só com inicial ou primeiro nome (exibição). */
+  root.querySelectorAll(".p36-li .hj-mu").forEach(el=>{ el.innerHTML=el.innerHTML.replace(/desde (\d{2}\/\d{2})/g, '<span class="p60-nw">desde $1</span>'); });
+  root.querySelectorAll('.p36-li button[data-act="csAbrir"], .p55-cd button[data-act="csAbrir"]').forEach(b=>{ const c=csGet(b.dataset.id)||null; b.textContent=c ? p60Titulo(c, c.titulo).slice(0,60) : p60Titulo(null, b.textContent); });
+  if(p60Mov()){ const els=[...root.querySelectorAll(".hj-cd, .p60-kpi")]; els.forEach((el,j)=>{ el.classList.add("p60-pre"); }); requestAnimationFrame(()=>requestAnimationFrame(()=>{ els.forEach((el,j)=>{ el.style.transitionDelay=Math.min(j,12)*35+"ms"; el.classList.remove("p60-pre"); }); setTimeout(()=>els.forEach(el=>{ el.style.transitionDelay=""; }), 1200); })); }
+  return true;
+}
+function p60Botao(){
+  const sub=document.querySelector("#content .hj-wrap > .hj-sub"); if(!sub || sub.querySelector("[data-p60]")) return;
+  sub.insertAdjacentHTML("beforeend", ' <button class="hj-l" data-p60="on" title="Liga o visual novo da Hoje, só neste aparelho">Visual novo</button>');
+}
+const p60RenderBase = render;
+render = function(){
+  const t0=performance.now(); p60RenderBase(); const t1=performance.now();
+  let ok=false;
+  try{
+    if(p60Gabriel() && ui.hj && (ui.hj.aba||"")==="dia"){ if(p60Off()) p60Botao(); else ok=p60Aplicar(); }
+  }catch(e){ console.warn("p60", e); }
+  const t2=performance.now(); ui.p60.perf.push({base:Math.round((t1-t0)*10)/10, visual:Math.round((t2-t1)*10)/10, aplicado:ok}); if(ui.p60.perf.length>30) ui.p60.perf.shift();
+  try{ window.__p60perf=ui.p60.perf; }catch(e){}
+};
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest("[data-p60]"); if(!b) return;
+  e.preventDefault(); const a=b.dataset.p60;
+  if(a==="off"){ try{ localStorage.setItem("mp-p60-off","1"); }catch(x){} render(); toast("Visual clássico neste aparelho. Para voltar: botão Visual novo, no alto da Hoje."); return; }
+  if(a==="on"){ try{ localStorage.removeItem("mp-p60-off"); }catch(x){} render(); return; }
+  if(a==="mov"){ try{ localStorage.setItem("mp-p60-mov", p60Mov()?"0":"1"); }catch(x){} render(); return; }
+  if(a==="cal"){ ui.p60.cal=!ui.p60.cal; const D=p60Dados(); const d=document.getElementById("p60Dia"); if(d) d.outerHTML=p60ListaDia(D); return; }
+  if(a==="mes"){ const ref=ui.p60.mes||p60Mais(0); ui.p60.mes=new Date(ref.getFullYear(), ref.getMonth()+Number(b.dataset.d), 1, 12); const D=p60Dados(); const c=document.getElementById("p60Cal"); if(c) c.outerHTML=p60Calendario(D); return; }
+  if(a==="dia"){ ui.p60.dia=b.dataset.k; const D=p60Dados(); const d=document.getElementById("p60Dia"); if(d) d.outerHTML=p60ListaDia(D); document.querySelectorAll('[data-p60="dia"]').forEach(x=>x.classList.toggle("sel", x.dataset.k===ui.p60.dia)); return; }
+});
+setInterval(()=>{ const r=document.getElementById("p60Relogio"); if(r) r.textContent=hjHM(new Date()); }, 15000);
+(function(){ const st=document.createElement("style"); st.id="p60Css"; st.textContent=`
+.p60-root{--p60-bg:var(--hc,#161b19);--p60-line:var(--hl,#2a322f);--p60-mu:var(--hm,#8b9590);--p60-tx:var(--ht,#e7ece9);--p60-acc:#2fbf8f;--p60-acc2:#e7b84a;--p60-acc3:#e26d5a;--p60-acc4:#5aa9e6;font-variant-numeric:tabular-nums}
+.p60-cab{display:none}
+.p60-nw{white-space:nowrap}
+.p60-root .hj-cd{margin:0 0 12px;border-radius:14px;border:1px solid var(--p60-line);box-shadow:0 10px 30px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.04);background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,.01)) ,var(--p60-bg);transition:opacity .4s ease,transform .4s cubic-bezier(.2,.7,.2,1),box-shadow .18s ease}
+.p60-root .hj-cd:hover{transform:translateY(-2px);box-shadow:0 16px 40px rgba(0,0,0,.32)}
+.p60-pre{opacity:0;transform:translateY(14px)}
+html[data-theme="light"] .p60-root .hj-cd{background:var(--p60-bg,#fff);box-shadow:0 6px 20px rgba(0,0,0,.08)}
+.p60-hero{border-radius:22px;padding:22px 24px 16px;margin:0 0 14px;background:radial-gradient(1200px 400px at 10% -20%,rgba(47,191,143,.35),transparent 60%),radial-gradient(900px 300px at 90% 0%,rgba(90,169,230,.25),transparent 60%),linear-gradient(135deg,#0f1f1b,#132a2f 60%,#0e1a1f);box-shadow:0 20px 60px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.06);position:relative;overflow:hidden;color:#fff}
+.p60-hero.p60-mov::after{content:"";position:absolute;inset:-40%;background:conic-gradient(from 0deg,transparent,rgba(255,255,255,.04),transparent 30%);animation:p60giro 24s linear infinite;pointer-events:none}
+@keyframes p60giro{to{transform:rotate(360deg)}}
+.p60-hero-in{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;position:relative;z-index:1}
+.p60-hero small{text-transform:uppercase;letter-spacing:.1em;font-size:11px;color:rgba(255,255,255,.65)}
+.p60-hero h1{margin:4px 0 6px;font-size:40px;letter-spacing:-.03em;color:#fff;line-height:1}
+.p60-hero p{margin:0;color:rgba(255,255,255,.75);font-size:13.5px}
+.p60-links{margin-top:8px;display:flex;gap:10px;flex-wrap:wrap}.p60-links .hj-l{color:rgba(255,255,255,.7)}
+.p60-foco{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(10px);border-radius:16px;padding:12px 14px;min-width:260px;max-width:360px;color:#fff}
+.p60-foco b{display:block;font-size:22px;margin:2px 0}.p60-foco p{color:rgba(255,255,255,.85);font-size:13px;margin:0}
+.p60-sem{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin:14px 0 0;position:relative;z-index:1}
+.p60-sd{border:1px solid rgba(255,255,255,.12);border-radius:12px;padding:8px 6px;text-align:center;cursor:pointer;background:rgba(255,255,255,.06);color:#fff;font:inherit}
+.p60-sd small{display:block;text-transform:uppercase;font-size:10px;letter-spacing:.06em;color:rgba(255,255,255,.65)}.p60-sd b{display:block;font-size:20px;line-height:1.1}.p60-sd span{font-size:10.5px;color:rgba(255,255,255,.65)}
+.p60-sd.hoje{background:rgba(47,191,143,.25);border-color:rgba(47,191,143,.8)}.p60-sd.sel{outline:2px solid rgba(255,255,255,.45);outline-offset:-2px}
+.p60-kpiwrap{margin:0 0 14px}
+.p60-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(128px,1fr));gap:10px}
+.p60-kpi{border:1px solid var(--p60-line);border-radius:14px;padding:10px 12px;background:var(--p60-bg);position:relative;overflow:hidden;transition:opacity .4s ease,transform .4s cubic-bezier(.2,.7,.2,1)}
+.p60-kpi b{display:block;font-size:30px;line-height:1;margin:6px 0 4px;letter-spacing:-.03em}.p60-kl{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--p60-mu)}.p60-kpi small{color:var(--p60-mu);font-size:11.5px}
+.p60-kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:var(--p60-acc)}.p60-kpi.k1::before{background:var(--p60-acc4)}.p60-kpi.k2::before{background:var(--p60-acc2)}.p60-kpi.k3::before{background:var(--p60-acc3)}.p60-kpi.k4::before{background:#b36bd4}.p60-kpi.k5::before{background:#8a9a5b}
+.p60-2col{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;align-items:start}
+.p60-col,.p60-2col>*,.p60-3col>*{min-width:0}
+.p60-root .hj-cd{min-width:0;max-width:100%;overflow-x:auto}
+.p60-3col{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start;margin-top:4px}
+@media (max-width:1100px){.p60-3col{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:760px){.p60-2col,.p60-3col{grid-template-columns:1fr}.p60-hero h1{font-size:30px}}
+.p60-ol{margin:0;padding-left:0;list-style:none;counter-reset:n}.p60-ol li{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--p60-line);font-size:13.5px;counter-increment:n}
+.p60-ol li::before{content:counter(n);font-size:11px;color:var(--p60-mu);min-width:14px;padding-top:2px}.p60-ol li:first-child{border-top:0}.p60-ol .hj-l{text-align:left}
+.p60-tag{font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;border:1px solid var(--p60-line);border-radius:99px;padding:1px 7px;color:var(--p60-mu);white-space:nowrap;flex:none}
+.p60-ol li.dec .p60-tag{color:var(--p60-acc2);border-color:var(--p60-acc2)}.p60-ol li.aud .p60-tag{color:var(--p60-acc3);border-color:var(--p60-acc3)}.p60-ol li.par .p60-tag{color:var(--p60-acc4);border-color:var(--p60-acc4)}
+.p60-ld li.aud .hj-h{color:var(--p60-acc3)}.p60-ld li.pz .hj-h{color:var(--p60-acc2)}.p60-ld li.tf .hj-h{color:var(--p60-acc)}
+.p60-cal{border-top:1px solid var(--p60-line);margin-top:10px;padding-top:10px}
+.p60-cal-h{display:flex;align-items:center;gap:8px;margin:0 0 8px}.p60-cal-h b{font-size:15px;text-transform:capitalize}.p60-nav{border:1px solid var(--p60-line);background:transparent;color:inherit;border-radius:8px;width:28px;height:28px;cursor:pointer}
+.p60-leg{margin-left:auto;font-size:11px;color:var(--p60-mu);display:flex;gap:8px;align-items:center;flex-wrap:wrap}.p60-leg i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:3px;background:var(--p60-acc4)}.p60-leg i.pz{background:var(--p60-acc2)}.p60-leg i.aud{background:var(--p60-acc3)}.p60-leg i.tf{background:var(--p60-acc)}
+.p60-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;min-width:0}.p60-dn{font-size:10.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--p60-mu);padding:2px 4px}
+.p60-cel{min-width:0;min-height:64px;border:1px solid var(--p60-line);border-radius:10px;padding:4px;display:flex;flex-direction:column;gap:2px;cursor:pointer;background:rgba(255,255,255,.015)}.p60-cel.out{opacity:.4}.p60-cel.hoje{border-color:var(--p60-acc);box-shadow:inset 0 0 0 1px var(--p60-acc)}.p60-cel.sel{background:rgba(47,191,143,.08)}
+.p60-num{font-size:11.5px;color:var(--p60-mu)}.p60-cel.hoje .p60-num{color:var(--p60-acc);font-weight:700}
+.p60-chip{display:block;max-width:100%;font-size:10px;line-height:1.25;padding:1px 5px;border-radius:5px;background:rgba(90,169,230,.18);color:var(--p60-tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.p60-chip.pz{background:rgba(231,184,74,.2)}.p60-chip.aud{background:rgba(226,109,90,.22)}.p60-chip.tf{background:rgba(47,191,143,.18)}.p60-mais{font-size:10px;color:var(--p60-mu)}
+@media (prefers-reduced-motion:reduce){.p60-hero.p60-mov::after{animation:none}.p60-root .hj-cd,.p60-kpi{transition:none}}
+`; document.head.appendChild(st); })();
+/* ================= fim do Pacote 60 · HOJE VISUAL C ================= */
 /* ================= INÍCIO ================= */
 render();
 updUndo();
