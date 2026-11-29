@@ -15967,6 +15967,43 @@ document.addEventListener("click", e=>{
 /* ================= fim do Pacote 41 · PASSAR AO JURÍDICO ================= */
 
 
+/* ================= Pacote 46 · REGRAS DO RETORNO (decisão do Gabriel, 29/11/2026, modo teste) ================= */
+/* (a) O prazo do retorno conta da entrega de todos os documentos solicitados: a mensagem de pedido deixa de dizer "com eles já começamos o estudo"; */
+/*     principais e complementares ficam só como organização da lista. A contagem (D0) já era disparada só por "Todos os documentos recebidos". */
+/* (b) O retorno é em 5 a 7 dias úteis conforme a complexidade: 5 é a meta (aviso), 7 é o limite (atraso só depois dele). */
+/* Só exibição e texto: nada novo no documento. As datas continuam em casos[].viabAte (meta, D0 + 5 úteis) e casos[].retornoAte (limite, D0 + 7 úteis). */
+const p46DocsTextoBase = esDocsTexto;
+esDocsTexto = function(c){
+  const t=p46DocsTextoBase(c); if(!t) return t;
+  return t.replace("Principais (com eles já começamos o estudo):", "Principais:")
+          .replace("Complementares (podem vir depois):", "Complementares:")
+          .replace("Pode enviar por aqui mesmo.", "O prazo do nosso retorno começa a contar quando todos chegarem. Pode enviar por aqui mesmo.");
+};
+function p46Retorno(c){
+  if(!c || !c.d0 || !c.retornoAte) return null;
+  const h=isoDia(); const meta=c.viabAte||c.retornoAte;
+  if(h>c.retornoAte) return {k:"late", t:"retorno atrasado · limite era "+fmtIso(c.retornoAte)};
+  if(h>=meta) return {k:"meta", t:"retorno: meta "+fmtIso(meta)+" passou · limite "+fmtIso(c.retornoAte)};
+  return {k:"ok", t:"retorno: meta "+fmtIso(meta)+" · limite "+fmtIso(c.retornoAte)};
+}
+const p46EsCardBase = esCard;
+esCard = function(c, ativo){
+  let h=p46EsCardBase(c, ativo); const r=p46Retorno(c); if(!r) return h;
+  h=h.replace(/<span class="es-pz(?: late)?" title="(?:Viabilidade|Estudo): D0 \+ 5 dias úteis">[^<]*<\/span>/g, "");
+  h=h.replace(/<span class="es-pz(?: late)?" title="Retorno: D0 \+ 7 dias úteis">[^<]*<\/span>/g, `<span class="es-pz p46-${r.k}${r.k==="late"?" late":""}" title="Retorno em 5 a 7 dias úteis, contados da entrega de todos os documentos: 5 é a meta, 7 é o limite">${esc(r.t)}</span>`);
+  return h;
+};
+const p46EsSecBase = esSecHTML;
+esSecHTML = function(c){
+  let h=p46EsSecBase(c);
+  return h.replace(/Pasta pronta em <b>([^<]*)<\/b> · viabilidade até <b>([^<]*)<\/b> · retorno até <b>([^<]*)<\/b>/, "Todos os documentos recebidos em <b>$1</b> · retorno: meta <b>$2</b> (5 dias úteis) · limite <b>$3</b> (7 dias úteis)");
+};
+(function(){ const st=document.createElement("style"); st.id="p46Css"; st.textContent=
+   ".es-pz.p46-meta{color:var(--warn,#9a6b00);border-color:currentColor;font-weight:600}.es-pz.p46-late{font-weight:600}";
+ document.head.appendChild(st); })();
+/* ================= fim do Pacote 46 · REGRAS DO RETORNO ================= */
+
+
 /* ================= INÍCIO ================= */
 render();
 updUndo();
