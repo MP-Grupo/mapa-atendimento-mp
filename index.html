@@ -17654,6 +17654,8 @@ html[data-theme='dark'] .p62-v .p61-tag.pz,html[data-theme='dark'] .p62-v .p61-t
 /* (a) Três telas no mesmo esqueleto, no visual C: caminho no topo ("Hoje › Tarefas") › título › busca, Filtrar e Ordenar › troca */
 /*     de visão (quando existe) › botão principal à direita. Aplicado em Tarefas, Atendimentos e casos e Cobranças, reorganizando */
 /*     o que a tela já tem (os mesmos campos, selects e botões mudam de lugar; nada some). "Ordenar" só reordena os cartões na tela. */
+/*     Depois das três primeiras, o mesmo esqueleto entrou em Prazos, Pessoas, Agenda, Processos administrativos, Lembretes, Recados, */
+/*     Bloco rápido e Ideias (o que cada tela tem de busca, filtro e visão vai para a barra; o que não tem, não aparece). */
 /* (b) Lateral: cerca de 210 px; item de 36 px, cantos 8, 10 px de respiro, 12 px entre ícone e nome; texto 14 px (400; 500 no */
 /*     ativo); ativo na cor de destaque com fundo a 15%; ícones 18 px de contorno, traço 1,75; título de grupo 12 px, peso 500, 60%, */
 /*     sem maiúsculas forçadas; contador vermelho (20 px, 11 px negrito) só onde há pendência; botão de recolher que já existia. */
@@ -17662,13 +17664,14 @@ html[data-theme='dark'] .p62-v .p61-tag.pz,html[data-theme='dark'] .p62-v .p61-t
 /*     "+ Criar" único com o menu agrupado (inclui "Cliente novo do WhatsApp" quando o Pacote 63 está no ar). */
 /* Nada grava: nenhuma seção criada, removida ou renomeada; nenhuma tela removida, escondida ou renomeada. A fonte continua a do visual C. */
 ui.p64 = ui.p64 || {ord:{}};
-const P64_CRUMB = {tarefas:"Hoje › Tarefas", casos:"Hoje › Atendimentos e casos", cobrancas:"Hoje › Cobranças"};
+const P64_CRUMB = {tarefas:"Hoje › Tarefas", casos:"Hoje › Atendimentos e casos", cobrancas:"Hoje › Cobranças", prazos:"Hoje › Prazos", pessoas:"Hoje › Pessoas", calendario:"Hoje › Agenda", admin:"Hoje › Processos administrativos", lembretes:"Equipe › Lembretes", postits:"Equipe › Recados", bloco:"Equipe › Bloco rápido", ideias:"Como trabalhamos › Ideias"};
 const P64_ORD = {
   tarefas:[["", "Data (padrão)"],["rec","Mais recentes"],["pes","Pessoa A–Z"],["tit","Título A–Z"]],
   casos:[["", "Tempo na etapa (padrão)"],["rec","Mais recentes"],["cli","Cliente A–Z"],["tit","Título A–Z"]],
-  cobrancas:[["", "Próxima ação (padrão)"],["val","Maior valor devido"],["dev","Devedor A–Z"],["rec","Mais recentes"]]
+  cobrancas:[["", "Próxima ação (padrão)"],["val","Maior valor devido"],["dev","Devedor A–Z"],["rec","Mais recentes"]],
+  pessoas:[["", "Nome A–Z (padrão)"],["rec","Mais recentes"],["casos","Mais casos ativos"]]
 };
-function p64Telas(){ return ["tarefas","casos","cobrancas"]; }
+function p64Telas(){ return ["tarefas","casos","cobrancas","prazos","pessoas","calendario","admin","lembretes","postits","bloco","ideias"]; }
 function p64Rotulo(sel){
   const o=sel.options[0]; const t=o ? String(o.textContent||"").trim() : "";
   return t.replace(/^Tod[oa]s (os|as) /i, "").replace(/^Tod[oa]s? /i, "") || "Filtro";
@@ -17732,6 +17735,8 @@ function p64Chave(view, id, k){
     if(k==="rec") return [-(t.t||0)]; if(k==="pes") return [psNome(t.pessoa)||"￿"]; if(k==="tit") return [String(t.txt||"").toLowerCase()]; return null; }
   if(view==="casos"){ const c=csGet(id); if(!c) return null;
     if(k==="rec") return [-(c.t||0)]; if(k==="cli") return [String(esNome(c)||"￿").toLowerCase()]; if(k==="tit") return [String(c.titulo||"").toLowerCase()]; return null; }
+  if(view==="pessoas"){ const p=psGet(id); if(!p) return null;
+    if(k==="rec") return [-(p.t||0)]; if(k==="casos") return [-csAll().filter(c=>c.pessoa===p.id && !csFim(c)).length]; return null; }
   if(view==="cobrancas"){ const c=(typeof cbAll==="function") ? cbAll().find(x=>x.id===id) : null; if(!c) return null;
     if(k==="val") return [-(typeof cbDevido==="function" ? cbDevido(c) : 0)]; if(k==="dev") return [String(c.devedor||"￿").toLowerCase()]; if(k==="rec") return [-(c.t||0)]; return null; }
   return null;
@@ -17739,7 +17744,7 @@ function p64Chave(view, id, k){
 function p64Ordenar(view){
   const k=ui.p64.ord[view]||""; if(!k) return;
   const c=$("#content"); if(!c) return;
-  const conts = view==="cobrancas" ? Array.from(c.querySelectorAll(".cb-col")) : Array.from(c.querySelectorAll(".kb-list, .tf-box"));
+  const conts = view==="cobrancas" ? Array.from(c.querySelectorAll(".cb-col")) : view==="pessoas" ? Array.from(c.querySelectorAll(".tbl")) : Array.from(c.querySelectorAll(".kb-list, .tf-box"));
   conts.forEach(box=>{
     const itens=Array.from(box.children).filter(el=>el.matches && (el.matches("[data-id]") || el.querySelector("[data-id]")));
     if(itens.length<2) return;
