@@ -1,4 +1,6 @@
-# Lote da faxina de 28/11/2026 (aprovado em parte, nada gravado ainda)
+# Lote da faxina de 28/11/2026
+
+**Gravado em 28/11 às 22:33, com "aprovado, lança" do Gabriel:** seção 1 (8 tarefas concluídas, rev 950, cópia "antes do Claude limpar") e seção 3 (tarefa do Evaldo `64611d9`, lote `cl261128223357`, rev 951, cópia "antes do Claude cl261128223357"). Base da contagem: cópia das 22:29. Seções 2 (prazos, o Gabriel faz pela tela) e 4 (14 da Ellen) ficaram para depois.
 
 Decisões do Gabriel em 28/11: aprovada a faixa **1 (configuração e sistema)** e a **baixa em lote dos 7 prazos VENCIDO** (todos já protocolados; o nº do evento o Alan confirma depois). As 14 da Ellen ficam para ele ver a lista antes. A cobrança que prescreve em 06/12 vai para o Evaldo com tarefa pronta.
 
