@@ -4,6 +4,7 @@ Atualizado em 29/11/2026, 15h55 (ver `docs/HANDOFF-2026-11-28.md`, seção 0). N
 
 ## Em teste, não publicado (28/11)
 
+- **Pacote 61 · Recepção da Vera** (29/11, 16h25): ramo `pacote-61-recepcao`, sem push, testado na cópia de estudo como Gabriel, Ellen, Alan e Evaldo. A abertura da Vera vira uma recepção no visual C: saudação com nome e data; primeiro, em destaque, o que está atrasado de quem entrou (tarefas e prazos vencidos, cliente em iniciais, há quantos dias; clicar abre o item); depois compromissos, prazos e decisões do dia (e o que a abertura antiga já dizia); um botão só, "Entrar"; uma vez por dia no primeiro acesso da pessoa (`prefs[pessoa].entrada.recepcaoEm`, sem seção nova); reabrir pelo botão "Recepção da Vera" na Hoje e em ⋯. Prints em `C:/Users/gabri/mapa-estudo/prints/p61-recepcao-gabriel.jpg` e `C:/Users/gabri/mapa-estudo/prints/p61-recepcao-ellen.jpg`. Detalhe: `docs/fichas/FICHA-20-PACOTE-61-RECEPCAO-VERA.md`. Aguarda o olhar do Gabriel e "aprovado, publica".
 - ~~Pacote 60~~ **publicado em 29/11, 16h14** (merge `c2e0b56`; ver "Versão publicada" e `docs/fichas/FICHA-19-PACOTE-60-HOJE-VISUAL-C.md`).
 - ~~Pacotes 53 a 59~~ **publicados em 29/11, 15h35 a 15h49** (ordem 55 → 53 → 54 → 56 → 57 → 58 → 59; ver "Versão publicada" abaixo e `docs/fichas/FICHA-16-PACOTES-53-59.md`).
 - **Ficha 15 · bug do fechamento: aplicada em 29/11 às 15h00** com o "aprovado" do Gabriel (o CHECK aceita `decidido` e `delegado`; 0 linhas alteradas; simulação sem gravar passou). Teste real feito às 15h13: a D9 ficou `decidido` no banco com a frase do Gabriel. **Concluída.** Desfazer em `docs/fichas/FICHA-15-BUG-STATUS-FECHAMENTO.md`.
@@ -75,6 +76,7 @@ Atualizado em 29/11/2026, 15h55 (ver `docs/HANDOFF-2026-11-28.md`, seção 0). N
 
 ## Últimas fichas
 
+- **Ficha 20** — Pacote 61, Recepção da Vera (29/11/2026, em teste).
 - **Ficha 19** — Pacote 60, Hoje do Gabriel no visual C (29/11/2026, publicado às 16h14).
 - **Ficha 18** — Renomear a coluna "5. Fechamento" (29/11/2026, desenho).
 - **Ficha 17** — 13 prazos com nome completo gravado (29/11/2026, desenho).
