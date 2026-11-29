@@ -15967,6 +15967,33 @@ document.addEventListener("click", e=>{
 /* ================= fim do Pacote 41 · PASSAR AO JURÍDICO ================= */
 
 
+/* ================= Pacote 48 · EQUIPE: em cada agente, o que faz e o que nunca faz (29/11/2026, modo teste) ================= */
+/* Duas linhas por agente, para o Alan e o Evaldo entenderem sem explicação. Texto tirado dos arquivos docs/agentes/<id>.md (Missão e linha NUNCA). */
+/* Só exibição: nada novo no documento; vale também para a lista já gravada em S.agentes (procura pelo id). */
+const P48_FAZ = {
+  vera:{faz:"Abre e fecha o dia do Gabriel, transforma e-mail e reuniões em tarefas, lista casos parados e as decisões D#; responde o WhatsApp no tom da casa.", nunca:"Enviar mensagem ao cliente sozinha; confirmar resultado, chance ou honorários; apagar ou mover dado sem lote com desfazer."},
+  analise:{faz:"Lê a pasta inteira (transcrições, e-mails, processo) e entrega linha do tempo, dossiê, viabilidade e estratégia.", nunca:"Jurisprudência sem \"a conferir\"; fato sem fonte; ler só parte do processo; mandar nada ao cliente."},
+  auditor:{faz:"Confere peça, contrato ou dossiê contra o processo inteiro e devolve relatório com contradições e pendências grifadas.", nunca:"Corrigir por conta própria; aprovar para protocolo; protocolar."},
+  negocios:{faz:"Método (OpMaster), propostas comerciais e marketing do Grupo.", nunca:"Publicar; prometer resultado ou prazo; alterar fluxo em uso sem revisão."},
+  atendimento:{faz:"Cadastro, pasta padrão, lista e cobrança de documentos (D+3, D+5, D+10), agenda e status do processo ao cliente.", nunca:"Enviar mensagem; dizer chance, valor, prazo ou \"ganhou\"; marcar reunião em horário ocupado; pedir documento que a área não exige."},
+  contratos:{faz:"Contrato, procuração, assinatura, honorários, boleto e a régua de cobrança de honorários.", nunca:"Enviar contrato ou cobrança; negociar fora dos limites; emitir boleto; tocar no Financeiro do Gabriel."},
+  prazos:{faz:"Lê publicações e intimações, cria o prazo \"a conferir\" ligado ao caso e monta o Protocolo da semana.", nunca:"Dar prazo como certo; protocolar; criar prazo em caso que a pessoa não pode ver."},
+  producao:{faz:"Pesquisa, minuta com os modelos da casa conferindo o processo inteiro, preparação de audiência e pacote de protocolo.", nunca:"Protocolar; assinar; jurisprudência sem \"a conferir\"; mexer em caso que a pessoa não pode ver."},
+  cobranca:{faz:"Ficha do crédito, prescrição, cálculo com fontes oficiais, régua, acordo dentro dos limites, kit judicial e relatório ao credor.", nunca:"Falar com devedor ou credor; protocolar; acordo fora dos limites; cobrar valor já pago."},
+  manual:{faz:"Responde \"como faço?\" em passos numerados, com responsável, prazo, ferramenta e próxima ação, a partir dos POPs.", nunca:"Prazo processual de memória; decidir mérito; inventar regra."}
+};
+const p48CardBase = p44CardAgente;
+p44CardAgente = function(a){
+  const h=p48CardBase(a); const f=P48_FAZ[a.id]; if(!f) return h;
+  const linhas=`<div class="p48-fn"><div><b>Faz:</b> ${esc(f.faz)}</div><div><b>Nunca:</b> ${esc(f.nunca)}</div></div>`;
+  return h.replace(/<p class="p44-f">[\s\S]*?<\/p>/, linhas);
+};
+(function(){ const st=document.createElement("style"); st.id="p48Css"; st.textContent=
+   ".p48-fn{font-size:13px;line-height:1.45;margin:0 0 8px;display:grid;gap:4px}.p48-fn b{font-weight:700}.p48-fn div:last-child b{color:var(--danger,#b4553f)}";
+ document.head.appendChild(st); })();
+/* ================= fim do Pacote 48 · EQUIPE: FAZ E NUNCA FAZ ================= */
+
+
 /* ================= INÍCIO ================= */
 render();
 updUndo();
