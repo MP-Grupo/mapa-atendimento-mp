@@ -15521,6 +15521,116 @@ document.addEventListener("click", e=>{
 /* ================= fim do Pacote 37 · ESTEIRA DE ENTRADA ================= */
 
 
+/* ================= Pacote 43 · ESTEIRA AJUSTADA: fechamento do Gabriel dentro do Retorno; Ellen vê Prazos para acompanhar e cobrar (29/11/2026, modo teste) ================= */
+/* Etapa 5 da esteira completa: o fechamento é do Gabriel, no retorno; a Ellen prepara contrato, procuração e boleto. */
+/* Etapa 8: a Ellen auxilia em Prazos (vê e cobra, não protocola). */
+/* Novo, aditivo: casos[].fech {status, quem, em, prep:{contrato, procuracao, boleto}}; registro tipo "Fechamento". As colunas do funil não mudam de nome. */
+ui.p43 = ui.p43 || {lendo:false};
+const P43_PREP = [["contrato","Contrato preparado"],["procuracao","Procuração preparada"],["boleto","Boleto ou Pix dos honorários enviado"]];
+function p43Fech(c){ if(!c.fech || typeof c.fech!=="object") c.fech={}; if(!c.fech.prep || typeof c.fech.prep!=="object") c.fech.prep={}; return c.fech; }
+function p43Pode(){ return hjPode() || (typeof isApprover==="function" && isApprover()); }
+function p43Prep(c){
+  const prep=(c.fech && c.fech.prep) || {};
+  return `<div class="p43-prep">${P43_PREP.map(([k,n])=>`<label class="check es-ck"><input type="checkbox" data-p43="prep" data-id="${c.id}" data-k="${k}" ${prep[k]?"checked":""}> ${n} <small class="muted">· Ellen</small></label>`).join("")}</div>`;
+}
+function p43BlocoRet(c){
+  const f=c.fech || {};
+  const st = f.status==="fechou" ? `<p class="es-d0">Fechou em <b>${esc(fmtIso(f.em))}</b> (${esc(f.quem||"")}).</p>` : f.status==="nao" ? `<p class="es-d0">Não fechou em ${esc(fmtIso(f.em))} (${esc(f.quem||"")}).</p>` : "";
+  const acoes = f.status==="fechou" ? "" : p43Pode()
+    ? `<div class="es-acoes" style="margin:0 0 8px"><button class="btn sm primary" data-p43="fechou" data-id="${c.id}">Fechou → preparar a contratação</button><button class="btn sm" data-p43="nao" data-id="${c.id}">Não fechou</button></div>`
+    : `<p class="muted" style="font-size:12px;margin:0 0 6px">Quem marca "Fechou" é o Gabriel (ou um sócio).</p>`;
+  return `<div class="p43-fech"><h4 style="margin:0">Fechamento <span class="muted es-h4d">· passo do Gabriel, no retorno</span></h4>
+    <p class="muted" style="margin:4px 0 6px;font-size:12.5px">No retorno o Gabriel dá a resposta e fecha. A Ellen prepara contrato, procuração e boleto; depois o caso passa ao jurídico com o pacote.</p>
+    ${st}${acoes}${p43Prep(c)}</div>`;
+}
+const p43EsSecBase = esSecHTML;
+esSecHTML = function(c){
+  let h=p43EsSecBase(c); const col=esColDe(c); if(!col) return h;
+  if(col.k==="RET"){
+    const m=`<div class="df"><label>Pasta do cliente`;
+    if(h.indexOf(m)>=0) h=h.replace(m, p43BlocoRet(c)+m);
+  } else if(col.k==="FECH"){
+    const m=`<p class="muted es-dica">`;
+    const nota=`<p class="es-dica p43-nota">O fechamento é do Gabriel, no Retorno${c.fech&&c.fech.status==="fechou"?" (fechou em "+esc(fmtIso(c.fech.em))+")":""}. Aqui a Ellen prepara contrato, procuração e boleto e passa ao jurídico com o pacote.</p>${p43Prep(c)}`;
+    h = h.indexOf(m)>=0 ? h.replace(m, nota+m) : h.replace(`</h4>`, `</h4>`+nota);
+  }
+  return h;
+};
+document.addEventListener("change", e=>{
+  const t=e.target; if(!t || !t.dataset || t.dataset.p43!=="prep") return;
+  const c=csGet(t.dataset.id); if(!c) return;
+  snap(); const f=p43Fech(c); f.prep[t.dataset.k]=!!t.checked;
+  logA((t.checked?"marcou":"desmarcou")+" “"+(P43_PREP.find(x=>x[0]===t.dataset.k)||["",t.dataset.k])[1]+"” no caso “"+c.titulo+"”");
+  save();
+});
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest("[data-p43]"); if(!b || b.dataset.p43==="prep") return;
+  e.preventDefault();
+  const c=csGet(b.dataset.id); if(!c) return;
+  const a=b.dataset.p43;
+  if(a==="fechou" || a==="nao"){
+    if(!p43Pode()){ toast("Quem marca o fechamento é o Gabriel ou um sócio."); return; }
+    const fechou=a==="fechou"; const dest=esK(fechou?"FECH":"NC"); if(!dest){ toast("Coluna não encontrada."); return; }
+    snap(); const f=p43Fech(c); f.status=fechou?"fechou":"nao"; f.quem=ui.me||"?"; f.em=isoDia();
+    if(!Array.isArray(c.registros)) c.registros=[];
+    c.registros.push({id:uid(), t:Date.now(), quem:ui.me||"?", tipo:"Fechamento", data:isoDia(), txt:fechou?"Fechou no retorno. A Ellen prepara contrato, procuração e boleto.":"Não fechou no retorno."});
+    logA((fechou?"fechou":"não fechou")+" no retorno o caso “"+c.titulo+"”");
+    save();
+    esMover(c, dest.id);
+    const cc=csGet(c.id); if(cc && $("#modalRoot .modal")) { closeModal(); csModalEs(cc); }
+    toast(fechou?"Fechou. O caso foi para a etapa 5: a Ellen prepara contrato, procuração e boleto.":"Marcado como não fechou. O histórico fica para follow-up.", ()=>{ undo(); render(); });
+  }
+});
+
+/* ---------- Ellen em Prazos: vê o Protocolo da semana inteiro, só para acompanhar e cobrar ---------- */
+const P43_PT_BLOQ = ["peca","prot","ok","okDet","int-","int+","link","sug","nome","desfaz","importar","cancela"];
+const p43AdSocioBase = adSocio;
+adSocio = function(){ return (ui.p43.lendo && ui.papel==="equipe") ? true : p43AdSocioBase(); };
+const p43ProtViewBase = protView;
+protView = function(){
+  if(ui.papel!=="equipe") return p43ProtViewBase();
+  ui.p43.lendo=true; let h=""; try{ h=p43ProtViewBase(); } finally { ui.p43.lendo=false; }
+  h=h.replace(/<div class="pt-passos">[\s\S]*?<\/div>\s*/g, "")
+     .replace(/<button class="btn sm primary pt-prot"[^>]*>Protocolar<\/button>/g, "")
+     .replace(/<button class="lnk pt-link" data-pt="link"[^>]*>[^<]*<\/button>/g, "")
+     .replace(/<button class="btn primary" data-pt="importar">Importar semana<\/button>/, "")
+     .replace(/<button class="lnk" data-pt="desfaz"[^>]*>desfazer<\/button>/g, "")
+     .replace(/<button class="lnk" data-pt="sug"[^>]*>[^<]*<\/button>/g, "")
+     .replace(/<div class="pt-ev">[\s\S]*?<\/div>/g, "");
+  const nota=`<div class="p43-nota-ellen"><b>Você acompanha e cobra.</b> Quem protocola é o responsável de cada prazo (Alan ou Evaldo). <button class="btn sm" data-pc2="wa" data-n="Alan">Cobrar Alan no WhatsApp</button></div>`;
+  const m=`<div class="pt-modos">`;
+  return h.indexOf(m)>=0 ? h.replace(m, nota+m) : nota+h;
+};
+document.addEventListener("click", e=>{
+  if(ui.papel!=="equipe") return;
+  const b=e.target.closest && e.target.closest("[data-pt]"); if(!b) return;
+  if(P43_PT_BLOQ.includes(b.dataset.pt)){ e.preventDefault(); e.stopImmediatePropagation(); toast("Só o responsável protocola. Você pode acompanhar e cobrar."); }
+}, true);
+const p43RenderBase = render;
+render = function(){ p43RenderBase(); try{ document.body.classList.toggle("p43-ellen", ui.papel==="equipe"); }catch(e){} };
+
+/* ---------- Hoje da Ellen: cartão do Protocolo da semana, para acompanhar ---------- */
+const p43HjeDuranteBase = hjeDurante;
+hjeDurante = function(){
+  let h=p43HjeDuranteBase();
+  let p=null; try{ ui.p43.lendo=true; p=hjProt(); }catch(e){ p=null; } finally { ui.p43.lendo=false; }
+  if(!p) return h;
+  const card=`<div class="hj-cd" id="p43Prot"><div class="hj-n">Protocolo da semana<span class="hj-grow"></span><span>acompanhar e cobrar</span></div>
+    ${p.L.length?`<div class="hj-linha" style="margin:0"><span class="hj-barra"><i style="width:${Math.round(p.feitos*100/p.L.length)}%"></i></span><span>${p.feitos} de ${p.L.length} protocolados</span>${p.hj?`<span class="hj-mu">· <b>${p.hj}</b> para hoje ou atrasado${p.hj>1?"s":""}</span>`:""}</div>
+      ${p.prox?`<div class="hj-mu" style="margin-top:6px">Próximo: ${esc(p.prox.prot.cod)} · ${esc(pzLabel(p.prox))} · ${esc(p.prox.resp||"Alan")}</div>`:""}
+      <div class="hj-linha"><button class="hj-l" data-pt="abrir">Ver a semana</button><button class="hj-l" data-pc2="wa" data-n="Alan">Cobrar Alan no WhatsApp</button></div>`
+    :`<div class="hj-mu">Nenhuma semana de protocolo importada.</div>`}</div>`;
+  const m=`<div class="hj-cd"><div class="hj-n">Agenda do Gabriel</div>`;
+  return h.indexOf(m)>=0 ? h.replace(m, card+m) : h;
+};
+(function(){ const st=document.createElement("style"); st.id="p43Css"; st.textContent=
+   ".p43-fech{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 12px;background:var(--accent-soft,rgba(13,92,99,.06))}.p43-prep{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}.p43-nota{margin-top:-2px}"
+ + ".p43-nota-ellen{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0 0 10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:13px}"
+ + ".p43-ellen #ptDet .pd-passos li:nth-child(n+2) .pd-bts,.p43-ellen #ptDet .pd-f,.p43-ellen #ptDet .pd-feito .lnk,.p43-ellen #ptDet .pd-passos li:nth-child(1) .pd-bts button{display:none!important}";
+ document.head.appendChild(st); })();
+/* ================= fim do Pacote 43 · ESTEIRA AJUSTADA ================= */
+
+
 /* ================= INÍCIO ================= */
 render();
 updUndo();
