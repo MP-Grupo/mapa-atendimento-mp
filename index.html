@@ -17603,6 +17603,53 @@ document.addEventListener("click", e=>{
 @media (prefers-reduced-motion:reduce){.p61-sec{transition:none}}
 `; document.head.appendChild(st); })();
 /* ================= fim do Pacote 61 · RECEPÇÃO DA VERA ================= */
+/* ================= Pacote 62 · AJUSTES VISUAIS: BUSCA LEGÍVEL E RECEPÇÃO NO PADRÃO DA FOLHA (29/11/2026, modo teste) ================= */
+/* Dois acertos pedidos pelo Gabriel em 29/11 depois dos Pacotes 60 e 61: */
+/* (1) a janela da busca (Ctrl K) ficava transparente por cima da faixa escura da Hoje; passa a ter fundo sólido, claro ou escuro */
+/*     conforme o tema, para todos. (2) a Recepção da Vera sai do cartão escuro e entra no padrão visual aprovado (Folha + visual C): */
+/*     faixa escura só no topo, cartões claros como os da Hoje, etiquetas e botão verde como na Hoje. Só CSS e uma classe a mais na */
+/*     janela; nenhum dado muda, nada é gravado. */
+const p62VeraAbrirBase = mpeVeraAbrir;
+mpeVeraAbrir = function(manual){
+  p62VeraAbrirBase.apply(this, arguments);
+  const v=document.querySelector("#mpeVera .p61-v"); if(v) v.classList.add("hj-tok","p62-v");
+};
+(function(){ const st=document.createElement("style"); st.id="p62Css"; st.textContent=`
+/* busca (Ctrl K): fundo sólido e texto legível em qualquer tela */
+.pal{background:#ffffff;color:#1f2328;border:1px solid #e6e6e2;box-shadow:0 24px 60px rgba(0,0,0,.28)}
+.pal input{color:#1f2328;border-bottom-color:#e6e6e2}
+.pal li{color:#1f2328}.pal li small{color:#6b7075}.pal li.on{background:#eef4f3}
+html[data-theme='dark'] .pal{background:#212225;color:#cdced1;border-color:#303136}
+html[data-theme='dark'] .pal input{color:#cdced1;border-bottom-color:#303136}
+html[data-theme='dark'] .pal li{color:#cdced1}html[data-theme='dark'] .pal li small{color:#909297}html[data-theme='dark'] .pal li.on{background:#2a3a37}
+.pal-bg{background:rgba(10,20,24,.45);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+/* recepção da Vera no padrão da Folha */
+.p62-v{background:var(--hb);color:var(--ht);border:1px solid var(--hl);box-shadow:0 30px 90px rgba(0,0,0,.35);font-family:'Geist','Segoe UI',system-ui,sans-serif;-webkit-backdrop-filter:none;backdrop-filter:none}
+.p62-v .p61-corpo{padding:14px 18px 2px;background:var(--hb)}
+.p62-v .p61-sec{background:var(--hc);border:1px solid var(--hl);border-radius:16px;box-shadow:0 1px 2px rgba(0,0,0,.06);padding:14px 16px}
+.p62-v .p61-sec h3{color:var(--hm);font-size:11.5px;letter-spacing:.06em}
+.p62-v .p61-sec h3 span{color:var(--hm)}
+.p62-v .p61-alerta{border-color:var(--hl);box-shadow:inset 3px 0 0 var(--hr),0 1px 2px rgba(0,0,0,.06)}
+.p62-v .p61-alerta h3{color:var(--hr)}
+.p62-v .p61-ok{box-shadow:inset 3px 0 0 var(--ha),0 1px 2px rgba(0,0,0,.06)}.p62-v .p61-ok h3{color:var(--ha)}
+.p62-v .p61-ls{counter-reset:n}
+.p62-v .p61-ls li{border-top:1px solid var(--hl);counter-increment:n;display:flex;align-items:center;gap:8px}
+.p62-v .p61-ls li::before{content:counter(n);font-size:11px;color:var(--hm);min-width:14px;text-align:right}
+.p62-v .p61-it{color:var(--ht);font-size:13.5px;padding:8px 6px;border-radius:10px}
+.p62-v .p61-it:hover{background:var(--hs)}
+.p62-v .p61-h{color:var(--hm)}.p62-v .p61-ha,.p62-v .p61-mu{color:var(--hm)}
+.p62-v .p61-tag{border:1px solid var(--hl);color:var(--hm);background:transparent}
+.p62-v .p61-tag.at{color:var(--hr);border-color:var(--hr)}
+.p62-v .p61-tag.pz,.p62-v .p61-tag.dec{color:#9a7a1f;border-color:#d8bd6a}
+html[data-theme='dark'] .p62-v .p61-tag.pz,html[data-theme='dark'] .p62-v .p61-tag.dec{color:#e7c35d;border-color:#8a7430}
+.p62-v .p61-tag.tf{color:var(--ha);border-color:var(--ha)}
+.p62-v .p61-l{color:var(--ha);opacity:1}
+.p62-v .p61-vb{padding:10px 18px 0;background:var(--hb)}
+.p62-v .p61-entrar{background:var(--ha);color:var(--ho);border:1px solid var(--ha);font-weight:600;border-radius:12px;height:44px;flex:0 0 auto;min-width:200px;margin-left:auto}
+.p62-v .mpe-vn{color:var(--hm);background:var(--hb);padding:0 18px 14px;text-align:right}
+.p62-v .p61-hero{border-bottom:1px solid var(--hl)}
+`; document.head.appendChild(st); })();
+/* ================= fim do Pacote 62 · AJUSTES VISUAIS ================= */
 /* ================= INÍCIO ================= */
 render();
 updUndo();
