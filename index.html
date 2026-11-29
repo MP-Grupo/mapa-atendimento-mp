@@ -15967,6 +15967,95 @@ document.addEventListener("click", e=>{
 /* ================= fim do Pacote 41 · PASSAR AO JURÍDICO ================= */
 
 
+/* ================= Pacote 52 · PRAZOS E AUDIÊNCIAS: audiências do Gabriel; Ellen avisa o cliente depois do protocolo (decisões de 29/11/2026, modo teste) ================= */
+/* Audiências novas nascem com o Gabriel como responsável (ele pode trocar); as abertas que ainda estão com o padrão "Alan" ele puxa com um botão. */
+/* Audiência tem lugar para o roteiro de preparação (prazos[].roteiro) e botão que monta o pedido de preparação para o Agente de Produção. */
+/* Depois de cada protocolo, nasce para a Ellen a tarefa "Avisar o cliente" com a mensagem pronta; ela marca "Avisei". Ela nunca protocola (Pacote 43). */
+/* Novo, aditivo: prazos[].roteiro, prazos[].respAud, prazos[].prot.avisoCliente {pendente, em, quem}; tarefas com origem "aviso-protocolo". */
+const P52_T0 = Date.parse("2026-11-29T00:00:00");
+function p52Master(){ return (typeof souMasterReal==="function") ? souMasterReal() : ui.papel==="master"; }
+function p52Aud(){ return pzAll().map(pzN).filter(p=>p.tipo==="audiencia"); }
+const p52SaveBase = save;
+save = function(){
+  try{ pzAll().forEach(p=>{ if(p.tipo==="audiencia" && !p.respAud && (p.t||0)>=P52_T0){ if(!p.resp || p.resp==="Alan") p.resp="Gabriel"; p.respAud=1; } }); }catch(e){}
+  return p52SaveBase.apply(this, arguments);
+};
+function p52Caso(p){ try{ return (typeof p35CasoDe==="function") ? p35CasoDe(p) : null; }catch(e){ return null; } }
+function p52Cliente(p){ const c=p52Caso(p); if(c && esPrimeiro(c)) return esPrimeiro(c); const s=(typeof p40Partes==="function")?p40Partes(p.partes):String(p.partes||""); return s.split(/\s+x\s+/i)[0]||"tudo bem"; }
+function p52MsgAviso(p){
+  const P=p.prot||{}; const peca=[P.classe, P.evento].filter(Boolean).join(" · ") || "a peça";
+  return "Olá, "+p52Cliente(p)+"! Passando para avisar: hoje protocolamos "+peca+" no seu processo"+(p.processo?" ("+p.processo+")":"")+". Agora é aguardar a movimentação da Justiça; assim que houver novidade, eu aviso. Qualquer dúvida, estou à disposição.";
+}
+function p52PromptPrep(p){
+  const c=p52Caso(p);
+  return "[Agente de Produção] Preparação de audiência · pedido de "+(ui.me||"?")+" em "+fmtIso(isoDia())+"\nProcesso: "+(p.processo||"")+"\nAudiência: "+(p.data?fmtIso(p.data):"sem data")+(p.hora?" às "+p.hora:"")+"\n"+(c?"Caso no Mapa: "+c.titulo+(esPrimeiro(c)?" · cliente "+esPrimeiro(c):"")+"\n":"")+(p.texto?"Pauta/publicação: "+p.texto+"\n":"")+"\nMonte o roteiro de preparação (skill preparacao-audiencia-mp): pontos a provar, perguntas para as partes e testemunhas, documentos a levar, riscos e o que combinar com o cliente antes. Leia o processo inteiro na pasta 03; jurisprudência só com \"a conferir\"; cliente só com iniciais. Salve em 06 Resultados da IA e grave o resumo no Mapa com [Agente de Produção].";
+}
+/* ---------- Janela do prazo: roteiro de preparação ---------- */
+const p52PzModal2Base = pzModal2;
+pzModal2 = function(p){
+  p52PzModal2Base(p);
+  const f=$("#modalRoot .modal .cb-form"); if(!f) return;
+  f.insertAdjacentHTML("beforeend", `<div class="df cb-span"><label>Roteiro de preparação (audiência ou perícia)</label><textarea class="inp" id="p52Rot" style="min-height:70px" placeholder="Pontos a provar, perguntas, documentos a levar, o que combinar com o cliente">${esc(p.roteiro||"")}</textarea><div class="row" style="gap:6px;margin-top:4px"><button class="btn sm" data-p52="prep" data-id="${p.id}">Copiar pedido de preparação (Agente de Produção)</button><small class="muted">Audiências são, em regra, do Gabriel; o responsável acima pode ser trocado.</small></div></div>`);
+  const bt=$("#modalRoot .modal .mfoot .btn.primary");
+  if(bt) bt.addEventListener("click", ()=>{ const t=$("#p52Rot"); if(!t) return; const v=t.value.trim(); if(v!==(p.roteiro||"")) p.roteiro=v; }, true);
+};
+/* ---------- Prazos e publicações: botão para o Gabriel puxar as audiências abertas ---------- */
+const p52PrazosBase = viewPrazos2;
+viewPrazos2 = function(){
+  let h=p52PrazosBase(); if(!p52Master()) return h;
+  const n=p52Aud().filter(p=>!p.done && (!p.resp || p.resp==="Alan")).length; if(!n) return h;
+  return h.replace(/(<section class="pz-g"><h3>Audiências e perícias <span class="muted">\d+<\/span>)/, `$1 <button class="btn sm" data-p52="puxar">Puxar as ${n} sem dono para o Gabriel</button>`);
+};
+/* ---------- Hoje do Gabriel: audiências dos próximos 14 dias ---------- */
+const p52DuranteBase = hjDurante;
+hjDurante = function(){
+  let h=p52DuranteBase(); if(!(typeof p36Gabriel==="function" && p36Gabriel())) return h;
+  const L=p52Aud().filter(p=>!p.done && p.data && pzDias(p)>=-1 && pzDias(p)<=14 && (p.resp||"Gabriel")==="Gabriel").sort((a,b)=>a.data.localeCompare(b.data)||String(a.hora||"").localeCompare(String(b.hora||"")));
+  const card=`<div class="hj-cd" id="p52Aud"><div class="hj-n">Suas audiências · próximos 14 dias<span class="hj-grow"></span><span>${L.length?L.length+" marcada"+(L.length>1?"s":""):"nenhuma"}</span></div>
+    <ul class="hj-lista" style="margin:0">${L.map(p=>{ const c=p52Caso(p); return `<li><span class="hj-h">${esc(fmtIso(p.data))}${p.hora?" "+esc(p.hora):""}</span><span class="hj-x">${esc(p.processo||p.caso||"")}${c?` · <button class="hj-l hj-sub" data-act="csAbrir" data-id="${c.id}">${esc(String(c.titulo||"").slice(0,40))}</button>`:""} <span class="hj-mu">· ${p.roteiro?"roteiro pronto":"<b>sem roteiro de preparação</b>"}</span></span><span class="p36-acts"><button class="hj-l" data-act="pzEdit2" data-id="${p.id}">Abrir</button><button class="hj-l" data-p52="prep" data-id="${p.id}">Preparar</button></span></li>`; }).join("")||`<li><span class="hj-x hj-mu">Nenhuma audiência sua nos próximos 14 dias.</span></li>`}</ul></div>`;
+  const m=`<div class="hj-cd"><div class="hj-n">Agenda de hoje</div>`;
+  return h.indexOf(m)>=0 ? h.replace(m, card+m) : h;
+};
+/* ---------- Depois do protocolo: tarefa e mensagem para a Ellen avisar o cliente ---------- */
+const p52ConfirmarBase = protConfirmar;
+protConfirmar = function(p, v){
+  const r=p52ConfirmarBase(p, v);
+  try{
+    const P=p.prot; if(P && !P.avisoCliente){
+      P.avisoCliente={pendente:1, em:"", quem:""};
+      tfAll().push({id:uid(), t:Date.now(), quem:ui.me||"?", area:"", txt:"Avisar o cliente do protocolo "+(P.cod||"")+" — "+(p.processo||""), resp:"Ellen", data:isoDia(), dataComp:"", done:false, status:"pendente", obs:"Mensagem pronta na Hoje da Ellen (Avisar clientes dos protocolos).", pessoa:"", caso:(p.casoId||""), prio:"", origem:"aviso-protocolo", prazo:p.id});
+      logA("abriu para a Ellen o aviso ao cliente do protocolo "+(P.cod||""));
+      save(); render();
+    }
+  }catch(e){ console.warn("p52", e); }
+  return r;
+};
+function p52Avisos(){ return pzAll().filter(p=>p.prot && p.prot.avisoCliente && p.prot.avisoCliente.pendente).sort((a,b)=>(b.prot.protEm||"").localeCompare(a.prot.protEm||"")); }
+function p52Avisei(p){
+  snap(); p.prot.avisoCliente={pendente:0, em:isoDia(), quem:ui.me||"?"};
+  tfAll().filter(t=>!t.done && t.origem==="aviso-protocolo" && t.prazo===p.id).forEach(t=>{ t.done=true; t.status="concluida"; t.doneEm=Date.now(); t.doneBy=ui.me||"?"; });
+  logA("avisou o cliente do protocolo "+(p.prot.cod||"")); save(); render(); toast("Aviso registrado.", ()=>{ undo(); render(); });
+}
+const p52HjeDuranteBase = hjeDurante;
+hjeDurante = function(){
+  let h=p52HjeDuranteBase(); const L=p52Avisos();
+  const card=`<div class="hj-cd" id="p52Avisar"><div class="hj-n">Avisar clientes dos protocolos<span class="hj-grow"></span><span>${L.length?L.length+" para avisar":"nada pendente"}</span></div>
+    <ul class="hj-lista" style="margin:0">${L.map(p=>`<li><span class="hj-h">${esc(p.prot.cod||"")}</span><span class="hj-x">${esc(p52Cliente(p))} <span class="hj-mu">· protocolado ${esc(fmtIso(p.prot.protEm||""))} por ${esc(p.doneBy||"")}</span></span><span class="p36-acts"><button class="hj-l" data-p52="msg" data-id="${p.id}">Copiar mensagem</button><button class="hj-l" data-p52="avisei" data-id="${p.id}">Avisei</button></span></li>`).join("")||`<li><span class="hj-x hj-mu">Quando o Alan ou o Evaldo protocolarem, o aviso ao cliente aparece aqui com a mensagem pronta.</span></li>`}</ul></div>`;
+  const m=`<div class="hj-cd"><div class="hj-n">Mensagens prontas</div>`;
+  return h.indexOf(m)>=0 ? h.replace(m, card+m) : h;
+};
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest("[data-p52]"); if(!b) return;
+  e.preventDefault(); const a=b.dataset.p52; const p=b.dataset.id ? pzAll().find(x=>x.id===b.dataset.id) : null;
+  if(a==="puxar"){ if(!p52Master()) return; snap(); let n=0; p52Aud().forEach(x=>{ if(!x.done && (!x.resp || x.resp==="Alan")){ x.resp="Gabriel"; x.respAud=1; n++; } }); logA("puxou "+n+" audiências abertas para o Gabriel"); save(); render(); toast(n+" audiências agora com o Gabriel.", ()=>{ undo(); render(); }); return; }
+  if(!p) return;
+  if(a==="prep"){ const t=$("#p52Rot"); if(t && t.value.trim()!==(p.roteiro||"")){ snap(); p.roteiro=t.value.trim(); save(); } copyText(p52PromptPrep(p), "Pedido de preparação copiado. Cole no Claude (Agente de Produção)."); return; }
+  if(a==="msg"){ copyText(p52MsgAviso(p), "Mensagem copiada. Cole no WhatsApp do cliente."); return; }
+  if(a==="avisei"){ p52Avisei(p); return; }
+});
+/* ================= fim do Pacote 52 · PRAZOS E AUDIÊNCIAS ================= */
+
+
 /* ================= INÍCIO ================= */
 render();
 updUndo();
