@@ -11,6 +11,7 @@ Atualizado em 28/11/2026, 22h50 (fim da sessão; ver `docs/HANDOFF-2026-11-28.md
 ## Dados (28/11, à noite)
 
 - Faxina gravada com "aprovado, lança": 8 tarefas de configuração concluídas (rev 950) e tarefa do Evaldo para 01/12 (rev 951). Gabriel deu baixa pela tela em 6 prazos vencidos do Protocolo (rev 957, evento "a informar"). Contagem igual à cópia das 22:29, exceto `tarefas` 159 → 160. Nada removido.
+- Conferência só leitura na noite de 28/11 (sessão nova): banco na rev 957, 51 seções, contagem igual à cópia das 22:29 (fora `tarefas` 160 e `log` 1000); contra a base de 27/11 só subiu (`eventos` 22, `tarefas` 160). `meu_papel()` existe no banco; o SQL da Ficha S1 pode rodar como está. Nada gravado.
 
 ## Versão publicada
 
@@ -54,7 +55,10 @@ Atualizado em 28/11/2026, 22h50 (fim da sessão; ver `docs/HANDOFF-2026-11-28.md
 ## Pendências
 
 - **Do Gabriel (28/11):** marcar a audiência de 24/11 como cumprida; trocar o responsável da cobrança F. T. L. × S. S. para Evaldo; Aparência › Folha › Aplicar para todos; decidir as 14 tarefas para a Ellen (`docs/estudo/LOTE-FAXINA-2026-11-28.md`); testar o Transcritor modo pasta; copiar as skills `rode-a-pasta` e `casos-parados`; testar o DJEN no navegador.
-- **Segunda 01/12:** Alan testa o link do eproc e confirma as intimações dos 6 prazos baixados (preencher o nº do evento); P14 vence 01/12.
+- **Do Gabriel, confirmadas na noite de 28/11:** marcar a audiência de 24/11 como cumprida; trocar o responsável da cobrança F. T. L. para o Evaldo; aplicar a Folha para todos; decidir as 14 tarefas da Ellen; testar o Transcritor modo pasta.
+- **Segunda 01/12:** Alan testa o link do eproc e confirma as intimações dos 6 prazos baixados (o Protocolar marcou como vinculadas sem conferência no eproc; preencher o nº do evento). Na semana de 30/11, P14 vence de fato em 01/12 e P1 e P2 vencem na segunda.
+- **Nomes completos de partes nos cards do Protocolo** (regra: só iniciais ou primeiro nome): faxina futura, com ficha própria.
+- A pasta `.claude/` fica fora de qualquer commit.
 - **Revisão do Mapa**: reorganização do menu (34 telas → 10) e limpeza, aguardando aprovação item por item. Fluxos e Painel e dados não saem.
 - **Repositório privado** (plano Team do GitHub, US$ 4/mês): decisão do Gabriel.
 - Versão para celular: planejada, ainda sem ficha.
