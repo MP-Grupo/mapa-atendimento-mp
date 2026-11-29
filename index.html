@@ -17657,6 +17657,7 @@ html[data-theme='dark'] .p62-v .p61-tag.pz,html[data-theme='dark'] .p62-v .p61-t
 /* (b) Lateral: cerca de 210 px; item de 36 px, cantos 8, 10 px de respiro, 12 px entre ícone e nome; texto 14 px (400; 500 no */
 /*     ativo); ativo na cor de destaque com fundo a 15%; ícones 18 px de contorno, traço 1,75; título de grupo 12 px, peso 500, 60%, */
 /*     sem maiúsculas forçadas; contador vermelho (20 px, 11 px negrito) só onde há pendência; botão de recolher que já existia. */
+/*     Nomes longos quebram em até duas linhas (o item cresce; o nome inteiro também fica na dica ao passar o mouse). */
 /* (c) Barra de cima com 56 px e linha fina; busca global passa a achar casos, pessoas e tarefas (e cobranças para quem pode); */
 /*     "+ Criar" único com o menu agrupado (inclui "Cliente novo do WhatsApp" quando o Pacote 63 está no ar). */
 /* Nada grava: nenhuma seção criada, removida ou renomeada; nenhuma tela removida, escondida ou renomeada. A fonte continua a do visual C. */
@@ -17876,7 +17877,8 @@ document.addEventListener("click", e=>{
 .app{grid-template-columns:220px minmax(0,1fr)}
 .rail{padding:10px 10px 20px;gap:2px}
 .ngrp{font-size:12px;font-weight:500;letter-spacing:0;text-transform:none;color:var(--fg);opacity:.6;padding:14px 10px 4px}
-.nav{height:36px;padding:0 10px;gap:12px;border-radius:8px;font-size:14px;font-weight:400;color:var(--fg)}
+.nav{min-height:36px;height:auto;padding:6px 10px;gap:12px;border-radius:8px;font-size:14px;font-weight:400;color:var(--fg);line-height:1.2}
+.nav span:not(.dot){white-space:normal;overflow:hidden;text-overflow:clip;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .nav:hover{background:var(--surface-2);color:var(--fg)}
 .nav.on{background:var(--accent-soft);background:color-mix(in srgb, var(--accent) 15%, transparent);color:var(--accent);font-weight:500}
 .nav svg{width:18px;height:18px;stroke-width:1.75}
@@ -17918,9 +17920,9 @@ body .pn-fab{left:232px}
 body.hj-lado .app{grid-template-columns:220px minmax(0,1fr)!important}
 .hj-barra-lado .hj-lado-rol{padding:4px 8px 24px}
 .hj-barra-lado .hj-g{font-size:12px;font-weight:500;color:var(--ht);opacity:.6;margin:14px 9px 4px}
-.hj-barra-lado .hj-mi{display:flex;align-items:center;gap:11px;height:36px;padding:0 9px;border-radius:8px;font-size:14px;font-weight:400;color:var(--ht);line-height:1.2;white-space:nowrap;overflow:hidden}
+.hj-barra-lado .hj-mi{display:flex;align-items:center;gap:11px;min-height:36px;height:auto;padding:6px 9px;border-radius:8px;font-size:14px;font-weight:400;color:var(--ht);line-height:1.2;white-space:normal;overflow:hidden}
 .hj-barra-lado .hj-mi svg{width:18px;height:18px;flex:none;stroke-width:1.75}
-.hj-barra-lado .hj-mi .p64-t{overflow:hidden;text-overflow:ellipsis;flex:1 1 auto;min-width:0;text-align:left}
+.hj-barra-lado .hj-mi .p64-t{flex:1 1 auto;min-width:0;text-align:left;white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .hj-barra-lado .hj-mi:hover{background:var(--hs)}
 .hj-barra-lado .hj-mi.on,html[data-theme='dark'] .hj-barra-lado .hj-mi.on{background:color-mix(in srgb, var(--ha) 15%, transparent);color:var(--ha);font-weight:500}
 .p64-dot{margin-left:auto;flex:none;min-width:20px;height:20px;border-radius:99px;background:var(--hr,#b4553f);color:#fff;font-size:11px;font-weight:700;display:inline-grid;place-items:center;padding:0 6px;line-height:1}
