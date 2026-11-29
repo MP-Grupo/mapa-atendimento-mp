@@ -15229,6 +15229,97 @@ document.addEventListener("click", e=>{
 /* ================= fim do Pacote 36 · DECISÕES DE HOJE + FAXINA GUIADA ================= */
 
 
+/* ================= Pacote 38 · BOTÕES QUE TRAVAM: responsável da cobrança em 1 clique, "Cumprida" visível em Prazos, delegar tarefas em lote (28/11/2026, modo teste) ================= */
+/* Nada novo no documento: usa cobrancas[].resp e hist, prazos[].done e tarefas[].resp, enc, data e dataComp, que já existem. */
+ui.p38 = ui.p38 || {sel:false, ids:{}};
+
+/* ---------- Cobrança: trocar o responsável em 1 clique, na ficha ---------- */
+const p38CbVerBase = cbVer;
+cbVer = function(id){
+  p38CbVerBase(id); const c=cbGet(id); if(!c) return;
+  const top=$("#modalRoot .cb-top"); if(!top || $("#p38Resp")) return;
+  top.insertAdjacentHTML("afterend", `<div class="p38-resp" id="p38Resp"><span class="muted">Responsável:</span>${CB_RESP.map(n=>`<button class="p38-pill${c.resp===n?" on":""}" data-p38="cbResp" data-id="${c.id}" data-v="${n}">${n}</button>`).join("")}<span class="muted" style="font-size:12px">· troca na hora e fica no histórico</span></div>`);
+};
+
+/* ---------- Prazos e publicações: botão "Cumprida" visível na linha (audiência) e "Cumprido" (prazo) ---------- */
+const p38PrazosBase = viewPrazos2;
+viewPrazos2 = function(){
+  const h=p38PrazosBase();
+  if(ui.prot && ui.prot.modo==="semana") return h;
+  /* O botão entra dentro da coluna da data, para não desalinhar a linha (que é uma grade de 4 colunas). */
+  return h.replace(/(<input type="checkbox" data-act="pzDone" data-id="([^"]+)" ?(checked)? aria-label="Cumprido">\s*<div class="pz-when">)([\s\S]*?)(<\/div>)/g, (m, ini, id, chk, meio, fim)=>{
+    const p=pzAll().find(x=>x.id===id); const aud=p && p.tipo==="audiencia";
+    return ini+meio+`<button class="btn sm p38-ok${chk?" re":""}" data-act="pzDone" data-id="${id}" title="${chk?"Reabrir":"Marcar como "+(aud?"cumprida":"cumprido")}">${chk?"Reabrir":aud?"Cumprida":"Cumprido"}</button>`+fim;
+  });
+};
+
+/* ---------- Tarefas: selecionar várias e delegar (ou dar nova data) de uma vez ---------- */
+function p38Sel(){ return Object.keys(ui.p38.ids).filter(id=>ui.p38.ids[id]).map(id=>tfAll().find(t=>t.id===id)).filter(t=>t && !t.done); }
+const p38TcItemBase = tcItem;
+tcItem = function(t){
+  const h=p38TcItemBase(t);
+  if(!ui.p38.sel || t.done) return h;
+  return h.replace(`<input type="checkbox" data-act="tfDone2"`, `<input type="checkbox" class="p38-ck" data-p38="sel" data-id="${t.id}" ${ui.p38.ids[t.id]?"checked":""} aria-label="Selecionar para o lote"><input type="checkbox" data-act="tfDone2"`);
+};
+const p38TarefasBase = viewTarefas2;
+viewTarefas2 = function(){
+  const h=p38TarefasBase();
+  const n=p38Sel().length;
+  const L=tcFiltradas().filter(t=>!t.done); const at=L.filter(t=>tfAtrasada(t)).length;
+  const bar = ui.p38.sel
+    ? `<div class="p38-bar" id="p38Bar"><b>${n} selecionada${n===1?"":"s"}</b>
+        <button class="lnk" data-p38="todasAtr">Marcar as ${at} atrasadas do filtro</button><button class="lnk" data-p38="todas">Marcar todas (${L.length})</button><button class="lnk" data-p38="limpar">Limpar</button><span class="grow"></span>
+        <span class="muted">Delegar para</span><select class="inp" id="p38Para" style="width:auto">${TF_RESP.filter(r=>r!=="Sócios").map(r=>`<option ${r==="Ellen"?"selected":""}>${r}</option>`).join("")}</select>
+        <span class="muted">com a data</span><input class="inp" type="date" id="p38Data" value="${esc(p36ProxUtil())}" style="width:auto">
+        <button class="btn sm primary" data-p38="delegar" ${n?"":"disabled"}>Delegar${n?" "+n:""}</button><button class="btn sm" data-p38="soData" ${n?"":"disabled"}>Só a nova data</button><button class="btn sm" data-p38="sair">Fechar seleção</button></div>`
+    : `<div class="p38-bar p38-off"><button class="btn sm" data-p38="entrar">Selecionar várias para delegar ou dar nova data</button><span class="muted" style="font-size:12px">Abra um cliente, marque as tarefas e delegue todas de uma vez (ex.: as 14 da Ellen).</span></div>`;
+  const marks=['<div class="tf-box">','<p class="muted tc-res">','<div class="tc-','<section'];
+  let k=-1; marks.forEach(m=>{ const i=h.indexOf(m); if(i>=0 && (k<0 || i<k)) k=i; });
+  return k>=0 ? h.slice(0,k)+bar+h.slice(k) : h+bar;
+};
+function p38Aplicar(delegar){
+  const L=p38Sel(); if(!L.length){ toast("Marque pelo menos uma tarefa."); return; }
+  const para=delegar ? ($("#p38Para")||{}).value : ""; const data=($("#p38Data")||{}).value||"";
+  if(!delegar && !data){ toast("Escolha a data."); return; }
+  snap();
+  const quem=(ui.vcReal?ui.vcReal.me:ui.me)||"?";
+  L.forEach(t=>{
+    if(para && t.resp!==para){ t.resp=para; t.enc={quem, em:Date.now(), tipo:"tarefa", lote:true}; }
+    if(data){ if(t.dataComp || !t.data) t.dataComp=data; else t.data=data; }
+  });
+  logA((para?"delegou "+L.length+" tarefas para "+para:"deu nova data a "+L.length+" tarefas")+(data?" ("+fmtIso(data)+")":"")+" em lote");
+  ui.p38.ids={}; save(); render();
+  toast((para?L.length+" tarefas delegadas para "+para:L.length+" tarefas com nova data")+(data?" para "+fmtIso(data):"")+".", ()=>{ undo(); render(); });
+}
+document.addEventListener("change", e=>{ const t=e.target; if(t && t.dataset && t.dataset.p38==="sel"){ ui.p38.ids[t.dataset.id]=!!t.checked; const b=$("#p38Bar b"); if(b){ const n=p38Sel().length; b.textContent=n+" selecionada"+(n===1?"":"s"); } const d=$("[data-p38='delegar']"), s=$("[data-p38='soData']"); const n=p38Sel().length; if(d){ d.disabled=!n; d.textContent="Delegar"+(n?" "+n:""); } if(s) s.disabled=!n; } });
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest("[data-p38]"); if(!b || b.dataset.p38==="sel") return;
+  e.preventDefault();
+  const a=b.dataset.p38;
+  if(a==="cbResp"){
+    const c=cbGet(b.dataset.id); if(!c) return; const v=b.dataset.v; if(c.resp===v) return;
+    snap(); const antes=c.resp||"—"; c.resp=v; cbHist(c, "Responsável: "+antes+" → "+v+" (troca rápida)");
+    logA("trocou o responsável da cobrança de “"+(c.credor||"")+"” para "+v);
+    cbRefaz(c.id); toast("Responsável agora é "+v+".", ()=>{ undo(); render(); }); return;
+  }
+  if(a==="entrar"){ ui.p38.sel=true; render(); return; }
+  if(a==="sair"){ ui.p38.sel=false; ui.p38.ids={}; render(); return; }
+  if(a==="limpar"){ ui.p38.ids={}; render(); return; }
+  if(a==="todas"){ tcFiltradas().filter(t=>!t.done).forEach(t=>ui.p38.ids[t.id]=true); render(); return; }
+  if(a==="todasAtr"){ tcFiltradas().filter(t=>!t.done && tfAtrasada(t)).forEach(t=>ui.p38.ids[t.id]=true); render(); return; }
+  if(a==="delegar"){ p38Aplicar(true); return; }
+  if(a==="soData"){ p38Aplicar(false); return; }
+});
+(function(){ const st=document.createElement("style"); st.id="p38Css"; st.textContent=
+   ".p38-resp{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0 10px}"
+ + ".p38-pill{font:inherit;font-size:12.5px;border:1px solid var(--line);background:none;color:var(--text);border-radius:99px;padding:3px 10px;cursor:pointer}.p38-pill.on{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}"
+ + ".p38-ok{margin-top:4px;white-space:nowrap;font-size:11.5px;padding:2px 8px}.p38-ok.re{opacity:.7}.pz-when .p38-ok{display:inline-block}"
+ + ".p38-bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:0 0 12px;background:var(--panel,var(--card,transparent))}.p38-bar.p38-off{border-style:dashed}"
+ + ".p38-ck{accent-color:var(--accent);width:16px;height:16px;margin-right:2px}";
+ document.head.appendChild(st); })();
+/* ================= fim do Pacote 38 · BOTÕES QUE TRAVAM ================= */
+
+
 /* ================= INÍCIO ================= */
 render();
 updUndo();
