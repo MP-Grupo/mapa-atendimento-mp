@@ -15,7 +15,7 @@ Atualizado em 28/11/2026, 23h20 (ver `docs/HANDOFF-2026-11-28.md`). Banco na **r
 
 ## Versão publicada
 
-- **Pacote 35 · Prazos adiantados + caso no prazo** — 28/11/2026, 23h, commit de merge `bb04cdd` no `main` (código em `bc29d2a`; ver `docs/fichas/FICHA-08-PRAZOS-ADIANTADOS.md`, seção 7). Antecipado de domingo para sexta à noite com "aprovado, publica" do Gabriel.
+- **Pacote 35 · Prazos adiantados + caso no prazo** — 28/11/2026, 23h, commit de merge `bb04cdd` no `main` (código em `bc29d2a`; ver `docs/fichas/FICHA-08-PRAZOS-ADIANTADOS.md`, seção 7). Antecipado de domingo para sábado à noite com "aprovado, publica" do Gabriel.
   - Ficha do caso: nº do processo, responsável jurídico (Alan ou Evaldo), "Em conjunto com o Grupo" e seção "Prazos deste caso". Prazo: select "Caso no Mapa" (`casoId`). Importar semana: aliases `tipo`, `eproc`, `caso`, `grau`. Card da semana, card completo e Sala do Alan: botão "Abrir no eproc", selo "minuta pronta, validar", caso ligado; ao marcar Peça pronta com minuta, pergunta "o que você mudou?" (`prot.ajuste`).
   - Tudo aditivo, dentro de `casos[]` e `prazos[].prot`. Nenhuma seção criada, removida ou renomeada; o pacote não grava nada sozinho. Cópia das 22:57 em `Dropbox/backup/Mapa/`; contagem igual antes e depois (51 seções, rev 958).
   - **Pendente:** o Alan testa o link do eproc na segunda (se não abrir logado, muda uma linha em `protEprocUrl`).
@@ -60,9 +60,9 @@ Atualizado em 28/11/2026, 23h20 (ver `docs/HANDOFF-2026-11-28.md`). Banco na **r
 
 ## Pendências
 
-- **Do Gabriel (28/11):** marcar a audiência de 24/11 como cumprida; trocar o responsável da cobrança F. T. L. × S. S. para Evaldo; Aparência › Folha › Aplicar para todos; decidir as 14 tarefas para a Ellen (`docs/estudo/LOTE-FAXINA-2026-11-28.md`); testar o Transcritor modo pasta; copiar as skills `rode-a-pasta` e `casos-parados`; testar o DJEN no navegador.
+- **Do Gabriel (28/11):** marcar a audiência de 24/11 como cumprida; trocar o responsável da cobrança F. T. L. × S. S. para Evaldo; Aparência › Folha › Aplicar para todos; decidir as 14 tarefas para a Ellen (`docs/estudo/LOTE-FAXINA-2026-11-28.md`); testar o Transcritor modo pasta; agendar "Vera · Casos parados" segunda 7h (as skills já estão instaladas); testar o DJEN no navegador.
 - **Do Gabriel, confirmadas na noite de 28/11:** marcar a audiência de 24/11 como cumprida; trocar o responsável da cobrança F. T. L. para o Evaldo; aplicar a Folha para todos; decidir as 14 tarefas da Ellen; testar o Transcritor modo pasta.
-- **Segunda 01/12:** Alan testa o link do eproc e confirma as intimações dos 6 prazos baixados (o Protocolar marcou como vinculadas sem conferência no eproc; preencher o nº do evento). Na semana de 30/11, P14 vence de fato em 01/12 e P1 e P2 vencem na segunda.
+- **Segunda 30/11:** Alan testa o link do eproc e confirma as intimações dos 6 prazos baixados (o Protocolar marcou como vinculadas sem conferência no eproc; preencher o nº do evento). Na semana de 30/11, P1 e P2 vencem na segunda, 30/11, e P14 vence na terça, 01/12.
 - **Nomes completos de partes nos cards do Protocolo** (regra: só iniciais ou primeiro nome): faxina futura, com ficha própria.
 - A pasta `.claude/` fica fora de qualquer commit.
 - **Revisão do Mapa**: reorganização do menu (34 telas → 10) e limpeza, aguardando aprovação item por item. Fluxos e Painel e dados não saem.
