@@ -1,10 +1,11 @@
 # Estado atual do Mapa
 
-Atualizado em 29/11/2026, 01h40 (ver `docs/HANDOFF-2026-11-28.md`). Banco na **rev 960**.
+Atualizado em 29/11/2026, 02h30 (ver `docs/HANDOFF-2026-11-28.md`). Banco na **rev 960**.
 
 ## Em teste, não publicado (28/11)
 
-- Pacotes 41 a 45: **publicados em 29/11, 01h00 a 01h35** (abaixo). Próxima fila (regras do retorno, Como trabalhamos em profundidade, Equipe com faz e nunca faz) em ramos de teste; ver `docs/HANDOFF-2026-11-28.md`, seção 2.
+- **Pacotes 46, 47 e 48** (fila de 29/11, 02h), um ramo cada, testados na cópia de estudo sem banco, aguardando "aprovado, publica" um por vez. Ordem recomendada: **48** (Faz / Nunca em cada agente da Equipe) → **46** (regras do retorno: mensagem de documentos sem "já começamos o estudo"; meta 5 e limite 7 dias úteis no cartão e no caso) → **47** (Como trabalhamos por dentro: 8 partes por etapa). Detalhe: `docs/fichas/FICHA-13-PACOTES-46-48.md`.
+- Regras decididas em 29/11 já gravadas em `docs/ESTEIRA-COMPLETA.md` e `docs/pops/POP-TRIAGEM-E-RETORNO.md`.
 - Desenhos prontos para decisão: `docs/estudo/VERA-ENTRADA-WHATSAPP.md` e `docs/estudo/AGENTE-COBRANCA-CONTATO.md`.
 - Skill `casos-parados` ajustada no mesmo ramo (revisões em lote não contam como andamento; Protocolado com pendência entra na lista).
 - O Pacote 35 foi publicado em 28/11 à noite (abaixo).
@@ -58,6 +59,7 @@ Atualizado em 29/11/2026, 01h40 (ver `docs/HANDOFF-2026-11-28.md`). Banco na **r
 
 ## Últimas fichas
 
+- **Ficha 13** — Pacotes 46 a 48 (29/11/2026, em teste).
 - **Ficha 12** — Pacotes 41 a 45 (publicados em 29/11/2026).
 - **Ficha 11** — tela Equipe com os 10 agentes (aprovada em 29/11/2026; construída como Pacote 44).
 - **Ficha 10** — Pacotes 37 a 40 (publicados em 29/11/2026).
