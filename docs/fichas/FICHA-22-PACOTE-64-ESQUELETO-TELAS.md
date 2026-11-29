@@ -14,6 +14,8 @@
 6. **Cartões** nas 3 telas: cantos 6, borda 1, 14 px de respiro, sem sombra. Botão principal com 32 px, cantos 8, texto 14 peso 500. **Fonte:** a do visual C (Geist), sem troca.
 7. **Nada removido, escondido ou renomeado.** Os grupos e nomes do menu são os de hoje; a mudança de agrupamento espera a aprovação da lista.
 
+8. **Estendido às demais telas (29/11, 18h, commit `d1785bc`):** o mesmo esqueleto entrou em **Prazos e publicações**, **Pessoas** (com Ordenar: nome, mais recentes, mais casos), **Agenda**, **Processos administrativos**, **Lembretes**, **Recados**, **Bloco rápido** e **Ideias**. Em cada uma, o que a tela já tinha de busca, filtros e troca de visão vai para a barra; o que não tem, não aparece. Prints `p64-10-prazos-esqueleto.jpg`, `p64-11-pessoas-esqueleto.jpg`, `p64-12-processos-adm-esqueleto.jpg`.
+
 ## O que grava
 
 Nada no documento de dados. No aparelho: só `mp-p64-mini` (lateral recolhida ou aberta). Nenhuma seção criada, removida ou renomeada.

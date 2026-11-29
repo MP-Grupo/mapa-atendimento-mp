@@ -14,6 +14,11 @@
 - **66 · Caso com tudo ligado.** No alto do caso, uma régua leva em um clique a pessoa, tarefas, prazos, cobranças, pasta, recados, análise e decisões; da tarefa, do prazo e da cobrança volta-se ao caso e à pessoa; botão "Copiar ONDE ESTAMOS" no caso e em Parados no seu nome. Muda para todos (Cobranças só para quem pode; Decisões só você); nada grava. Print: `p66-1-caso-ligacoes.jpg` e `p66-4-tarefa-ligada.jpg`.
 - **67 · Modelos em tudo.** Em Tarefas, uma janela só com Modelo (uma tarefa pronta), Sequência (várias em ordem, com dono e prazo) e Recorrente; as 8 sequências da esteira aparecem como sugestões e só entram quando alguém clica Adicionar. Muda para quem cria tarefas; grava só quando a pessoa usa. Print: `p67-1-modelos-abas.jpg` e `p67-2-sequencias-sugeridas.jpg`.
 
+- **68 · Padrão das janelas.** Toda janela que abre (caso, tarefa, prazo, cobrança, pessoa, + Criar e as outras) ganha a mesma moldura das telas: caminho › título › fechar no alto, corpo que rola com cada seção num cartão, botões fixos embaixo. Era o que você apontou no print do caso criminal. Muda para todos; só moldura, nada grava. Print: `p68-1-janela-caso.jpg` e `p68-2-janela-tarefa.jpg`.
+- **69 · Tarefas: pequenos do Juridiq + "sem contrato".** Chip "Atrasadas (n)" de um clique; quem criou a tarefa recebe um post-it quando outro conclui; lápis para renomear no cartão; duas datas também na Lista; casos em produção sem "Contrato assinado" ganham a etiqueta "sem contrato" e um grupo nos Alertas da Central (hoje 25, a carteira antiga). Print: `p69-1-chip-atrasadas.jpg` e `p69-4-central-sem-contrato.jpg`.
+- **70 · Exportar nas listas.** Botão Exportar em Tarefas, Atendimentos e casos, Prazos e Pessoas: baixa uma planilha .csv (abre no Excel) com o que a tela mostra, respeitando os filtros. Lembrete: planilha com nome de cliente fica só no seu computador ou em Dropbox/backup. Print: `p70-1-exportar-tarefas.jpg`.
+- **64, a mais:** o esqueleto entrou também em Prazos, Pessoas, Agenda, Processos administrativos, Lembretes, Recados, Bloco rápido e Ideias; os nomes longos da lateral quebram em duas linhas. Print: `p64-10-prazos-esqueleto.jpg`.
+
 Os prints estão em `C:\Users\gabri\mapa-estudo\prints\`. A cópia de estudo de cada ramo abre em `http://localhost:5505/?como=Gabriel` depois de `git checkout <ramo>` e `bash C:/Users/gabri/mapa-estudo/atualizar.sh`.
 
 ## (c) Decisões que esperam por você
@@ -23,11 +28,14 @@ Os prints estão em `C:\Users\gabri\mapa-estudo\prints\`. A cópia de estudo de 
 3. **A fila do que trazer do Juridiq**, com "já tem?" e tamanho de cada item: [JURIDIQ-O-QUE-TRAZER.md](JURIDIQ-O-QUE-TRAZER.md). Só para ordenar as próximas rodadas; nada foi construído.
 4. Pequena: onde fica o "já li" do O que mudou. Está em `prefs[pessoa].novidades`, dentro do que já existe (sem seção nova). Se preferir uma seção própria, diga.
 
-## (d) Ordem recomendada para publicar 64 a 67, e o risco de cada um
+## (d) Ordem recomendada para publicar 64 a 70, e o risco de cada um
 
 1. **66 · Caso ligado** primeiro. Risco baixo: só leitura e navegação; se algo falhar, falha um botão da régua, o resto do caso continua. Desfazer em 1 passo.
 2. **65 · O que mudou** em seguida. Risco baixo: grava só `prefs[pessoa].novidades` quando alguém clica Li; a faixa pode incomodar no começo, mas fecha com um ×. Antes de publicar, eu acrescento as novidades 63 a 67 na lista.
 3. **67 · Modelos** depois. Risco baixo a médio: troca a janela dos botões Modelos e Recorrentes; nada entra nos dados sem clique. Publicar só depois de você aprovar o conteúdo das sequências, senão as sugestões aparecem sem valer.
+3a. **68 · Padrão das janelas** logo depois do 65. Risco baixo a médio: muda a moldura de todas as janelas de uma vez, mas não o conteúdo; se algo ficar estranho numa janela rara, desfazer é 1 passo. Publicar antes do 64 (combinam) e conferir no arquivo unido com o 66 (a régua do 66 passa a ficar dentro do corpo da janela).
+3b. **70 · Exportar** em seguida. Risco baixo: só lê e baixa um arquivo; nada grava.
+3c. **69 · Tarefas** depois. Risco baixo a médio: grava o título renomeado e um post-it automático; a etiqueta "sem contrato" vai aparecer em 25 casos antigos, então vale avisar o Alan e o Evaldo que é dado real, não erro.
 4. **64 · Esqueleto e lateral** por último. Risco médio: é o que mais muda de cara para todo mundo (lateral, barra de cima, três telas); o Ordenar e o Filtrar são novos para a equipe. Vale avisar antes e, se preferir, publicar numa manhã em que você possa ver a reação. Também é o que mais depende da lista do menu aprovada (não precisa esperar por ela, mas fica mais redondo junto).
 
-Todos têm desfazer em 1 passo (`git revert -m 1 <merge>`), nenhum cria, remove ou renomeia seção de dados, e cada um sobe sozinho, com cópia e contagem antes e depois.
+Resumo da ordem: **66 → 65 → 68 → 70 → 69 → 67 → 64.** Todos têm desfazer em 1 passo (`git revert -m 1 <merge>`), nenhum cria, remove ou renomeia seção de dados, e cada um sobe sozinho, com cópia e contagem antes e depois.

@@ -1,6 +1,6 @@
 # Estado atual do Mapa
 
-Atualizado em 29/11/2026, 18h00 (ver `docs/HANDOFF-2026-11-28.md`, seção 0; Pacote 63 publicado às 17h37; Pacotes 64 a 67 em teste nos ramos). No ar: **até o Pacote 63** (Ficha 16 publicada às 15h35 a 15h49; Pacote 60 às 16h14; Pacote 61 às 16h27; Pacote 62 às 16h47). Banco na **rev 990** (51 seções); cópia exata do banco (rev 990) em `Dropbox/backup/Mapa/2026-11-29-1644.json`. Banco na **rev 989** (51 seções); cópia exata do banco (rev 989) em `Dropbox/backup/Mapa/2026-11-29-1612.json`, gerada só lendo o banco e conferida pela impressão digital do documento inteiro. Regra de status de `fechamento_itens` ampliada em 29/11 às 15h00 (Ficha 15, concluída).
+Atualizado em 29/11/2026, 18h30 (ver `docs/HANDOFF-2026-11-28.md`, seção 0; Pacote 63 publicado às 17h37; Pacotes 64 a 70 em teste nos ramos, nada mais publicado). No ar: **até o Pacote 63** (Ficha 16 publicada às 15h35 a 15h49; Pacote 60 às 16h14; Pacote 61 às 16h27; Pacote 62 às 16h47). Banco na **rev 990** (51 seções); cópia exata do banco (rev 990) em `Dropbox/backup/Mapa/2026-11-29-1644.json`. Banco na **rev 989** (51 seções); cópia exata do banco (rev 989) em `Dropbox/backup/Mapa/2026-11-29-1612.json`, gerada só lendo o banco e conferida pela impressão digital do documento inteiro. Regra de status de `fechamento_itens` ampliada em 29/11 às 15h00 (Ficha 15, concluída).
 
 ## Em teste, não publicado (28/11)
 
@@ -11,6 +11,7 @@ Atualizado em 29/11/2026, 18h00 (ver `docs/HANDOFF-2026-11-28.md`, seção 0; Pa
   - **Pacote 66 · Cartão do caso com tudo ligado** (item 3), ramo `pacote-66-caso-ligado`: régua no alto do caso (Pessoa, Tarefas, Prazos, Cobranças, Pasta, Recados, Análise do agente, Decisões pendentes) com contagens; caminho de volta na tarefa, no prazo e na cobrança; Copiar ONDE ESTAMOS no caso e em Parados no seu nome. Só ligações. Ficha 24.
   - **Pacote 67 · Modelos em tudo** (item 4), ramo `pacote-67-modelos`: janela "Modelos de tarefa" com Modelo, Sequência e Recorrente sobre `tfModelos` e `recorrentes`; 8 sequências da esteira como sugestões (não gravadas). Ficha 25. **Conteúdo das sequências em `docs/estudo/SEQUENCIAS-PROPOSTA.md`, aprovar antes de valer.**
   - **Item 5 (só documento):** `docs/estudo/JURIDIQ-O-QUE-TRAZER.md`, a fila das próximas rodadas com "já tem?" e tamanho por item.
+  - **Noite de 29/11 (18h00 a 18h30), a pedido do Gabriel ("rode o máximo que puder"), três pacotes a mais, em teste, nada publicado:** **Pacote 68 · Padrão das janelas no visual C** (ramo `pacote-68-janelas`, Ficha 26: toda janela com caminho › título › fechar, corpo rolável com seções em cartões, rodapé fixo; só moldura); **Pacote 69 · Tarefas, pequenos do Juridiq + sem contrato** (ramo `pacote-69-tarefas-juridiq`, Ficha 27: chip Atrasadas, aviso a quem criou, renomear no cartão, duas datas na Lista, etiqueta "sem contrato" e grupo nos Alertas da Central); **Pacote 70 · Exportar nas listas** (ramo `pacote-70-exportar`, Ficha 28: .csv em Tarefas, Casos, Prazos e Pessoas). O **Pacote 64** foi estendido a mais oito telas (Prazos, Pessoas, Agenda, Processos administrativos, Lembretes, Recados, Bloco rápido, Ideias) e os nomes longos da lateral quebram em duas linhas. Resumo para amanhã em `docs/estudo/PARA-O-GABRIEL-30-11.md`.
 - ~~Pacote 61~~ **publicado em 29/11, 16h27** (merge `97cd6f5`; ver "Versão publicada" e `docs/fichas/FICHA-20-PACOTE-61-RECEPCAO-VERA.md`). Pendente: conferir no site a regra de uma vez por dia com o Gabriel.
 - ~~Pacote 60~~ **publicado em 29/11, 16h14** (merge `c2e0b56`; ver "Versão publicada" e `docs/fichas/FICHA-19-PACOTE-60-HOJE-VISUAL-C.md`).
 - ~~Pacotes 53 a 59~~ **publicados em 29/11, 15h35 a 15h49** (ordem 55 → 53 → 54 → 56 → 57 → 58 → 59; ver "Versão publicada" abaixo e `docs/fichas/FICHA-16-PACOTES-53-59.md`).
@@ -95,6 +96,9 @@ Atualizado em 29/11/2026, 18h00 (ver `docs/HANDOFF-2026-11-28.md`, seção 0; Pa
 
 ## Últimas fichas
 
+- **Ficha 28** — Pacote 70, Exportar nas listas (29/11/2026, em teste).
+- **Ficha 27** — Pacote 69, Tarefas: pequenos do Juridiq + etiqueta sem contrato (29/11/2026, em teste).
+- **Ficha 26** — Pacote 68, padrão das janelas no visual C (29/11/2026, em teste).
 - **Ficha 25** — Pacote 67, Modelos em tudo (29/11/2026, em teste; sequências aguardam aprovação do conteúdo).
 - **Ficha 24** — Pacote 66, cartão do caso com tudo ligado (29/11/2026, em teste).
 - **Ficha 23** — Pacote 65, "O que mudou" (29/11/2026, em teste).
