@@ -16657,6 +16657,79 @@ document.addEventListener("click", e=>{
 /* ================= fim do Pacote 49 · CENTRAL DE CONTROLE ================= */
 
 
+/* ================= Pacote 54 · ANÁLISE DO AGENTE NO CARTÃO DO CASO (29/11/2026, modo teste) ================= */
+/* No topo da janela do caso: o último andamento com canal "claude" que começa com "Análise concluída" (data, resumo em 3 linhas, link). */
+/* Se há decisão D# pendente para o caso em fechamento_itens: selo "Aguardando decisão do Gabriel". Respeita o "quem vê" do andamento. */
+/* Nada é gravado: só leitura dos andamentos do caso e das decisões pendentes (guardadas por 10 min). Nenhuma seção nova. */
+ui.p54 = ui.p54 || {L:null, em:0, carregando:false};
+function p54Master(){ return (typeof souMasterReal==="function") ? souMasterReal() : ui.papel==="master"; }
+function p54Url(link){
+  if(!link) return "";
+  if(/^https?:\/\//i.test(link)) return link;
+  const p=String(link).replace(/^\s*dropbox\s*[:]?\s*/i, "").replace(/^\/+/, "").replace(/\/+$/, "");
+  const seg=p.split("/").filter(Boolean);
+  const ult=seg[seg.length-1]||"";
+  const arquivo=/\.[a-z0-9]{2,5}$/i.test(ult);
+  const pasta=(arquivo?seg.slice(0,-1):seg).map(s=>encodeURIComponent(s)).join("/");
+  return "https://www.dropbox.com/home/"+pasta+(arquivo?"?preview="+encodeURIComponent(ult):"");
+}
+function p54Registro(c){
+  const R=((c&&c.registros)||[]).filter(r=>r && String(r.canal||"").toLowerCase()==="claude" && /^an[áa]lise conclu[íi]da/i.test(String(r.txt||r.relato||"").trim()));
+  const vis=R.filter(r=>{ try{ return (typeof adPodeVer==="function") ? adPodeVer(r) : true; }catch(e){ return true; } });
+  vis.sort((a,b)=>(b.t||0)-(a.t||0));
+  return vis[0]||null;
+}
+function p54Pendentes(cb){
+  const st=ui.p54;
+  if(st.L && Date.now()-st.em<10*60*1000){ if(cb) cb(st.L); return; }
+  if(st.carregando) return;
+  st.carregando=true;
+  const fim=L=>{ st.L=L||[]; st.em=Date.now(); st.carregando=false; if(cb) cb(st.L); };
+  if(!SB){
+    /* Cópia de estudo: lê o arquivo local; no site oficial nunca passa por aqui. */
+    try{ const x=new XMLHttpRequest(); x.open("GET","/decisoes.json",false); x.send(); fim(JSON.parse(x.responseText)); }catch(e){ fim([]); }
+    return;
+  }
+  SB.from("fechamento_itens").select("id,caso_id,codigo,dono,dia,acao").eq("status","pendente").eq("tipo","decisao")
+    .then(r=>fim(r.error?[]:(r.data||[])), ()=>fim([]));
+}
+function p54Decisao(c, L){ return (L||[]).find(d=>d && d.caso_id && String(d.caso_id)===String(c.id)) || null; }
+function p54Selo(d){ return `<span class="p54-selo">Aguardando decisão do Gabriel${d&&d.codigo?" · "+esc(d.codigo):""}</span>`; }
+function p54Html(c, r, d){
+  const quando=r.data?fmtIso(r.data):(r.t?fmtT(r.t):"");
+  const tx=String(r.txt||r.relato||"");
+  let link=r.link||"", rot="Abrir análise";
+  if(!link && d && d.acao && d.acao.link && p54Master()) link=d.acao.link;
+  if(!link && c.pastaUrl){ link=c.pastaUrl; rot="Abrir pasta"; }
+  const url=p54Url(link);
+  return `<div class="cb-sec p54-sec" id="p54Sec"><h4 style="margin:0 0 6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">Análise do agente <span class="muted" style="font-weight:400">· ${esc(quando)}${r.quem?" · lançada por "+esc(r.quem):""}</span>${d?p54Selo(d):""}</h4>
+    <div class="p54-txt">${esc(tx)}</div>
+    <div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap;align-items:center">${url?`<a class="btn sm primary" href="${esc(url)}" target="_blank" rel="noopener">${esc(rot)}</a>`:""}${tx.length>180?`<button class="btn sm" data-p54="mais">ver tudo</button>`:""}<span class="muted" style="font-size:12px">Feita pelo agente no Claude do Gabriel; a decisão é dele.</span></div></div>`;
+}
+function p54Montar(c){
+  const root=$("#modalRoot .modal"); if(!root || root.querySelector("#p54Sec")) return;
+  const r=p54Registro(c); if(!r) return;
+  const f=root.querySelector(".cb-form"); if(!f) return;
+  f.insertAdjacentHTML("beforebegin", p54Html(c, r, p54Decisao(c, ui.p54.L)));
+  p54Pendentes(L=>{
+    const s=$("#p54Sec"); if(!s) return;
+    const d=p54Decisao(c, L); if(!d || s.querySelector(".p54-selo")) return;
+    const h=s.querySelector("h4"); if(h) h.insertAdjacentHTML("beforeend", p54Selo(d));
+  });
+}
+const p54ModalBase = csModal;
+csModal = function(c, pre){ p54ModalBase(c, pre); try{ if(c && c.id) p54Montar(csGet(c.id)||c); }catch(e){ console.warn("p54", e); } };
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest("[data-p54]"); if(!b) return;
+  e.preventDefault();
+  if(b.dataset.p54==="mais"){ const s=b.closest(".p54-sec"); if(!s) return; s.classList.toggle("aberta"); b.textContent=s.classList.contains("aberta")?"menos":"ver tudo"; }
+});
+(function(){ const st=document.createElement("style"); st.id="p54Css"; st.textContent=
+   ".p54-sec{border-left:3px solid var(--accent,#2f7d4f)}.p54-txt{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;line-height:1.45;white-space:pre-line}"
+ + ".p54-sec.aberta .p54-txt{display:block;-webkit-line-clamp:unset}.p54-selo{font-size:11px;border:1px solid var(--warn,#9a6b00);color:var(--warn,#9a6b00);border-radius:99px;padding:1px 8px;font-weight:600;white-space:nowrap}"
+ + ".p54-sec a.btn{text-decoration:none}";
+ document.head.appendChild(st); })();
+/* ================= fim do Pacote 54 · ANÁLISE DO AGENTE NO CARTÃO DO CASO ================= */
 /* ================= INÍCIO ================= */
 render();
 updUndo();
