@@ -1,6 +1,6 @@
 # Ficha 10 · Pacotes 37 a 40 (rodada longa de 28/11/2026, noite)
 
-**Pedida por:** Gabriel (rodada longa, regra "Autonomia por faixa") · **Situação:** os quatro pacotes estão construídos, cada um no seu ramo de teste, testados na cópia de estudo sem banco (dados da cópia das 23:34, decisões e documentos de exemplo). **Nada publicado.** Prints enviados ao Gabriel no chat.
+**Pedida por:** Gabriel (rodada longa, regra "Autonomia por faixa") · **Situação:** os quatro pacotes estão construídos, cada um no seu ramo de teste, testados na cópia de estudo sem banco (dados da cópia das 23:34, decisões e documentos de exemplo). **Publicados em 29/11/2026, 00h, um por vez, na ordem 40 → 39 → 38 → 37** (merges `09e2d51`, `eb45df6`, `7a0a1a7`, `36ab1dd`; cópia das 23:53; contagem igual antes e depois de cada um, rev 960; site conferido sem erro no console depois de cada um). Prints enviados ao Gabriel no chat.
 
 | Pacote | Ramo | Commit | Para quem | Ordem recomendada de publicação |
 |---|---|---|---|---|

@@ -1,0 +1,32 @@
+# Esteira completa do escritório (validada pelo Gabriel em 28/11/2026)
+
+É o caminho do cliente do primeiro contato ao fim do caso, em 10 etapas. Serve de roteiro para o `docs/MAPA-DO-SISTEMA.md`, para a tela "Como trabalhamos" (Pacote 45) e para a ordem das fichas.
+
+**Quem conduz:** no escritório (M&P Advocacia) = Gabriel e Alan; no Grupo (MP Grupo, cobranças e negócios) = Alan, Evaldo e Gabriel. A Ellen conduz o atendimento (etapas 1, 2, 4 e a preparação da 5 e 6) e auxilia nas demais.
+
+| # | Etapa | Quem faz | Agente que ajuda | O que acontece | Onde queremos chegar |
+|---|---|---|---|---|---|
+| 1 | **Contato** | Ellen | Vera (Assessora e WhatsApp) · Agente de Atendimento | O cliente chega pelo WhatsApp, telefone ou indicação. A Ellen cadastra a pessoa, abre o caso na esteira e cria a pasta padrão. | A Vera faz a entrada sozinha no WhatsApp: cadastra, cria a pasta e agenda; a Ellen só confere. |
+| 2 | **Agendamento** | Ellen | Agente de Atendimento | Marca a primeira consulta, cobra o sinal, confirma e manda o lembrete na véspera. | Confirmação e lembrete automáticos; sinal conferido sem a Ellen olhar o extrato. |
+| 3 | **Primeira consulta** | Gabriel | Agente de Análise (transcrição) | Consulta gravada. A transcrição vira o histórico do cliente no caso (o que contou, o que pediu, o que ficou combinado). | Transcrição e resumo entram no caso sozinhos, no mesmo dia, sem ninguém digitar. |
+| 4 | **Documentos e viabilidade** | Ellen cobra · Gabriel estuda | Agente de Atendimento (cobrança D+3, D+5, D+10) · Agente de Análise ("rode a pasta") | A Ellen pede a lista de documentos da área e cobra em 3, 5 e 10 dias. Com a pasta completa, o Gabriel estuda a viabilidade. | O agente lê a pasta inteira e entrega o estudo; o Gabriel só decide. |
+| 5 | **Retorno e fechamento** (5 a 7 dias úteis) | Gabriel fecha, no retorno · Ellen prepara | Agente de Contratos e Financeiro | No retorno o Gabriel dá a resposta e fecha. A Ellen prepara contrato, procuração e boleto. | Contrato, procuração e boleto saem prontos para assinar no mesmo dia do fechamento. |
+| 6 | **Passagem ao jurídico** | Gabriel e Ellen passam | Agente Auditor (confere o pacote) | O caso só passa com o pacote completo: relato, documentos, cadastro, pasta, estudo, viabilidade, contrato, boleto, tudo assinado. Define quem conduz (Alan, Evaldo ou Gabriel) e avisa quem recebe. | O botão "Passar ao jurídico" confere o pacote sozinho e o recebedor já abre o caso com tudo na mão. |
+| 7 | **Produção** | Alan e Evaldo (preferência) · Gabriel em alguns | Agente de Produção · Agente Auditor | Pesquisa, minuta com os modelos do escritório, preparação de audiência, pacote de protocolo. Tudo conferido contra o processo inteiro antes de sair. | Minuta pronta para validar, com auditoria feita; o advogado valida e ajusta, não redige do zero. |
+| 8 | **Prazos, protocolos e audiências** | Alan e Evaldo · Ellen auxilia (vê e cobra, não protocola) | Agente de Prazos | Publicações viram prazos "a conferir" ligados ao caso; Protocolo da semana com minuta, pasta e link do eproc; check-in do protocolo; audiências na agenda. | Prazos entram sozinhos (DJEN e tribunais), semana montada na sexta, nada vence sem aviso. |
+| 9 | **Acompanhamento e fim** | Quem conduz · Ellen avisa o cliente | Vera (casos parados) · Agente de Atendimento (status ao cliente) | Andamentos no caso, cliente avisado nos momentos que importam, caso parado aparece na Hoje. No fim: encerramento, repasse e arquivo. | Nenhum caso parado mais de 15 dias sem alguém saber; cliente recebe o status sem perguntar. |
+| 10 | **Setor de cobranças** (carteira dos clientes credores do Grupo, não honorários) | Evaldo e Ellen · Alan e Gabriel supervisionam | Agente de Cobrança | Ficha do crédito, cálculo, régua de contato, acordo, kit judicial, relatório ao credor. | O agente contata os devedores (mensagens aprovadas, horário certo, tudo registrado) e a equipe só fecha acordos e protocola. |
+
+## Regras que valem em todas as etapas
+
+- O agente prepara, organiza e avisa; a pessoa decide, assina, protocola e fala com o cliente nos momentos que importam.
+- Nenhum agente dá parecer, chance de êxito, valor ou prazo ao cliente.
+- Dados de cliente no Mapa só com iniciais ou primeiro nome; nunca senha nem código do eProc.
+- Tudo que um agente faz fica registrado no caso, com o nome do agente.
+
+## Como isto se liga ao Mapa
+
+- Etapas 1 a 6: esteira de Atendimento (Atendimentos e casos, colunas A) e a Hoje da Ellen.
+- Etapas 7 a 9: esteira do Jurídico (colunas B), Prazos (Protocolo da semana e Prazos e publicações) e a Sala do Alan.
+- Etapa 10: tela Cobranças.
+- O que cada tela já faz e o que falta por etapa: `docs/MAPA-DO-SISTEMA.md`.

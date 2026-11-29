@@ -1,0 +1,117 @@
+# Mapa do sistema, pela esteira (28/11/2026)
+
+Roteiro: `docs/ESTEIRA-COMPLETA.md`. Para cada etapa, o que o Mapa já faz, onde fica na tela, que dados usa e o que falta. Atualizar a cada pacote publicado.
+
+Legenda de situação: **pronto** (no ar) · **em teste** (ramo, esperando "aprovado, publica") · **falta** (sem ficha ou só desenho).
+
+## 1. Contato (Ellen · meta: a Vera faz a entrada)
+
+| Já faz | Onde | Dados |
+|---|---|---|
+| Cadastro da pessoa e abertura do caso na esteira de Atendimento | Pessoas; Atendimentos e casos (coluna 1. Contato); "+ Novo atendimento" na Hoje da Ellen | `pessoas`, `casos`, `funil` |
+| Anotação rápida com cliente novo (vira ficha "a completar") | Caixa rápida / Anotar (janelinha) | `tarefas` (origem caixa/anotar), `pessoas.provisoria` |
+| Pasta padrão no Drive (botão copia os 7 nomes e abre o Drive) | Ficha da pessoa › Pastas; caso › Etapa | `pessoas[].pastas`, `casos[].pastaUrl` · **pronto (Pacote 37, 29/11)** |
+| WhatsApp 9955 (IA da Meta, fora do Mapa) | tela WhatsApp 9955 | fora do documento |
+
+Falta: a Vera fazendo a entrada sozinha pelo WhatsApp (só desenho: `docs/estudo/VERA-ENTRADA-WHATSAPP.md`); criar a pasta no Drive pelo Mapa (integração).
+
+## 2. Agendamento (Ellen)
+
+| Já faz | Onde | Dados |
+|---|---|---|
+| Compromisso na agenda, sala de reunião, lembretes | Agenda; Sala de reunião (`sala.html`); Lembretes | `eventos`, `lembretes`, tabela `sala_reservas` |
+| Itens de passagem da etapa (sinal, confirmação) | caso › Etapa 2. Agendamento e consulta (portão) | `casos[].chk` |
+| Mensagem pronta da etapa | Hoje da Ellen › Roteiro desta etapa; Biblioteca | `biblioteca.mensagens` |
+
+Falta: confirmação e lembrete automáticos ao cliente (Agente de Atendimento); conferência do sinal (Asaas, Agente de Contratos e Financeiro).
+
+## 3. Primeira consulta (Gabriel)
+
+| Já faz | Onde | Dados |
+|---|---|---|
+| Registrar atendimento no caso (tipo, data, link do arquivo, resumo) | caso › Histórico de atendimento | `casos[].registros` |
+| Transcritor M&P (modo pasta) grava a transcrição na pasta do cliente | fora do Mapa (`docs/estudo/TRANSCRITOR-MODO-PASTA.md`) | arquivo .txt na pasta |
+
+Em teste (Pacote 42): colar a transcrição no caso e ela virar andamento com o roteiro do resumo (o que contou, o que pediu, o que ficou combinado). Falta: o resumo feito por agente, sem ninguém editar.
+
+## 4. Documentos e viabilidade (Ellen cobra, Gabriel estuda)
+
+| Já faz | Onde | Dados |
+|---|---|---|
+| Lista de documentos do caso, essencial/complementar, pedido pronto para o WhatsApp | caso › Documentos pedidos ao cliente | `casos[].docsLista` |
+| Lista padrão por área, data do pedido, cobrança D+3/D+5/D+10 na Hoje da Ellen com mensagem pronta e tarefa ao Gabriel em D+10 | Hoje da Ellen › Documentos a cobrar | `docsLista[].pedidoEm`, `cobradoEm[]` · **pronto (Pacote 37, 29/11)** |
+| Prazo de viabilidade e retorno (D0, viabilidade até, retorno até) | caso › Etapa | `casos[].d0`, `viabAte`, `retornoAte` |
+| "Rode a pasta" (análise completa da pasta) | skill no Claude do Gabriel (`docs/skills/rode-a-pasta`) | resultado em `06 Resultados da IA` e, pela ponte, no caso |
+
+Falta: Agente de Análise dentro do Mapa (botão no caso, via Edge Function).
+
+## 5. Retorno e fechamento (Gabriel fecha; Ellen prepara)
+
+| Já faz | Onde | Dados |
+|---|---|---|
+| Colunas 4. Retorno e 5. Fechamento, com portão (honorários, procuração, contrato) e trava para o jurídico | Atendimentos e casos; caso › Etapa | `funil`, `casos[].chk` |
+| Mensagens de retorno (viável / não viável) | Hoje da Ellen › Mensagem pronta da etapa | `biblioteca.mensagens` |
+
+Em teste (Pacote 43): o fechamento como passo do Gabriel dentro do Retorno; a Ellen prepara contrato, procuração e boleto. Falta: Agente de Contratos e Financeiro (contrato, procuração, assinatura, boleto no Asaas).
+
+## 6. Passagem ao jurídico (Gabriel e Ellen passam)
+
+| Já faz | Onde | Dados |
+|---|---|---|
+| Botão "Passar ao jurídico" (só com os 3 itens do portão) | caso › Etapa 5. Fechamento | `casos[].coluna`, `casos[].jur` |
+| Responsável jurídico (Alan ou Evaldo) e "em conjunto com o Grupo" | caso › Editar dados · **pronto (Pacote 35)** | `casos[].respJur`, `conjunto` |
+
+Em teste (Pacote 41): o botão mostra o pacote de 9 itens (relato, documentos, cadastro, pasta, estudo, viabilidade, contrato, boleto, tudo assinado), pergunta quem conduz e avisa quem recebe (recado e tarefa). Falta: Agente Auditor conferindo o pacote.
+
+## 7. Produção (Alan e Evaldo; Gabriel em alguns)
+
+| Já faz | Onde | Dados |
+|---|---|---|
+| Esteira do Jurídico (colunas B) com roteiro da etapa; Sala do Alan na Hoje | Atendimentos e casos; Hoje do Alan · **pronto (Pacote 33)** | `funil`, `casos`, `prefs["Alan"].dia` |
+| Minuta ligada ao prazo ("Abrir minuta", selo "minuta pronta, validar", registro do que mudou) | Prazos › Protocolo da semana · **pronto (Pacote 35)** | `prazos[].prot.minuta`, `minutaPronta`, `ajuste` |
+| Skills de produção e auditoria | Claude do Gabriel (`advogado-mp`, `preparacao-audiencia-mp`, `auditoria-*`) | fora do Mapa |
+
+Falta: botão "Produzir" e "Auditar" no caso (agentes via API).
+
+## 8. Prazos, protocolos e audiências (Alan e Evaldo; Ellen auxilia)
+
+| Já faz | Onde | Dados |
+|---|---|---|
+| Colar publicações do dia, data sugerida em dias úteis, "data conferida", enviar aos sócios | Prazos › Prazos e publicações | `prazos` |
+| Protocolo da semana (importar CSV/MD/JSON, P1…Pn, Peça pronta, intimações, Protocolar com nº do evento, check-in 10h/14h/16h30, Radar) | Prazos › Protocolo da semana · **pronto (Pacotes 29 a 35)** | `prazos[].prot`, `protRadar` |
+| Botão "Abrir no eproc", caso ligado ao prazo | **pronto (Pacote 35)**; link a confirmar com o Alan | `prazos[].casoId`, `eproc` |
+| "Cumprida" visível na linha da audiência; só iniciais nos cards | **pronto (Pacotes 38 e 40, 29/11)** | exibição |
+
+Em teste (Pacote 43): a Ellen vê o Protocolo da semana para acompanhar e cobrar, sem protocolar. Falta: Agente de Prazos lendo o DJEN (API devolveu 403; teste no navegador pendente).
+
+## 9. Acompanhamento e fim (quem conduz; Ellen avisa o cliente)
+
+| Já faz | Onde | Dados |
+|---|---|---|
+| Andamentos e histórico do caso; casos parados na Hoje do Gabriel, da Ellen e do Alan | caso; Hoje (Começar o dia) | `casos[].registros`, `movidoEm` |
+| Decisões D# do fechamento com Decidir, Delegar e Nova data; faxina das atrasadas | Hoje do Gabriel · **pronto (Pacote 36)** | tabela `fechamento_itens`, `tarefas`, `prefs["Gabriel"].dec` |
+| Skill casos parados (segunda 7h) | Claude do Gabriel (`docs/skills/casos-parados`) | lê o Mapa, grava pela ponte |
+
+Falta: "Texto de status" ao cliente (Agente de Atendimento); encerramento e repasse com POP próprio (`docs/pops/POP-REPASSE-AO-JURIDICO.md` é rascunho).
+
+## 10. Setor de cobranças (Evaldo e Ellen; carteira dos credores do Grupo)
+
+| Já faz | Onde | Dados |
+|---|---|---|
+| 81 fichas de crédito, etapas C0 a C8, cálculo, régua, acordo, kit judicial, protocolo, relatório ao credor | Cobranças · **pronto** | `cobrancas`, `cobAcesso`, tabela `financeiro` |
+| Responsável em 1 clique na ficha | **pronto (Pacote 38, 29/11)** | `cobrancas[].resp` |
+| Skill `cobranca-mp` (kit judicial, régua) | Claude do Gabriel | fora do Mapa |
+
+Falta: régua rodando (D0 a D+30) com responsável definido (80 cobranças sem dono de fato; decisão: Evaldo); papel "grupo" para o Evaldo (S3); Agente de Cobrança contatando devedores (só desenho: `docs/estudo/AGENTE-COBRANCA-CONTATO.md`).
+
+## Transversal
+
+| Já faz | Onde |
+|---|---|
+| Visual Folha, Hoje por pessoa (Gabriel, Ellen, Alan), Casa Folha | **pronto (Pacotes 31 a 34.1)** |
+| Aviso de versão nova e limpeza do estilo guardado no aparelho | **pronto (Pacote 39, 29/11)** |
+| Recados (post-its), chat, pedidos, avisos fixados | Recados; Chat da equipe; Pedidos |
+| Painel e dados: cópias automáticas, baixar e restaurar cópia | Painel e dados › Dados (nunca sai) |
+| Permissões por papel e acesso às áreas | `perfis`, `areaAcesso` |
+
+Em teste: tela **Equipe** com as pessoas e os 10 agentes (Pacote 44, Ficha 11) e tela **Como trabalhamos** com as 10 etapas (Pacote 45). Falta: menu em salas (34 telas → 10), versão para celular, dados sensíveis em tabela protegida (S4).

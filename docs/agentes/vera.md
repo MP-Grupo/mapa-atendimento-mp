@@ -18,7 +18,7 @@
 
 ## Status das decisões D# (desde o Pacote 36, 28/11/2026)
 
-O Mapa grava a resposta do Gabriel na própria linha de `fechamento_itens`. A rotina do fechamento passa a ler assim (texto pronto para colar na rotina):
+O Mapa grava a resposta do Gabriel na própria linha de `fechamento_itens`. A rotina do fechamento lê assim (**já ajustado na rotina da Vera em 29/11/2026**, segundo o Gabriel):
 
 | `status` | Significa | O que a rotina faz |
 |---|---|---|
