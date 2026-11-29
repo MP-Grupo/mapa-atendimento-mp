@@ -89,6 +89,9 @@ html.embed .top .logo,html.embed .top h1,html.embed .top p{display:none}html.emb
 "use strict";
 var CFG=window.MAPA_CONFIG||{}; var SB=window.supabase.createClient(CFG.url, CFG.anonKey, {auth:{persistSession:false}});
 var PESSOAS=["Gabriel","Alan","Lys","Rafa","Ellen","Evaldo"];
+/* Pacote 44: tabela unica de cores por pessoa, a mesma do index.html (COR_PESSOA). As classes c1..c6 passam a sair daqui. */
+var COR_PESSOA={Gabriel:"#0d5c63", Alan:"#6b4fa0", Lys:"#b06a00", Rafa:"#2f7d4f", Ellen:"#a8324f", Evaldo:"#3b5b8c"};
+(function(){ try{ var st=document.createElement("style"); st.id="corPessoa"; st.textContent=PESSOAS.map(function(p,i){ return ".c"+(i+1)+"{background:"+(COR_PESSOA[p]||"#6b7075")+"}"; }).join(""); document.head.appendChild(st); }catch(e){} })();
 var TIPOS={reuniao:"Reunião",atendimento:"Atendimento",audiencia:"Audiência",evento:"Evento",outro:"Outro",privado:"Reservado"};
 var EMBED=/[?&]embed=1/.test(location.search); var SBI=null; if(EMBED) document.documentElement.classList.add("embed");
 function tipoN(x){ return TIPOS[x.tipo]||"Reunião"; }

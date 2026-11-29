@@ -15573,6 +15573,124 @@ render = function(){
  + "@media print{.hj-lado,.rail,header.top,.phead .row,.p39-faixa{display:none!important}.p45-grid{grid-template-columns:1fr 1fr}}";
  document.head.appendChild(st); })();
 /* ================= fim do Pacote 45 · COMO TRABALHAMOS ================= */
+/* ================= Pacote 44 · TELA EQUIPE: o escritório virtual com as pessoas e os 10 agentes (Ficha 11, 29/11/2026, modo teste) ================= */
+/* Cartões das 4 pessoas na cor de cada uma; os 10 agentes por função em roxo, com status, quem aprova e o botão Chamar (fase 1: copia o pedido e abre o Claude). */
+/* Seção nova S.agentes (a única), semeada pelo master na primeira abertura com os 10 do docs/agentes/README.md. Tabela única de cores COR_PESSOA (a mesma do sala.html). */
+const COR_PESSOA = {Gabriel:"#0d5c63", Alan:"#6b4fa0", Lys:"#b06a00", Rafa:"#2f7d4f", Ellen:"#a8324f", Evaldo:"#3b5b8c"};
+const P44_PESSOAS = [
+  {n:"Gabriel", papel:"Direção", f:"Consultas, viabilidade, fechamento, decisões e validação do que sai assinado. Conduz casos do escritório e do Grupo."},
+  {n:"Alan", papel:"Jurídico", f:"Produção, prazos, protocolos e audiências. Conduz casos do escritório e do Grupo."},
+  {n:"Evaldo", papel:"Grupo", f:"Cobranças e negócios do Grupo; produção nos casos que conduz."},
+  {n:"Ellen", papel:"Atendimento", f:"Contato, agenda, documentos, contratação e passagem ao jurídico; acompanha e cobra prazos."}
+];
+const P44_AGENTES = [
+  {id:"vera", nome:"Vera · Assessora e WhatsApp", funcao:"Dia do Gabriel, casos parados, e-mail e reuniões viram tarefas, decisões D#; frente dos WhatsApps 9955 e de atendimento.", aprova:"Gabriel (e Ellen no WhatsApp)", onde:"claude", skill:"segundo-cerebro, casos-parados", status:"pela metade", gatilho:"horário e chegada de mensagem", ve:["Gabriel","Ellen"]},
+  {id:"analise", nome:"Agente de Análise", funcao:"\"Rode a pasta\": lê pasta, transcrições, e-mails e processo inteiro; linha do tempo, dossiê, viabilidade e estratégia.", aprova:"Gabriel", onde:"claude", skill:"rode-a-pasta, analise-caso-mp", status:"pronto para teste", gatilho:"botão no caso", ve:["Gabriel"]},
+  {id:"auditor", nome:"Agente Auditor", funcao:"Confere peça, contrato ou dossiê contra o processo inteiro antes de sair; relatório com contradições e pendências.", aprova:"Gabriel e quem fez a peça", onde:"mapa", skill:"auditoria-processos-mp, auditoria-mp", status:"pronto nas skills, sem botão", gatilho:"botão Auditar", ve:["Gabriel","Alan","Evaldo"]},
+  {id:"negocios", nome:"Agente de Negócios", funcao:"Método (OpMaster), propostas comerciais e marketing do Grupo.", aprova:"Gabriel e Evaldo", onde:"mapa", skill:"pop-mp, carta-compromisso-cliente-mp", status:"não existe", gatilho:"botão", ve:["Gabriel","Evaldo"]},
+  {id:"atendimento", nome:"Agente de Atendimento", funcao:"Cadastro, pasta padrão, checklist e cobrança de documentos, agenda, status do processo ao cliente.", aprova:"Ellen", onde:"mapa", skill:"pop-mp (POPs de atendimento)", status:"em parte no Mapa (documentos a cobrar)", gatilho:"chegada de documento, régua de dias e botão", ve:["Gabriel","Ellen"]},
+  {id:"contratos", nome:"Agente de Contratos e Financeiro", funcao:"Contrato, procuração, assinatura, honorários, boleto (Asaas) e régua de cobrança de honorários.", aprova:"Ellen e Gabriel", onde:"mapa", skill:"cobranca-mp (régua e acordo), docx", status:"não existe", gatilho:"botão e data da régua", ve:["Gabriel","Ellen"]},
+  {id:"prazos", nome:"Agente de Prazos", funcao:"Lê publicações e intimações, cria o prazo \"a conferir\" ligado ao caso, monta o pacote e alimenta o Protocolo da semana.", aprova:"responsável jurídico do caso", onde:"mapa", skill:"prazos-mensais-mp", status:"pela metade", gatilho:"horário diário e botão", ve:["Gabriel","Alan","Evaldo"]},
+  {id:"producao", nome:"Agente de Produção", funcao:"Pesquisa, minuta com os nossos modelos conferindo o processo inteiro, preparação de audiência, pacote de protocolo.", aprova:"responsável jurídico do caso", onde:"mapa", skill:"advogado-mp, preparacao-audiencia-mp, iptu", status:"pronto nas skills, sem botão", gatilho:"botão no caso", ve:["Gabriel","Alan","Evaldo"]},
+  {id:"cobranca", nome:"Agente de Cobrança", funcao:"Cobranças extrajudiciais e judiciais em escala: régua, kit judicial, recebíveis, relatório ao credor.", aprova:"Evaldo e Ellen", onde:"mapa", skill:"cobranca-mp v1.1, xlsx", status:"pela metade (81 fichas, régua parada)", gatilho:"data da régua e botão", ve:["Gabriel","Evaldo","Ellen"]},
+  {id:"manual", nome:"Agente Manual", funcao:"Responde \"como faço?\" com os POPs do escritório.", aprova:"todos", onde:"mapa", skill:"pop-mp", status:"v0.1", gatilho:"botão de ajuda", ve:["Gabriel","Alan","Evaldo","Ellen"]}
+];
+ui.p44 = ui.p44 || {};
+function p44Master(){ return (typeof souMasterReal==="function") ? souMasterReal() : ui.papel==="master"; }
+function p44Agentes(){
+  if(!Array.isArray(S.agentes)){
+    if(!p44Master()) return P44_AGENTES.map(a=>Object.assign({ligado:true}, a));
+    /* Primeira abertura pelo master: a seção nasce com os 10 agentes do README (única seção nova deste pacote). */
+    snap(); S.agentes=P44_AGENTES.map(a=>Object.assign({ligado:true, criadoEm:isoDia()}, a)); logA("criou a lista dos 10 agentes do escritório virtual (tela Equipe)"); save();
+  }
+  return S.agentes;
+}
+function p44Cor(n){ return COR_PESSOA[n] || "#6b7075"; }
+function p44Ini(n){ return esc(String(n||"?").slice(0,2).toUpperCase()); }
+function p44PodeVer(a){ return p44Master() || (Array.isArray(a.ve) && a.ve.includes(ui.me)); }
+function p44Stats(n){
+  const h=isoDia(); const T=tfLista().filter(t=>!t.done && t.resp===n);
+  const at=T.filter(t=>t.data && t.data<h).length;
+  const casos=csAll().filter(c=>!csFim(c) && (c.respJur===n || (!c.respJur && c.resp===n)));
+  let pz=[]; try{ const s=protSemanaAtual(); pz=s?protDaSemana(s).filter(p=>!p.done && (p.resp||"Alan")===n):[]; }catch(e){}
+  const rec=pnAll().filter(x=>!x.feito && x.para===n).length;
+  return {abertas:T.length, at, casos:casos.length, pz:pz.length, rec};
+}
+function p44Pendentes(){
+  const h=isoDia(); const out=[];
+  try{ if(p36Gabriel()){ const n=p36Lista().length; if(n) out.push({t:n+" decisão"+(n>1?"ões":"")+" do fechamento esperando o Gabriel", go:"dia", quem:"Gabriel"}); } }catch(e){}
+  try{ const d=p37Pendentes().filter(x=>x.devida).length; if(d) out.push({t:d+" cliente"+(d>1?"s":"")+" com documentos para cobrar hoje", go:"dia", quem:"Ellen"}); }catch(e){}
+  try{ const v=pzAll().filter(p=>!p.done && p.data && p.data<h).length; if(v) out.push({t:v+" prazo"+(v>1?"s":"")+" vencido"+(v>1?"s":"")+" sem baixa", go:"prazos", quem:"Alan"}); }catch(e){}
+  P44_PESSOAS.forEach(p=>{ const s=p44Stats(p.n); if(s.at) out.push({t:s.at+" tarefa"+(s.at>1?"s":"")+" atrasada"+(s.at>1?"s":"")+" de "+p.n, go:"tarefas", quem:p.n}); });
+  return out;
+}
+function p44CardPessoa(p){
+  const s=p44Stats(p.n); const cor=p44Cor(p.n);
+  return `<div class="p44-p" style="--cp:${cor}"><div class="p44-ph"><span class="p44-av">${p44Ini(p.n)}</span><div><b>${esc(p.n)}</b><div class="muted" style="font-size:12px">${esc(p.papel)}</div></div></div>
+    <p class="p44-f">${esc(p.f)}</p>
+    <div class="p44-nums"><span><b>${s.abertas}</b> tarefas${s.at?` · <i class="p44-late">${s.at} atrasada${s.at>1?"s":""}</i>`:""}</span><span><b>${s.casos}</b> caso${s.casos===1?"":"s"}</span><span><b>${s.pz}</b> prazo${s.pz===1?"":"s"} na semana</span><span><b>${s.rec}</b> recado${s.rec===1?"":"s"}</span></div>
+    <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn sm" data-act="pnNovo">+ Recado</button><button class="btn sm" data-p44="tarefas" data-n="${p.n}">Tarefas</button>${p44Master()&&p.n!==ui.me?`<button class="lnk" data-p44="hoje" data-n="${p.n}">Hoje de ${esc(p.n)}</button>`:""}</div></div>`;
+}
+function p44CardAgente(a){
+  const pode=p44PodeVer(a); const desl=a.ligado===false;
+  return `<div class="p44-a${desl?" off":""}${pode?"":" semver"}"><div class="p44-ah"><span class="p44-aav">IA</span><div><b>${esc(a.nome)}</b><div class="muted" style="font-size:12px">aprova: ${esc(a.aprova)} · ${esc(a.onde==="claude"?"no Claude do Gabriel":"no Mapa (via API, em construção)")}</div></div><span class="grow"></span><span class="p44-st">${esc(desl?"desligado":a.status)}</span></div>
+    <p class="p44-f">${esc(a.funcao)}</p>
+    <div class="muted" style="font-size:12px;margin-bottom:6px">Gatilho: ${esc(a.gatilho)} · Skills: ${esc(a.skill)}</div>
+    <div class="row" style="gap:6px;flex-wrap:wrap">${pode&&!desl?`<button class="btn sm primary" data-p44="chamar" data-id="${a.id}">Chamar</button>`:pode?"":`<span class="muted" style="font-size:12px">Quem chama: ${esc((a.ve||[]).join(", "))}</span>`}${p44Master()?`<button class="lnk" data-p44="ligar" data-id="${a.id}">${desl?"Ligar":"Desligar"}</button><button class="lnk" data-p44="renomear" data-id="${a.id}">Renomear</button>`:""}</div></div>`;
+}
+function p44View(){
+  const A=p44Agentes(); const pend=p44Pendentes();
+  return `<div class="phead"><div><div class="crumb">Equipe › Escritório virtual</div><h1>Equipe</h1><p>Quem faz o quê: as pessoas na cor de cada uma e os 10 agentes por função. O agente prepara, organiza e avisa; a pessoa decide, assina, protocola e fala com o cliente.</p></div><div class="row" style="gap:8px"><button class="btn" data-go="comotrab">Como trabalhamos</button></div></div>
+    <section class="p44-sec"><h3>Pessoas</h3><div class="p44-grid">${P44_PESSOAS.map(p44CardPessoa).join("")}</div></section>
+    <section class="p44-sec"><h3>Esperando alguém</h3>${pend.length?`<ul class="p44-pend">${pend.map(x=>`<li><span class="p44-dot" style="background:${p44Cor(x.quem)}"></span>${esc(x.t)} <button class="lnk" data-go="${esc(x.go)}">ver</button></li>`).join("")}</ul>`:`<p class="muted" style="margin:0">Nada esperando ninguém agora.</p>`}</section>
+    <section class="p44-sec"><h3>Agentes <span class="muted" style="font-weight:400;font-size:13px">· 10 por função · em roxo porque não são gente</span></h3><div class="p44-grid p44-ag">${A.map(p44CardAgente).join("")}</div>
+      <p class="muted" style="font-size:12px;margin:8px 0 0">Chamar (fase 1): monta o pedido com o caso escolhido, copia e abre o Claude; você cola e manda. Quando a ligação via API entrar (ficha própria), o mesmo botão chama o agente de dentro do Mapa.</p></section>`;
+}
+function p44ChamarModal(a){
+  const L=csAll().filter(c=>!csFim(c)).sort((x,y)=>String(x.titulo||"").localeCompare(String(y.titulo||"")));
+  modal("Chamar · "+a.nome, `<div class="df"><label>Caso (opcional)</label><select class="inp" id="p44Caso"><option value="">— sem caso —</option>${L.map(c=>`<option value="${c.id}">${esc(c.titulo)}${esNome(c)?" · "+esc(esPrimeiro(c)):""}</option>`).join("")}</select></div>
+    <div class="df"><label>O que você quer</label><textarea class="inp" id="p44Pedido" style="min-height:80px" placeholder="Ex.: rode a pasta e me diga a viabilidade; ou: monte a minuta da contestação com os nossos modelos"></textarea></div>
+    <p class="muted" style="font-size:12.5px;margin:0">O pedido vai com o nome do agente, o caso e quem está pedindo. Nada é enviado pelo Mapa: você cola no Claude.</p>`,
+    [{label:"Cancelar"},{label:"Copiar o pedido e abrir o Claude", cls:"primary", fn:()=>{
+      const cid=($("#p44Caso")||{}).value||""; const c=cid?csGet(cid):null; const ped=(($("#p44Pedido")||{}).value||"").trim();
+      if(!ped){ const t=$("#p44Pedido"); if(t) t.focus(); return false; }
+      const txt="["+a.nome+"] Pedido de "+(ui.me||"?")+" em "+fmtIso(isoDia())+(c?"\nCaso: "+c.titulo+(esPrimeiro(c)?" · cliente "+esPrimeiro(c):"")+(c.processo?" · processo "+c.processo:""):"")+"\nAprova: "+a.aprova+"\n\n"+ped+"\n\nRegras: só prepara e organiza; não dá parecer, valor nem prazo ao cliente; cliente só com iniciais; registre no Mapa com [Nome do agente].";
+      copyText(txt, "Pedido copiado. Cole no Claude e mande.");
+      try{ window.open("https://claude.ai/new", "_blank", "noopener"); }catch(e){}
+      snap(); logA("chamou o "+a.nome+(c?" para o caso “"+c.titulo+"”":"")+" (pedido copiado)"); save();
+    }}]);
+}
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest("[data-p44]"); if(!b) return;
+  e.preventDefault(); const a=b.dataset.p44;
+  if(a==="tarefas"){ ui.tf=ui.tf||{}; ui.tf.resp=b.dataset.n; ui.tf.cli=""; go("tarefas"); return; }
+  if(a==="hoje"){ toast("Para ver a Hoje de "+b.dataset.n+", use Ver como no menu do seu nome."); return; }
+  const ag=p44Agentes().find(x=>x.id===b.dataset.id); if(!ag) return;
+  if(a==="chamar"){ if(!p44PodeVer(ag)){ toast("Esse agente não é chamado por você."); return; } p44ChamarModal(ag); return; }
+  if(a==="ligar"){ if(!p44Master()) return; snap(); ag.ligado=ag.ligado===false; logA((ag.ligado?"ligou":"desligou")+" o "+ag.nome); save(); render(); return; }
+  if(a==="renomear"){ if(!p44Master()) return; const v=prompt("Nome do agente", ag.nome); if(v && v.trim() && v.trim()!==ag.nome){ snap(); logA("renomeou o agente “"+ag.nome+"” para “"+v.trim()+"”"); ag.nome=v.trim(); save(); render(); } return; }
+});
+/* Entrada no menu (grupo Equipe) e a tela em si. */
+try{ const g=HJ_MENU.find(x=>x[0]==="Equipe"); if(g && !g[1].some(i=>i[2]==="equipe")) g[1].unshift(["Equipe (escritório virtual)","go","equipe"]); }catch(e){}
+const p44RenderBase = render;
+render = function(){
+  p44RenderBase();
+  if(ui.view!=="equipe") return;
+  try{ const c=$("#content"); if(c) c.innerHTML=p44View(); const t=$("#hjTela"); if(t) t.textContent="Equipe"; }catch(e){ console.warn("p44", e); }
+};
+(function(){ const st=document.createElement("style"); st.id="p44Css"; st.textContent=
+   ".p44-sec{margin:0 0 18px}.p44-sec h3{font-size:15px;margin:0 0 8px}"
+ + ".p44-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}"
+ + ".p44-p{border:1px solid var(--line);border-left:5px solid var(--cp);border-radius:12px;padding:12px 14px;background:var(--card,var(--panel,transparent))}"
+ + ".p44-ph{display:flex;gap:10px;align-items:center;margin-bottom:6px}.p44-av{width:34px;height:34px;border-radius:50%;background:var(--cp);color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px}"
+ + ".p44-f{font-size:13px;margin:0 0 8px;color:var(--muted)}.p44-nums{display:flex;gap:10px;flex-wrap:wrap;font-size:12.5px;margin-bottom:8px}.p44-nums b{font-weight:700}.p44-late{color:var(--danger,#b4553f);font-style:normal}"
+ + ".p44-a{border:1px solid #c9b8e8;border-left:5px solid #6b4fa0;border-radius:12px;padding:12px 14px;background:rgba(107,79,160,.05)}.p44-a.off{opacity:.55}.p44-a.semver{opacity:.75}"
+ + "html[data-theme='dark'] .p44-a{border-color:#4e3f70;background:rgba(107,79,160,.12)}"
+ + ".p44-ah{display:flex;gap:10px;align-items:flex-start;margin-bottom:6px;flex-wrap:wrap}.p44-ah>div{flex:1 1 150px;min-width:0}.p44-aav{width:34px;height:34px;border-radius:9px;background:#6b4fa0;color:#fff;display:grid;place-items:center;font-weight:700;font-size:12px;flex:none}"
+ + ".p44-st{font-size:11px;border:1px solid #6b4fa0;color:#6b4fa0;border-radius:99px;padding:1px 8px;white-space:normal;flex:none;max-width:100%;text-align:center}html[data-theme='dark'] .p44-st{color:#c9b8e8;border-color:#c9b8e8}"
+ + ".p44-pend{margin:0;padding:0;list-style:none}.p44-pend li{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:13px}.p44-pend li:first-child{border-top:0}.p44-dot{width:8px;height:8px;border-radius:50%;display:inline-block}";
+ document.head.appendChild(st); })();
+/* ================= fim do Pacote 44 · TELA EQUIPE ================= */
 
 
 /* ================= INÍCIO ================= */
