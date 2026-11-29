@@ -5,7 +5,7 @@ Atualizado em 28/11/2026, 22h50 (fim da sessão; ver `docs/HANDOFF-2026-11-28.md
 ## Em teste, não publicado (28/11)
 
 - **Pacote 35 · Prazos adiantados + caso no prazo** (Ficha 08 + S2): ramo `pacote-35-prazos`, commit `bc29d2a`. Testado na cópia de estudo. Publicação prevista para domingo 30/11 à noite, com cópia nova, contagem e "aprovado, publica" (roteiro no handoff).
-- **Ficha S1 · Sala:** SQL pronto em `docs/fichas/FICHA-S1-SALA.md`; o Gabriel roda no domingo depois do "aprovado". Até lá a porta segue aberta.
+- **Ficha S1 · Sala:** SQL pronto em `docs/fichas/FICHA-S1-SALA.md`. **Adiada, sem data, por decisão do Gabriel em 28/11: a Rafa e a Lys precisam da Sala livre** (não são do grupo e não podem digitar senha). Nada da S1 foi rodado. Caminho possível quando voltar: o código ir embutido no link (`sala.html#c=CODIGO`, que o `sala.html` já lê e guarda), sem ninguém digitar nada. A porta segue aberta.
 - Docs do dia (commit `5311112` na `main` e os do ramo) ainda sem push; sobem junto.
 
 ## Dados (28/11, à noite)
