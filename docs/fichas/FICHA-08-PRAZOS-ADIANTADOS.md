@@ -134,4 +134,8 @@ Gabriel decidiu em 28/11: Ficha 08 e S2 juntas, no mesmo pacote de domingo. Cons
 
 **O que não mudou:** nenhuma seção nova no documento; o campo antigo `caso` do prazo (texto) continua igual (o novo é `casoId`); `protLer`, `protValido` e o fluxo de Protocolar são os mesmos. A janela do Mapa (modal) passou a ficar acima do card completo do protocolo (antes ficava escondida pela metade).
 
-**Antes de publicar (domingo):** cópia em `Dropbox/backup/Mapa/`, contagem das 51 seções antes e depois, "aprovado, publica". Aviso para a equipe: "Mapa atualizado: feche e abra o app (ou Ctrl+F5). Novidades em Prazos: botão Abrir no eproc, selo de minuta pronta e caso ligado ao prazo."
+## 8. Publicado (28/11/2026, 23h)
+
+Antecipado para sexta à noite com "aprovado, publica" do Gabriel. Cópia das 22:57 em `Dropbox/backup/Mapa/mapa-atendimento-copia-2026-11-29T01h57.json`; contagem das 51 seções igual entre cópia, banco antes (rev 958) e banco depois. Merge `bb04cdd` no `main` (código `bc29d2a`). Desfazer: `git revert -m 1 bb04cdd`. Pendente: o Alan testa o link do eproc na segunda, 01/12.
+
+**Antes de publicar (feito em 28/11):** cópia em `Dropbox/backup/Mapa/`, contagem das 51 seções antes e depois, "aprovado, publica". Aviso para a equipe: "Mapa atualizado: feche e abra o app (ou Ctrl+F5). Novidades em Prazos: botão Abrir no eproc, selo de minuta pronta e caso ligado ao prazo."

@@ -1,10 +1,10 @@
 # Estado atual do Mapa
 
-Atualizado em 28/11/2026, 22h50 (fim da sessão; ver `docs/HANDOFF-2026-11-28.md`). Banco na **rev 957**.
+Atualizado em 28/11/2026, 23h20 (ver `docs/HANDOFF-2026-11-28.md`). Banco na **rev 958**.
 
 ## Em teste, não publicado (28/11)
 
-- **Pacote 35 · Prazos adiantados + caso no prazo** (Ficha 08 + S2): ramo `pacote-35-prazos`, commit `bc29d2a`. Testado na cópia de estudo. Publicação prevista para domingo 30/11 à noite, com cópia nova, contagem e "aprovado, publica" (roteiro no handoff).
+- Nada em teste. O Pacote 35 foi publicado em 28/11 à noite (abaixo).
 - **Ficha S1 · Sala:** SQL pronto em `docs/fichas/FICHA-S1-SALA.md`. **Adiada, sem data, por decisão do Gabriel em 28/11: a Rafa e a Lys precisam da Sala livre** (não são do grupo e não podem digitar senha). Nada da S1 foi rodado. Caminho possível quando voltar: o código ir embutido no link (`sala.html#c=CODIGO`, que o `sala.html` já lê e guarda), sem ninguém digitar nada. A porta segue aberta.
 - Docs do dia (commit `5311112` na `main` e os do ramo) ainda sem push; sobem junto.
 
@@ -15,6 +15,11 @@ Atualizado em 28/11/2026, 22h50 (fim da sessão; ver `docs/HANDOFF-2026-11-28.md
 
 ## Versão publicada
 
+- **Pacote 35 · Prazos adiantados + caso no prazo** — 28/11/2026, 23h, commit de merge `bb04cdd` no `main` (código em `bc29d2a`; ver `docs/fichas/FICHA-08-PRAZOS-ADIANTADOS.md`, seção 7). Antecipado de domingo para sexta à noite com "aprovado, publica" do Gabriel.
+  - Ficha do caso: nº do processo, responsável jurídico (Alan ou Evaldo), "Em conjunto com o Grupo" e seção "Prazos deste caso". Prazo: select "Caso no Mapa" (`casoId`). Importar semana: aliases `tipo`, `eproc`, `caso`, `grau`. Card da semana, card completo e Sala do Alan: botão "Abrir no eproc", selo "minuta pronta, validar", caso ligado; ao marcar Peça pronta com minuta, pergunta "o que você mudou?" (`prot.ajuste`).
+  - Tudo aditivo, dentro de `casos[]` e `prazos[].prot`. Nenhuma seção criada, removida ou renomeada; o pacote não grava nada sozinho. Cópia das 22:57 em `Dropbox/backup/Mapa/`; contagem igual antes e depois (51 seções, rev 958).
+  - **Pendente:** o Alan testa o link do eproc na segunda (se não abrir logado, muda uma linha em `protEprocUrl`).
+  - Desfazer: `git revert -m 1 bb04cdd` no `main`.
 - **Pacote 34 · Casa Folha** — 28/11/2026, commits `9020de3` e `fcc34d5` (34.1: barra e topo sempre nos tons da Folha, faixa do app sem o verde) no `main` (ver `docs/fichas/FICHA-07.md`).
   - Barra lateral fixa em Folha nas telas largas (o botão Menu recolhe e abre; em tela estreita continua a gaveta), conteúdo encostado na barra, canto direito só com "+ Criar", "Recados" e o botão com o nome da pessoa (tema, salvamento, Desfazer, Salvar, Vera, Como usar, Ver como, Aparência, Painel e dados, Instalar, Trocar de usuário). Tela de entrada em Folha.
   - Só visual. Nenhuma seção criada, removida ou renomeada; nada gravado no banco (rev 947 antes e depois). Lembranças novas só no aparelho: barra aberta/recolhida e visual aplicado.
@@ -40,6 +45,7 @@ Atualizado em 28/11/2026, 22h50 (fim da sessão; ver `docs/HANDOFF-2026-11-28.md
 
 ## Últimas fichas
 
+- **Ficha 08** — Pacote 35, Prazos adiantados + caso no prazo (S2), publicada em 28/11/2026. **Ficha S1** (Sala) adiada sem data.
 - **Ficha 07** — Pacote 34, Casa Folha: barra lateral, menu da pessoa e tela de entrada (28/11/2026).
 - **Ficha 06** — Pacote 33, Sala do Alan (28/11/2026). Seis decisões tomadas como rascunho (ver a ficha), o Gabriel pode mudar.
 - **Ficha 05** — Pacote 32, Hoje da Ellen (28/11/2026).
