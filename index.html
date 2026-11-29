@@ -3324,6 +3324,9 @@ function csModal(c, pre){
     <div class="df"><label>Coluna</label><select class="inp" id="csfCol">${F.map(f=>`<option value="${f.id}" ${c.coluna===f.id?"selected":""}>${esc(f.nome)}</option>`).join("")}</select></div>
     <div class="df"><label>Responsável</label><select class="inp" id="csfResp">${TF_RESP.map(r=>`<option ${c.resp===r?"selected":""}>${r}</option>`).join("")}</select></div>
     <div class="df"><label>Área</label><input class="inp" id="csfArea" value="${esc(c.area||"")}" placeholder="Família, trabalhista…"></div>
+    <div class="df"><label>Nº do processo</label><input class="inp" id="csfProc" value="${esc(c.processo||"")}" placeholder="0000000-00.0000.8.24.0000"></div>
+    <div class="df"><label>Responsável jurídico</label><select class="inp" id="csfRespJur"><option value="">—</option>${["Alan","Evaldo"].map(r=>`<option ${c.respJur===r?"selected":""}>${r}</option>`).join("")}</select></div>
+    <div class="df cb-span"><label class="check"><input type="checkbox" id="csfConj" ${c.conjunto?"checked":""}> Em conjunto com o Grupo (o Evaldo acompanha este caso)</label></div>
     <div class="df cb-span"><label>Etiquetas</label><div class="row" style="gap:10px;flex-wrap:wrap">${CS_ETQ.map(e=>`<label class="check"><input type="checkbox" class="csEtq" value="${e}" ${(c.etiquetas||[]).includes(e)?"checked":""}> ${e}</label>`).join("")}</div></div>
   </div>
   ${novo?"":`<div class="cb-sec"><h4>Registros</h4><div class="row" style="gap:6px"><input class="inp" id="csReg" placeholder="Anotação, ligação, decisão…" style="flex:1"><button class="btn sm primary" data-act="csRegistrar" data-id="${c.id}">Registrar</button></div>
@@ -3335,6 +3338,8 @@ function csModal(c, pre){
     snap(); if(novo){ c=Object.assign({id:uid(), t:Date.now(), quem:ui.me||"?", registros:[]}, c); csAll().push(c); }
     const col=$("#csfCol").value; if(col!==c.coluna || novo) c.movidoEm=Date.now();
     Object.assign(c,{titulo:tit, pessoa:$("#csfPes").value, coluna:col, resp:$("#csfResp").value, area:$("#csfArea").value.trim(), etiquetas:$$(".csEtq").filter(i=>i.checked).map(i=>i.value)});
+    /* Pacote 35 (S2): nº do processo, responsável jurídico e "em conjunto" ficam no mesmo cartão (campos novos, aditivos). */
+    if($("#csfProc")) Object.assign(c,{processo:$("#csfProc").value.trim(), respJur:$("#csfRespJur").value, conjunto:$("#csfConj").checked});
     logA((novo?"criou o caso “":"editou o caso “")+tit+"”"); save(); render(); }}], true);
 }
 function csColunasModal(){
@@ -14847,6 +14852,152 @@ document.addEventListener("click", e=>{ const r=e.target.closest && e.target.clo
   document.head.appendChild(st);
 })();
 /* ================= fim do Pacote 34 · CASA FOLHA ================= */
+
+/* ================= Pacote 35 · PRAZOS ADIANTADOS + CASO NO PRAZO (Ficha 08 e S2, 28/11/2026) ================= */
+/* Aditivo: campos novos no caso (processo, respJur, conjunto) e no prazo (casoId, prot.eproc, prot.grau, */
+/* prot.minutaPronta, prot.ajuste). Nada é removido nem renomeado; o campo antigo "caso" do prazo (texto) fica igual. */
+/* Importação: aliases tipo, eproc, caso e grau. Tela: botão "Abrir no eproc", selo "minuta pronta, validar", */
+/* caso ligado ao prazo (pelo id ou pelo nº do processo) e a pergunta "o que você mudou na minuta?" ao marcar Peça pronta. */
+function p35Dig(s){ return String(s||"").replace(/\D/g,""); }
+function p35CasoDe(p){
+  if(!p) return null;
+  if(p.casoId){ const c=csGet(p.casoId); if(c) return c; }
+  const d=p35Dig(p.processo); if(d.length<15) return null;
+  return csAll().find(c=>c.processo && p35Dig(c.processo)===d) || null;
+}
+function p35CasoHTML(p, cls){
+  const c=p35CasoDe(p); if(!c) return "";
+  return `<div class="${cls||"pt-caso"}"><span>Caso: <b>${esc(c.titulo)}</b>${c.respJur?` · ${esc(c.respJur)}`:""}${c.conjunto?` · <i>em conjunto</i>`:""}</span><button class="lnk" data-act="csAbrir" data-id="${c.id}">abrir</button></div>`;
+}
+function protEprocUrl(p){
+  const P=(p&&p.prot)||{};
+  if(/^https?:\/\//i.test(String(P.eproc||""))) return String(P.eproc);
+  const d=p35Dig(p.processo); if(d.length!==20) return "";
+  /* Só TJSC (J=8, TR=24). Outros tribunais ficam sem link automático até o formato ser confirmado. */
+  if(d.slice(13,16)!=="824") return "";
+  const g=String(P.grau||"")==="2"?"2g":"1g";
+  return "https://eproc"+g+".tjsc.jus.br/eproc/externo_controlador.php?acao=SSO/login&num_processo_bi="+d;
+}
+function p35Eproc(p, cls, txt){ const u=protEprocUrl(p); return u?`<a class="${cls}" href="${esc(u)}" target="_blank" rel="noopener" title="Abre o processo no eproc (precisa estar logado)">${txt}</a>`:""; }
+function p35Selo(p){
+  const P=p.prot||{}; if(p.done || !P.minutaPronta || P.peca) return "";
+  const u=protUrl(P.minuta);
+  return u?`<a class="pt-selo" href="${esc(u)}" target="_blank" rel="noopener" data-ptv="${p.id}" title="A minuta já está na pasta: abrir, validar e marcar Peça pronta">minuta pronta, validar</a>`:`<span class="pt-selo">minuta pronta, validar</span>`;
+}
+const P35_AJ = {nada:"nada mudou", forma:"forma e texto", tese:"tese ou pedido", fatos:"fatos ou documentos"};
+
+/* ---------- Importação: campos novos ---------- */
+Object.assign(PROT_ALIAS, {tipo:"tipo", tipo_prazo:"tipo", tipo_do_prazo:"tipo", eproc:"eproc", link_eproc:"eproc", eproc_link:"eproc", url_eproc:"eproc", caso:"caso", caso_id:"caso", id_caso:"caso", caso_mapa:"caso", grau:"grau", instancia:"grau"});
+const p35ImportarBase = protImportar;
+protImportar = function(lista){
+  const r=p35ImportarBase(lista);
+  (lista||[]).forEach(o=>{
+    if(!protValido(o)) return;
+    const p=pzAll().find(x=>x.processo===o.processo && x.data===o.vencimento); if(!p || !p.prot) return;
+    const P=p.prot;
+    const ep=String(o.eproc||"").match(/https?:\/\/[^\s)<>"]+/); if(ep) P.eproc=ep[0];
+    const g=p35Dig(o.grau); if(g==="1"||g==="2") P.grau=g;
+    const st=String(o.status||"");
+    if(/minuta/i.test(st) || (o.minuta && !st)) P.minutaPronta=true;
+    const t=String(o.tipo||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,""); if(t && PZ_TIPOS[t]) p.tipo=t;
+    if(o.caso && csGet(o.caso)) p.casoId=o.caso;
+    else if(!p.casoId){ const c=p35CasoDe(p); if(c) p.casoId=c.id; }
+  });
+  return r;
+};
+
+/* ---------- Card da semana, card completo e Sala do Alan ---------- */
+const p35CardBase = protCard;
+protCard = function(p){
+  let h=p35CardBase(p); const P=p.prot||{};
+  const ep=p35Eproc(p, "lnk pt-eproc", "abrir no eproc");
+  if(ep) h=h.replace(`title="Copiar o número para colar no eproc">copiar</button>`, `title="Copiar o número para colar no eproc">copiar</button>${ep}`);
+  const selo=p35Selo(p); const resp=(p.resp && p.resp!=="Alan")?`<span class="pt-resp" title="Responsável">${esc(p.resp)}</span>`:"";
+  if(selo||resp) h=h.replace(`<span class="grow"></span><span class="pt-j"`, `${selo}${resp}<span class="grow"></span><span class="pt-j"`);
+  const cs=p35CasoHTML(p, "pt-caso"); if(cs) h=h.replace(`<div class="pt-partes">`, cs+`<div class="pt-partes">`);
+  return h;
+};
+const p35DetBase = protDetHTML;
+protDetHTML = function(p){
+  let h=p35DetBase(p); const P=p.prot||{};
+  const ep=p35Eproc(p, "btn sm", "Abrir no eproc");
+  if(ep) h=h.replace(`data-pt="copia" data-id="${p.id}">Copiar nº</button>`, `data-pt="copia" data-id="${p.id}">Copiar nº</button>${ep}`);
+  const selo=p35Selo(p); if(selo) h=h.replace(/(<span class="pd-q[^"]*">[^<]*<\/span>)/, "$1"+selo);
+  const cs=p35CasoHTML(p, "pd-caso"); if(cs) h=h.replace(/(<div class="pd-proc">[\s\S]*?<\/div>)/, "$1"+cs);
+  if(P.ajuste && P.ajuste.tipo) h=h.replace(`<div class="pd-fz">`, `<div class="pd-aj">Minuta: ${esc(P35_AJ[P.ajuste.tipo]||P.ajuste.tipo)}${P.ajuste.motivo?" · "+esc(P.ajuste.motivo):""}${P.ajuste.quem?" · "+esc(P.ajuste.quem):""}${P.ajuste.em?" · "+esc(fmtIso(P.ajuste.em)):""}</div><div class="pd-fz">`);
+  return h;
+};
+const p35LinhaBase = hjaProtLinha;
+hjaProtLinha = function(p){
+  let h=p35LinhaBase(p); const P=p.prot||{};
+  const u=protEprocUrl(p);
+  const extra=(P.minutaPronta && !P.peca && !p.done ? `<span class="hj-pill hj-selo">minuta pronta, validar</span>`:"")+(u?`<a class="hj-l" href="${esc(u)}" target="_blank" rel="noopener">eproc</a>`:"");
+  if(extra) h=h.replace(`<button class="hj-l" data-pt="det" data-id="${p.id}">`, extra+`<button class="hj-l" data-pt="det" data-id="${p.id}">`);
+  return h;
+};
+
+/* ---------- Peça pronta: o que mudou na minuta (aprender para a próxima) ---------- */
+function p35AjusteModal(p){
+  const P=p.prot;
+  const ops=[["nada","Nada: usei a minuta como veio"],["forma","Forma e texto"],["tese","Tese ou pedido"],["fatos","Fatos ou documentos"]];
+  modal("Peça pronta · "+(P.cod||""), `<p class="muted" style="margin:0 0 8px">Antes de marcar: o que você mudou na minuta? Isso ensina a próxima a vir mais perto do pronto.</p>
+    <div class="df" style="gap:6px">${ops.map(([k,n],i)=>`<label class="check"><input type="radio" name="p35aj" value="${k}" ${i===0?"checked":""}> ${n}</label>`).join("")}</div>
+    <div class="df"><label>Motivo (opcional)</label><input class="inp" id="p35Mot" placeholder="Ex.: faltou juntar a planilha; pedido subsidiário"></div>`,
+    [{label:"Cancelar"},{label:"Marcar peça pronta", cls:"primary", fn:()=>{
+      const t=(document.querySelector('input[name="p35aj"]:checked')||{}).value||"nada";
+      snap(); P.peca=true; P.ajuste={tipo:t, motivo:(($("#p35Mot")||{}).value||"").trim(), em:isoDia(), quem:ui.me||"?"};
+      logA("marcou peça pronta em "+(P.cod||"")+" "+p.processo+" (minuta: "+(P35_AJ[t]||t)+")"); save(); render(); protDetDraw();
+    }}]);
+}
+document.addEventListener("click", e=>{
+  const b=e.target.closest ? e.target.closest('[data-pt="peca"]') : null; if(!b) return;
+  const p=pzAll().find(x=>x.id===b.dataset.id); if(!p || !p.prot) return;
+  const P=p.prot; if(P.peca || !(P.minuta || P.minutaPronta)) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  p35AjusteModal(p);
+}, true);
+
+/* ---------- Prazo ligado ao caso: janela do prazo e ficha do caso ---------- */
+const p35PzModal2Base = pzModal2;
+pzModal2 = function(p){
+  p35PzModal2Base(p);
+  const f=$("#modalRoot .modal .cb-form"); if(!f) return;
+  const c0=p35CasoDe(p);
+  const L=csAll().filter(c=>!csFim(c) || (c0 && c0.id===c.id)).sort((a,b)=>String(a.titulo||"").localeCompare(String(b.titulo||"")));
+  f.insertAdjacentHTML("beforeend", `<div class="df cb-span"><label>Caso no Mapa</label><select class="inp" id="p35Caso"><option value="">— nenhum —</option>${L.map(c=>`<option value="${c.id}" ${c0&&c0.id===c.id?"selected":""}>${esc(c.titulo)}${esNome(c)?" · "+esc(esPrimeiro(c)):""}</option>`).join("")}</select><small class="muted">${c0&&!p.casoId?"Sugerido pelo nº do processo. ":""}Liga o prazo ao caso: aparece na ficha do caso e no card do protocolo.</small></div>`);
+  const bt=$("#modalRoot .modal .mfoot .btn.primary");
+  if(bt) bt.addEventListener("click", ()=>{ const s=$("#p35Caso"); if(!s) return; const v=s.value||""; if(v!==(p.casoId||"")) p.casoId=v; }, true);
+};
+const p35CsModalEsBase = csModalEs;
+csModalEs = function(c){
+  p35CsModalEsBase(c); c=csGet(c.id)||c;
+  const m=$("#modalRoot .modal"); if(!m) return;
+  const dc=p35Dig(c.processo);
+  const L=pzAll().map(pzN).filter(p=>!p.done && (p.casoId===c.id || (!p.casoId && dc.length>=15 && p35Dig(p.processo)===dc))).sort((a,b)=>(a.data||"9999").localeCompare(b.data||"9999"));
+  const foot=m.querySelector(".mfoot"); if(!foot) return;
+  foot.insertAdjacentHTML("beforebegin", `<div class="cb-sec"><h4>Prazos deste caso</h4>${L.length?`<ul class="loglist">${L.map(p=>`<li><span>${p.data?esc(fmtIsoAno(p.data)):"—"}</span><b>${esc(p.prot&&p.prot.cod?p.prot.cod+" · ":"")}${esc(PZ_TIPOS[p.tipo]||"")}</b> ${esc(p.texto||"")} <button class="lnk" data-act="pzEdit" data-id="${p.id}">abrir</button></li>`).join("")}</ul>`:`<p class="muted" style="margin:0">Nenhum prazo aberto ligado a este caso.${c.processo?"":" Preencha o nº do processo e os prazos desse processo se ligam sozinhos."}</p>`}</div>`);
+};
+const p35EsCardBase = esCard;
+esCard = function(c, ativo){
+  let h=p35EsCardBase(c, ativo);
+  const pills=(c.respJur?`<span class="es-jur" title="Responsável jurídico">${esc(c.respJur)}</span>`:"")+(c.conjunto?`<span class="es-conj" title="Em conjunto com o Grupo: o Evaldo acompanha">em conjunto</span>`:"");
+  if(pills) h=h.replace(`<span class="grow"></span>`, pills+`<span class="grow"></span>`);
+  return h;
+};
+
+(function(){ const st=document.createElement("style"); st.id="p35Css"; st.textContent=
+   ".pt-selo{font-size:10.5px;font-weight:700;border-radius:99px;padding:1px 7px;background:var(--warn-soft,rgba(201,162,39,.18));color:var(--warn,#9a6b00);text-decoration:none;white-space:nowrap}"
+ + ".pt-eproc{font-size:11.5px;margin-left:4px}.pt-resp{font-size:10.5px;border:1px solid var(--line);border-radius:99px;padding:0 6px;color:var(--muted)}"
+ + ".pt-caso{display:flex;gap:6px;align-items:center;font-size:11.5px;color:var(--muted)}.pt-caso b{color:inherit}.pt-caso .lnk{font-size:11.5px}"
+ + ".pd-caso{font-size:13px;margin:0 0 6px;display:flex;gap:8px;align-items:center;color:var(--muted)}.pd-caso b{color:inherit}"
+ + ".pd-aj{font-size:12.5px;color:var(--muted);margin:0 0 8px}"
+ + ".es-jur{font-size:10.5px;border:1px solid var(--line);border-radius:5px;padding:0 5px;color:var(--muted)}"
+ + ".es-conj{font-size:10.5px;border-radius:5px;padding:0 5px;background:var(--accent-soft,rgba(13,92,99,.12));color:var(--accent)}"
+ + ".hj-selo{color:var(--warn,#9a6b00)!important;border-color:currentColor!important}"
+ /* A janela (modal) fica acima do card completo do protocolo, que antes a cobria pela metade. */
+ + "#modalRoot .modal-bg{z-index:120}";
+ document.head.appendChild(st); })();
+/* ================= fim do Pacote 35 · PRAZOS ADIANTADOS + CASO NO PRAZO ================= */
 
 
 
