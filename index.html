@@ -17663,7 +17663,9 @@ function p66Prazos(c){
 }
 function p66Tarefas(c){ return tfLista().filter(t=>!t.done && !t.arq && t.caso===c.id); }
 function p66Pessoa(c){ return c.pessoa ? psGet(c.pessoa) : null; }
-function p66NomeIgual(a,b){ a=String(a||"").trim().toLowerCase(); b=String(b||"").trim().toLowerCase(); return a && b && a===b; }
+function p66Norm(s){ return String(s||"").normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase().replace(/(ltda|me|epp|eireli|s\/?a|cia|sa)\.?/g," ").replace(/[^a-z0-9 ]+/g," ").replace(/\s+/g," ").trim(); }
+/* Igual, ou um nome de duas ou mais palavras contido no outro ("LCF Construtora" dentro de "LCF CONSTRUTORA LTDA"); um primeiro nome sozinho nunca liga. */
+function p66NomeIgual(a,b){ a=p66Norm(a); b=p66Norm(b); if(!a || !b) return false; if(a===b) return true; const m=a.length<b.length?a:b, M=a.length<b.length?b:a; return m.length>=8 && m.split(" ").length>=2 && (" "+M+" ").indexOf(" "+m+" ")>=0; }
 function p66Cobrancas(c){
   if(typeof cbPode!=="function" || !cbPode()) return [];
   const p=p66Pessoa(c); if(!p) return [];
@@ -17673,7 +17675,7 @@ function p66Recados(c){ return (typeof p57Recados==="function") ? p57Recados(c) 
 function p66Decisoes(c){ if(typeof p36Lista!=="function" || !((typeof souMasterReal==="function")?souMasterReal():ui.papel==="master")) return null; try{ return p36Lista().filter(d=>d.caso_id===c.id); }catch(e){ return []; } }
 function p66Primeiro(c){
   const n=String((typeof esNome==="function" && esNome(c)) || c.rotulo || "").trim();
-  const w=n.split(/\s+/)[0]||""; return w ? (w===w.toUpperCase() && w.length>2 ? w[0]+w.slice(1).toLowerCase() : w) : "";
+  const w=n.split(/\s+/)[0]||""; return w ? (w===w.toUpperCase() && w.length>4 ? w[0]+w.slice(1).toLowerCase() : w) : "";
 }
 function p66Onde(c){ const n=p66Primeiro(c); return "ONDE ESTAMOS"+(n?" "+n:""); }
 function p66Lig(c){
@@ -17750,7 +17752,7 @@ pzModal2 = function(p){
   p66PzBase.apply(this, arguments);
   try{ const c=p66CasoDoPrazo(p); if(c) p66Inserir(p66Volta(c.id, c.pessoa, "Ligado a")); }catch(e){}
 };
-function p66PessoaDaCobranca(c){ return psPorNome(c.devedor) || psPorNome(c.credor) || null; }
+function p66PessoaDaCobranca(c){ return psPorNome(c.devedor) || psPorNome(c.credor) || psAll().find(p=>p66NomeIgual(p.nome, c.devedor)) || psAll().find(p=>p66NomeIgual(p.nome, c.credor)) || null; }
 const p66CbBase = cbVer;
 cbVer = function(id){
   p66CbBase.apply(this, arguments);
