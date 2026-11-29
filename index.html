@@ -17435,6 +17435,174 @@ html[data-theme="light"] .p60-root .hj-cd{background:var(--p60-bg,#fff);box-shad
 @media (prefers-reduced-motion:reduce){.p60-hero.p60-mov::after{animation:none}.p60-root .hj-cd,.p60-kpi{transition:none}}
 `; document.head.appendChild(st); })();
 /* ================= fim do Pacote 60 · HOJE VISUAL C ================= */
+/* ================= Pacote 61 · RECEPÇÃO DA VERA (29/11/2026, modo teste) ================= */
+/* A abertura da Vera ("resumo do dia", botão Começar) vira uma recepção ao entrar, no visual C: saudação com nome e data; */
+/* em destaque, primeiro, o que está atrasado de quem entrou (tarefas atrasadas e prazos vencidos sem baixa, cliente só em */
+/* iniciais, há quantos dias; clicar leva ao item); depois compromissos, prazos e decisões do dia (e o que a abertura antiga */
+/* já mostrava: pedidos esperando, prazo mais perto, lembretes). Um botão só: "Entrar". Aparece uma vez por dia, no primeiro */
+/* acesso de cada pessoa; guarda "já viu hoje" em prefs[pessoa].entrada.recepcaoEm (objeto que já existe; no "ver como" não */
+/* grava) e no aparelho. Reabrir: botão "Recepção da Vera" na Hoje e em ⋯ › Recepção da Vera. A voz da Vera continua */
+/* (fala sozinha se a pessoa deixou; "ouvir" no rodapé). Cada pessoa vê só o que é dela, pelas regras que já existem. */
+/* Nada de dados novos: nenhuma seção criada, removida ou renomeada. */
+function p61Hoje(){ return isoDia(); }
+function p61Nomes(s){ return (typeof p60Nomes==="function") ? p60Nomes(s) : String(s||""); }
+function p61Ini(n){ return (typeof p47Ini==="function") ? p47Ini(n) : String(n||"").split(/\s+/).slice(0,2).map(w=>w[0]?w[0].toUpperCase()+".":"").join(" "); }
+function p61Partes(s){ return (typeof p40Partes==="function") ? p40Partes(s) : p61Ini(String(s||"").split(/\s[x×]\s/)[0]); }
+function p61Socio(){ return ui.papel==="master" || ui.papel==="socio"; }
+function p61Meu(r){ const me=ui.me; return !r || r===me || r==="Todos" || (p61Socio() && (r==="Sócios" || r==="Socios")); }
+function p61Cliente(t){ const p=t && t.pessoa ? psGet(t.pessoa) : null; return p ? p61Ini(p.nome) : ""; }
+function p61Ha(n){ return n===1 ? "há 1 dia" : "há "+n+" dias"; }
+function p61Dados(){
+  const me=ui.me, H=p61Hoje();
+  let atrasadas=[]; try{ atrasadas=hjAtrasadas(); }catch(e){}
+  let PZ=[]; try{ PZ=pzAll().map(pzN); }catch(e){}
+  const vencidos=PZ.filter(p=>!p.done && p.data && p.data<H && p.resp===me).sort((a,b)=>a.data.localeCompare(b.data));
+  let itens=[]; try{ itens=calItens(H).filter(x=>p61Meu(x.r)); }catch(e){}
+  const comp=itens.filter(x=>x.h && ["ev","sala","adm","lm"].includes(x.k));
+  const lemb=itens.filter(x=>!x.h && x.k==="lm");
+  const pzHoje=PZ.filter(p=>!p.done && p.data===H && (ui.papel==="master" || p61Meu(p.resp)));
+  let minhas=[]; try{ minhas=cxMinhas(); }catch(e){}
+  const tfHoje=minhas.filter(t=>!t.triar && cxData(t)===H);
+  let dec=[]; try{ if(typeof p36Lista==="function" && typeof hjPode==="function" && hjPode() && me==="Gabriel") dec=p36Lista(); }catch(e){}
+  let peds=0; try{ peds=pdAbertos().filter(p=>p.para===me || (!p.para && p61Socio())).length; }catch(e){}
+  let prox=null; try{ prox=PZ.filter(p=>!p.done && p.data && p.data>H && (ui.papel==="master" || p61Meu(p.resp))).sort((a,b)=>a.data.localeCompare(b.data))[0]||null; }catch(e){}
+  return {me, H, atrasadas, vencidos, comp, lemb, pzHoje, tfHoje, dec, peds, prox};
+}
+function p61Saud(){ const h=new Date().getHours(); return (h<12?"Bom dia":h<18?"Boa tarde":"Boa noite")+", "+(ui.me||"")+"."; }
+function p61Html(D){
+  const nAt=D.atrasadas.length+D.vencidos.length;
+  const liT=D.atrasadas.slice(0,6).map(t=>{ const d=cxData(t); const n=Math.max(1,-diasAte(d)); const cli=p61Cliente(t); return `<li><button class="p61-it" data-act="tfEdit2" data-id="${t.id}"><span class="p61-tag at">tarefa</span><span class="p61-tx">${cli?esc(cli)+" · ":""}${esc(p61Nomes(String(t.txt||"").slice(0,80)))}</span><span class="p61-ha">${esc(p61Ha(n))}</span></button></li>`; }).join("");
+  const liP=D.vencidos.slice(0,6).map(p=>{ const n=Math.max(1,-diasAte(p.data)); const quem=p61Partes(p.partes)||p61Nomes(String(p.caso||"").slice(0,40))||"prazo"; return `<li><button class="p61-it" data-act="pzEdit" data-id="${p.id}"><span class="p61-tag pz">prazo</span><span class="p61-tx">${esc(quem)}${p.texto?" · "+esc(p61Nomes(String(p.texto).slice(0,60))):""}</span><span class="p61-ha">vencido ${esc(p61Ha(n))}</span></button></li>`; }).join("");
+  const mais=(D.atrasadas.length>6?D.atrasadas.length-6:0)+(D.vencidos.length>6?D.vencidos.length-6:0);
+  const atr = nAt
+    ? `<section class="p61-sec p61-alerta"><h3>Atrasado no seu nome <span>${nAt===1?"1 item":nAt+" itens"}</span></h3><ul class="p61-ls">${liT}${liP}</ul>${mais?`<div class="p61-mu">E mais ${mais}: <button class="p61-l" data-p61="fila">ver a fila</button></div>`:""}</section>`
+    : `<section class="p61-sec p61-ok"><h3>Nada atrasado no seu nome</h3><div class="p61-mu">Tarefas e prazos em dia.</div></section>`;
+  const act={ev:"evAbrir", sala:"salaAbrir", adm:"admAbrir", lm:"calLm"};
+  const liC=D.comp.map(x=>`<li><button class="p61-it" data-act="${act[x.k]||"evAbrir"}" data-id="${x.id}"><span class="p61-h">${esc(x.h)}</span><span class="p61-tx">${esc(p61Nomes(String(x.t||"")))}${x.r&&x.r!==D.me?` <span class="p61-mu">· ${esc(x.r)}</span>`:""}</span></button></li>`).join("");
+  const liZ=D.pzHoje.map(p=>`<li><button class="p61-it" data-act="pzEdit" data-id="${p.id}"><span class="p61-tag pz">prazo</span><span class="p61-tx">${esc(p61Partes(p.partes)||p61Nomes(String(p.caso||"").slice(0,40)))}${p.resp&&p.resp!==D.me?` <span class="p61-mu">· ${esc(p.resp)}</span>`:""}</span><span class="p61-ha">vence hoje</span></button></li>`).join("");
+  const liD=D.dec.slice(0,4).map(d=>`<li><button class="p61-it" data-p61="dec"><span class="p61-tag dec">${esc(d.codigo||"D?")}</span><span class="p61-tx">${esc(p61Nomes(String(d.texto||"").slice(0,90)))}</span></button></li>`).join("");
+  const liTf=D.tfHoje.slice(0,4).map(t=>{ const cli=p61Cliente(t); return `<li><button class="p61-it" data-act="tfEdit2" data-id="${t.id}"><span class="p61-tag tf">hoje</span><span class="p61-tx">${cli?esc(cli)+" · ":""}${esc(p61Nomes(String(t.txt||"").slice(0,80)))}</span></button></li>`; }).join("");
+  const liL=D.lemb.map(x=>`<li><button class="p61-it" data-act="calLm" data-id="${x.id}"><span class="p61-tag tf">lembrete</span><span class="p61-tx">${esc(String(x.t||""))}</span></button></li>`).join("");
+  const nDia=D.comp.length+D.pzHoje.length+D.dec.length+D.tfHoje.length+D.lemb.length;
+  const extras=[];
+  if(D.peds) extras.push(D.peds+(D.peds>1?" pedidos esperando ":" pedido esperando ")+(ui.papel==="master"?"a sua decisão":"você")+".");
+  if(!D.pzHoje.length && D.prox) extras.push("Prazo mais perto: "+(p61Partes(D.prox.partes)||p61Nomes(String(D.prox.caso||"").slice(0,40)))+(D.prox.resp&&D.prox.resp!==D.me?" ("+D.prox.resp+")":"")+", "+mpeQuando(D.prox.data)+".");
+  const dia = `<section class="p61-sec"><h3>Seu dia <span>${nDia?(nDia===1?"1 item":nDia+" itens"):"livre"}</span></h3>${nDia?`<ul class="p61-ls">${liC}${liZ}${liD}${liTf}${liL}</ul>`:`<div class="p61-mu">Nenhum compromisso, prazo ou decisão marcado para hoje.</div>`}${extras.length?`<div class="p61-mu p61-ext">${extras.map(esc).join(" ")}</div>`:""}</section>`;
+  return atr+dia;
+}
+function p61Texto(D){
+  const L=[p61Saud()];
+  const nAt=D.atrasadas.length+D.vencidos.length;
+  L.push(nAt ? (nAt===1?"1 item atrasado no seu nome.":nAt+" itens atrasados no seu nome: "+D.atrasadas.length+" tarefa"+(D.atrasadas.length===1?"":"s")+" e "+D.vencidos.length+" prazo"+(D.vencidos.length===1?"":"s")+".") : "Nada atrasado no seu nome.");
+  if(D.comp.length){ const hm=hjHM(); const prox=D.comp.find(x=>x.h>=hm); L.push(prox ? "Próximo compromisso às "+prox.h+": "+prox.t+"." : "Os compromissos de hoje já passaram."); }
+  if(D.pzHoje.length) L.push(D.pzHoje.length+(D.pzHoje.length>1?" prazos vencem hoje.":" prazo vence hoje."));
+  if(D.dec.length) L.push(D.dec.length+(D.dec.length>1?" decisões esperando você.":" decisão esperando você."));
+  if(D.tfHoje.length) L.push(D.tfHoje.length+(D.tfHoje.length>1?" tarefas suas para hoje.":" tarefa sua para hoje."));
+  if(D.peds) L.push(D.peds+(D.peds>1?" pedidos esperando.":" pedido esperando."));
+  return L.join(" ");
+}
+function p61VistoHoje(){
+  const H=p61Hoje();
+  try{ const p=(((S&&S.prefs)||{})[ui.me]||{}).entrada||{}; if(p.recepcaoEm===H) return true; }catch(e){}
+  return mpeLS("mp-vera-dia-"+ui.me)===H;
+}
+function p61MarcarVisto(){
+  const H=p61Hoje();
+  mpeLS("mp-vera-dia-"+ui.me, H);
+  try{
+    if(ui.verComo) return;
+    const p=prefsMe(); p.entrada=Object.assign({fx:"cubo", vera:true, voz:true}, p.entrada||{});
+    if(p.entrada.recepcaoEm!==H){ p.entrada.recepcaoEm=H; save(); }
+  }catch(e){}
+}
+/* A recepção substitui o resumo antigo (mesma janela #mpeVera, mesmos botões de fundo e fechar). */
+mpeVeraAbrir = function(manual){
+  if(!ui.me || $("#mpeVera")) return;
+  if($("#authBox") || $("#mpeSaindo")){ if(!manual) setTimeout(()=>mpeVeraAbrir(false), 400); return; }
+  p61MarcarVisto();
+  const D=p61Dados();
+  const orb = `<svg class="mpe-orb" viewBox="0 0 120 120" aria-hidden="true"><circle class="o1" cx="60" cy="60" r="55"/><circle class="o2" cx="60" cy="60" r="45"/><circle class="o3" cx="60" cy="60" r="34"/><circle class="o4" cx="60" cy="60" r="20"/><text x="60" y="61">V</text></svg>`;
+  document.body.insertAdjacentHTML("beforeend", `<div id="mpeVera" class="mpe-vbg" data-mpe="fundo">
+    <div class="mpe-v p61-v" role="dialog" aria-modal="true" aria-labelledby="mpeVt">
+      <div class="p61-hero"><div class="mpe-vh">${orb}<div class="mpe-vtx"><small>VERA · RECEPÇÃO</small><h2 id="mpeVt">${esc(p61Saud())}</h2><span class="mpe-vd">${esc(hjDataLonga())} · ${hjHM()}</span></div></div></div>
+      <div class="p61-corpo">${p61Html(D)}</div>
+      <div class="mpe-vb p61-vb"><button type="button" class="mpe-b pri p61-entrar" data-mpe="comecar">Entrar</button></div>
+      <p class="mpe-vn">A Vera só lê o que já está no Mapa. <button type="button" class="p61-l" data-mpe="ouvir">ouvir</button> · Ajuste em ⋯ › Entrada e Vera.</p>
+    </div></div>`);
+  const bt=$('#mpeVera [data-mpe="comecar"]'); if(bt) setTimeout(()=>bt.focus(), 60);
+  const secs=[...document.querySelectorAll("#mpeVera .p61-sec")];
+  if(!mpeReduz()){ secs.forEach(s=>s.classList.add("p61-pre")); setTimeout(()=>secs.forEach((s,i)=>{ s.style.transitionDelay=(120+i*90)+"ms"; s.classList.remove("p61-pre"); }), 40); }
+  mpe.texto = p61Texto(D).replace(/ \(\d{2}\/\d{2}\)/g, "");
+  const pr=mpePrefs();
+  if(pr.voz) setTimeout(()=>mpeFalarSozinha(), 700);
+};
+/* Uma vez por dia, no primeiro acesso da pessoa (em qualquer aparelho); depois o Mapa entra direto. */
+mpeDepoisDados = function(){
+  try{
+    if(!ui.me || $("#authBox") || srv.state !== "ok") return;
+    const p = (((S.prefs || {})[ui.me]) || {}).entrada;
+    if(p && MPE_FX[p.fx]) mpeLS("mp-entrada-fx", p.fx);
+    const pr = mpePrefs();
+    const deve = pr.vera && (mpe.vera || !p61VistoHoje());
+    mpe.vera = false;
+    if(!deve) return;
+    setTimeout(()=>mpeVeraAbrir(false), Math.max(0, mpe.fim - Date.now()) + 150);
+  }catch(e){}
+};
+/* Reabrir: botão na Hoje (visual novo e clássico) e em ⋯ › Recepção da Vera. */
+const p61MaisAbrirBase = mppMaisAbrir;
+mppMaisAbrir = function(){
+  p61MaisAbrirBase.apply(this, arguments);
+  const b=document.querySelector('#modalRoot [data-mpp="mais-vera"]'); if(b) b.textContent="Recepção da Vera";
+};
+const p61RenderBase = render;
+render = function(){
+  p61RenderBase.apply(this, arguments);
+  try{
+    const wrap=document.querySelector("#content .hj-wrap"); if(!wrap || wrap.querySelector("[data-p61='abrir']")) return;
+    const alvo=wrap.querySelector(".p60-links") || wrap.querySelector(".hj-sub");
+    if(alvo) alvo.insertAdjacentHTML("beforeend", ' <button class="hj-l" data-p61="abrir" title="Reabre a recepção da Vera: atrasados e o dia de hoje">Recepção da Vera</button>');
+  }catch(e){}
+};
+document.addEventListener("click", e=>{
+  const v=e.target.closest && e.target.closest("#mpeVera");
+  const b=e.target.closest && e.target.closest("[data-p61]");
+  if(b){
+    e.preventDefault(); const a=b.dataset.p61;
+    if(a==="abrir"){ mpeVeraAbrir(true); return; }
+    if(a==="dec"){ mpeVeraFechar(); ui.hj.aba="dia"; ui.view="hoje"; render(); setTimeout(()=>{ const d=document.getElementById("p36Dec"); if(d) d.scrollIntoView({behavior:"smooth", block:"start"}); }, 80); return; }
+    if(a==="fila"){ mpeVeraFechar(); ui.hj.aba="dia"; ui.view="hoje"; render(); setTimeout(()=>{ const c=document.querySelector("#content .hj-cd .hj-n"); const alvo=[...document.querySelectorAll("#content .hj-n")].find(n=>/Caixa rápida|Minhas tarefas/.test(n.textContent)); if(alvo) alvo.scrollIntoView({behavior:"smooth", block:"start"}); }, 80); return; }
+    return;
+  }
+  /* clicou num item da recepção (tarefa, prazo, compromisso): o item abre pelo Mapa e a recepção sai de cena */
+  if(v && e.target.closest && e.target.closest("[data-act]")){ setTimeout(()=>mpeVeraFechar(), 30); }
+});
+(function(){ const st=document.createElement("style"); st.id="p61Css"; st.textContent=`
+.p61-v{width:min(640px,100%);padding:0;overflow:hidden;background:rgba(10,24,22,.94);border-color:rgba(255,255,255,.12)}
+.p61-hero{padding:22px 24px 16px;background:radial-gradient(900px 300px at 10% -20%,rgba(47,191,143,.35),transparent 60%),radial-gradient(700px 260px at 90% 0%,rgba(90,169,230,.25),transparent 60%),linear-gradient(135deg,#0f1f1b,#132a2f 60%,#0e1a1f)}
+.p61-hero .mpe-vtx h2{font-size:26px;letter-spacing:-.02em;margin:2px 0 4px}
+.p61-corpo{padding:14px 20px 4px;max-height:min(58vh,520px);overflow:auto}
+.p61-sec{border:1px solid rgba(255,255,255,.1);border-radius:16px;padding:12px 14px;margin:0 0 10px;background:linear-gradient(180deg,rgba(255,255,255,.04),rgba(255,255,255,.01));box-shadow:0 10px 30px rgba(0,0,0,.25);transition:opacity .4s ease,transform .4s cubic-bezier(.2,.7,.2,1)}
+.p61-pre{opacity:0;transform:translateY(12px)}
+.p61-sec h3{margin:0 0 6px;font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:rgba(255,255,255,.75);display:flex;justify-content:space-between;align-items:baseline}
+.p61-sec h3 span{font-size:12px;text-transform:none;letter-spacing:0;color:rgba(255,255,255,.55)}
+.p61-alerta{border-color:rgba(226,109,90,.5);box-shadow:0 10px 30px rgba(0,0,0,.25),inset 3px 0 0 rgba(226,109,90,.9)}
+.p61-alerta h3{color:#f3b1a6}.p61-ok{border-color:rgba(47,191,143,.4)}.p61-ok h3{color:#9fe0c7}
+.p61-ls{list-style:none;margin:0;padding:0}.p61-ls li{border-top:1px solid rgba(255,255,255,.08)}.p61-ls li:first-child{border-top:0}
+.p61-it{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:transparent;border:0;color:#eef5f6;font:inherit;font-size:13.5px;padding:7px 4px;cursor:pointer;border-radius:8px}
+.p61-it:hover{background:rgba(255,255,255,.06)}
+.p61-tx{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.p61-h{min-width:44px;color:rgba(255,255,255,.7);font-variant-numeric:tabular-nums}
+.p61-ha{flex:none;font-size:12px;color:rgba(255,255,255,.6);white-space:nowrap}
+.p61-tag{flex:none;font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;border:1px solid rgba(255,255,255,.25);border-radius:99px;padding:1px 7px;color:rgba(255,255,255,.7);white-space:nowrap}
+.p61-tag.at{color:#f3b1a6;border-color:rgba(226,109,90,.7)}.p61-tag.pz{color:#f1d58a;border-color:rgba(231,184,74,.7)}.p61-tag.dec{color:#f1d58a;border-color:rgba(231,184,74,.7)}.p61-tag.tf{color:#9fe0c7;border-color:rgba(47,191,143,.6)}
+.p61-mu{font-size:12.5px;color:rgba(255,255,255,.6)}.p61-ext{margin-top:8px}
+.p61-l{background:none;border:0;padding:0;color:inherit;font:inherit;text-decoration:underline;cursor:pointer;opacity:.8}
+.p61-vb{padding:6px 20px 0;justify-content:flex-end}.p61-entrar{min-width:160px;font-size:15px}
+.p61-v .mpe-vn{padding:0 20px 14px;margin:8px 0 0}
+@media (prefers-reduced-motion:reduce){.p61-sec{transition:none}}
+`; document.head.appendChild(st); })();
+/* ================= fim do Pacote 61 · RECEPÇÃO DA VERA ================= */
 /* ================= INÍCIO ================= */
 render();
 updUndo();
