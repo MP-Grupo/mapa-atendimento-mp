@@ -16657,6 +16657,85 @@ document.addEventListener("click", e=>{
 /* ================= fim do Pacote 49 · CENTRAL DE CONTROLE ================= */
 
 
+/* ================= Pacote 58 · LISTA DE DOCUMENTOS POR ÁREA EDITÁVEL EM AJUSTES (29/11/2026, modo teste) ================= */
+/* Ajustes › Documentos por área: a lista padrão de documentos por área (Pacote 37, até aqui fixa no código) passa a poder ser */
+/* editada pelo Gabriel e pelos sócios; os demais só veem. Uma caixa por área, um documento por linha, "*" no fim marca principal. */
+/* "Voltar ao padrão" apaga a edição daquela área. Guarda em biblioteca.docsArea (dentro da seção biblioteca, que já existe). */
+/* O Pacote 37 ("Usar a lista padrão" no caso e a cobrança D+3/5/10) passa a ler a lista editada quando houver. Nenhuma seção nova. */
+function p58Pode(){ return ((typeof souMasterReal==="function") && souMasterReal()) || ((typeof isApprover==="function") && isApprover()); }
+function p58Store(){
+  if(!S.biblioteca || typeof S.biblioteca!=="object") S.biblioteca={};
+  const B=S.biblioteca; if(!B.docsArea || typeof B.docsArea!=="object" || Array.isArray(B.docsArea)) B.docsArea={};
+  return B.docsArea;
+}
+function p58Padrao(){ return (typeof P37_DOCS!=="undefined") ? P37_DOCS : {}; }
+function p58Areas(){ const A=Object.keys(p58Padrao()); Object.keys(p58Store()).forEach(k=>{ if(!A.includes(k)) A.push(k); }); return A; }
+function p58Editada(area){ const D=p58Store()[area]; return Array.isArray(D) && D.length>0; }
+function p58ListaDe(area){
+  if(p58Editada(area)) return p58Store()[area].map(x=>[String(x[0]||""), !!x[1]]).filter(x=>x[0]);
+  return (p58Padrao()[area]||[]).map(x=>[String(x[0]||""), !!x[1]]);
+}
+function p58Texto(area){ return p58ListaDe(area).map(([t,e])=>t+(e?" *":"")).join("\n"); }
+function p58Parse(txt){ return String(txt||"").split("\n").map(l=>l.trim()).filter(Boolean).map(l=>[l.replace(/\s*\*\s*$/,"").trim(), /\*\s*$/.test(l)]).filter(x=>x[0]); }
+function p58Igual(a, b){ return JSON.stringify(a)===JSON.stringify(b); }
+function p58View(){
+  const pode=p58Pode();
+  const caixas=p58Areas().map(a=>{
+    const ed=p58Editada(a); const L=p58ListaDe(a);
+    return `<div class="p49-grp p58-area"><div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><b>${esc(a)}</b>${a==="Geral"?`<span class="muted">· entra em todas as áreas</span>`:""}<span class="muted">· ${L.filter(x=>x[1]).length} principais, ${L.filter(x=>!x[1]).length} complementares · ${ed?"lista editada":"padrão do código"}</span><span class="grow"></span>${pode?`<button class="btn sm primary" data-p58="salvar" data-a="${esc(a)}">Salvar</button>${ed?`<button class="btn sm" data-p58="padrao" data-a="${esc(a)}">Voltar ao padrão</button>`:""}`:""}</div>
+      <textarea class="inp p58-tx" data-a="${esc(a)}" ${pode?"":"readonly"} style="min-height:${Math.max(90, 22*(L.length+1))}px">${esc(p58Texto(a))}</textarea></div>`;
+  }).join("");
+  return `<div class="phead"><div><div class="crumb">Ajustes › Documentos por área</div><h1>Documentos por área</h1><p>A lista que o caso usa em "Usar a lista padrão" e que a Ellen cobra em D+3, D+5 e D+10. Um documento por linha; termine com <b>*</b> para marcar como principal. Principais e complementares são só organização: <b>o prazo do retorno conta da entrega de todos.</b></p></div>${pode?`<div class="row" style="gap:8px"><button class="btn" data-p58="novaArea">Nova área</button></div>`:""}</div>
+    ${pode?"":`<p class="cb-alert" style="margin:0 0 10px">Só o Gabriel e os sócios editam; você está vendo a lista em uso.</p>`}
+    <div class="p58-grid">${caixas}</div>`;
+}
+/* O Pacote 37 passa a ler a lista editada quando houver (mesma regra de casar a área pelo começo do nome) */
+p37ListaDe = function(area){
+  const a=p37Norm(area); const geral=p58ListaDe("Geral");
+  for(const k of p58Areas()){ if(k==="Geral") continue; if(a && a.includes(p37Norm(k).slice(0,6))) return {area:k, docs:geral.concat(p58ListaDe(k))}; }
+  return {area:"Geral", docs:geral.slice()};
+};
+function p58Salvar(area){
+  if(!p58Pode()) return;
+  const tx=document.querySelector(`.p58-tx[data-a="${CSS.escape(area)}"]`); if(!tx) return;
+  const L=p58Parse(tx.value); if(!L.length){ toast("A lista ficou vazia. Para tirar a edição, use Voltar ao padrão."); return; }
+  const padrao=(p58Padrao()[area]||[]).map(x=>[String(x[0]||""), !!x[1]]);
+  snap();
+  const St=p58Store();
+  if(padrao.length && p58Igual(L, padrao)) delete St[area]; else St[area]=L;
+  logA("editou a lista de documentos da área "+area+" ("+L.length+" itens)");
+  save(); render(); toast("Lista de "+area+" salva. Vale para os casos novos e para \"Usar a lista padrão\".", ()=>{ undo(); render(); });
+}
+function p58Padronizar(area){
+  if(!p58Pode()) return;
+  snap(); delete p58Store()[area];
+  logA("voltou a lista de documentos da área "+area+" ao padrão");
+  save(); render(); toast("Área "+area+" de volta ao padrão do código.", ()=>{ undo(); render(); });
+}
+function p58NovaArea(){
+  if(!p58Pode()) return;
+  modal("Nova área", `<div class="df"><label>Nome da área</label><input class="inp" id="p58Nome" placeholder="Ex.: Bancário"></div><p class="muted" style="margin:6px 0 0">A nova área começa com um documento de exemplo; edite e salve.</p>`,
+    [{label:"Cancelar"},{label:"Criar", cls:"primary", fn:()=>{ const n=($("#p58Nome").value||"").trim(); if(!n){ $("#p58Nome").focus(); return false; } if(p58Areas().some(k=>p37Norm(k)===p37Norm(n))){ toast("Essa área já existe."); return false; } snap(); p58Store()[n]=[["Documento principal da área", true]]; logA("criou a área de documentos "+n); save(); render(); }}]);
+  setTimeout(()=>{ const i=$("#p58Nome"); if(i) i.focus(); },40);
+}
+try{ const g=HJ_MENU.find(x=>x[0]==="Ajustes"); if(g && !g[1].some(i=>i[2]==="docsarea")) g[1].splice(1,0,["Documentos por área","go","docsarea"]); }catch(e){}
+const p58RenderBase = render;
+render = function(){
+  p58RenderBase();
+  if(ui.view!=="docsarea") return;
+  try{ const c=$("#content"); if(c) c.innerHTML=p58View(); const t=$("#hjTela"); if(t) t.textContent="Documentos por área"; }catch(e){ console.warn("p58", e); }
+};
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest("[data-p58]"); if(!b) return;
+  e.preventDefault(); const a=b.dataset.p58;
+  if(a==="salvar") p58Salvar(b.dataset.a);
+  else if(a==="padrao") confirmBox("Voltar ao padrão", "A lista editada de "+esc(b.dataset.a)+" some e volta a do código.", "Voltar ao padrão", ()=>p58Padronizar(b.dataset.a));
+  else if(a==="novaArea") p58NovaArea();
+});
+(function(){ const st=document.createElement("style"); st.id="p58Css"; st.textContent=
+   ".p58-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:10px}.p58-area .p58-tx{width:100%;margin-top:8px;font-family:inherit;font-size:13px;line-height:1.5;white-space:pre}";
+ document.head.appendChild(st); })();
+/* ================= fim do Pacote 58 · DOCUMENTOS POR ÁREA EDITÁVEIS ================= */
 /* ================= INÍCIO ================= */
 render();
 updUndo();
