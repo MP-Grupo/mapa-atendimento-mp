@@ -1,10 +1,10 @@
 # Estado atual do Mapa
 
-Atualizado em 29/11/2026, 01h (ver `docs/HANDOFF-2026-11-28.md`). Banco na **rev 960**.
+Atualizado em 29/11/2026, 01h40 (ver `docs/HANDOFF-2026-11-28.md`). Banco na **rev 960**.
 
 ## Em teste, não publicado (28/11)
 
-- **Pacotes 41 a 45** (fila de 29/11, madrugada), um ramo cada, testados na cópia de estudo sem banco, aguardando "aprovado, publica" um por vez. Ordem recomendada: **45** (tela Como trabalhamos, só leitura) → **44** (tela Equipe com os 10 agentes; cria a seção `agentes`) → **42** (transcrição da consulta vira resumo em 3 partes) → **43** (fechamento do Gabriel no Retorno; Ellen vê o Protocolo da semana para acompanhar e cobrar) → **41** (Passar ao jurídico com o pacote de 9 itens, quem conduz e aviso a quem recebe). Detalhe: `docs/fichas/FICHA-12-PACOTES-41-45.md`.
+- Pacotes 41 a 45: **publicados em 29/11, 01h00 a 01h35** (abaixo). Próxima fila (regras do retorno, Como trabalhamos em profundidade, Equipe com faz e nunca faz) em ramos de teste; ver `docs/HANDOFF-2026-11-28.md`, seção 2.
 - Desenhos prontos para decisão: `docs/estudo/VERA-ENTRADA-WHATSAPP.md` e `docs/estudo/AGENTE-COBRANCA-CONTATO.md`.
 - Skill `casos-parados` ajustada no mesmo ramo (revisões em lote não contam como andamento; Protocolado com pendência entra na lista).
 - O Pacote 35 foi publicado em 28/11 à noite (abaixo).
@@ -18,6 +18,9 @@ Atualizado em 29/11/2026, 01h (ver `docs/HANDOFF-2026-11-28.md`). Banco na **rev
 
 ## Versão publicada
 
+- **Pacotes 45, 44, 42, 43 e 41** — 29/11/2026, 01h00 a 01h35, um por vez, nessa ordem, com "aprovado, publica" do Gabriel, cópia das 23:53 (igual ao banco, rev 960, que não mudou desde então) e contagem igual antes e depois de cada um (51 seções). Merges no `main`: `57c8fa5` (45), `5daf119` (44, também `sala.html`), `c778003` (42), `7f25268` (43), `512549a` (41). Detalhe em `docs/fichas/FICHA-12-PACOTES-41-45.md`.
+  - 45: tela Como trabalhamos (10 etapas em cartões). 44: tela Equipe (pessoas na cor de cada uma, 10 agentes com Chamar, pendentes; a seção `agentes` nasce na primeira abertura pelo master: 51 → 52 seções, esperado). 42: colar a transcrição da consulta e montar o resumo em 3 partes. 43: Fechou / Não fechou no Retorno, Ellen prepara contrato, procuração e boleto; Ellen vê o Protocolo da semana para acompanhar e cobrar. 41: Passar ao jurídico com o pacote de 9 itens, quem conduz e aviso a quem recebe.
+  - Desfazer um: `git revert -m 1 <merge>`. Blocos no fim do `index.html`, na ordem 36, 40, 39, 38, 37, 45, 44, 42, 43, 41.
 - **Pacotes 37, 38, 39 e 40** — 29/11/2026, 00h00 a 00h20, um por vez, na ordem 40 → 39 → 38 → 37, com "aprovado, publica" do Gabriel, cópia das 23:53 (`mapa-atendimento-copia-2026-11-29T02h53.json`) e contagem igual antes e depois de cada um (51 seções, rev 960). Merges no `main`: `09e2d51` (40), `eb45df6` (39), `7a0a1a7` (38), `36ab1dd` (37). Detalhe em `docs/fichas/FICHA-10-PACOTES-37-40.md`.
   - 40: só iniciais nos cards do Protocolo e nas linhas de Prazos (exibição). 39: faixa "Versão nova do Mapa disponível · Clique para atualizar" e limpeza do estilo guardado no aparelho. 38: responsável da cobrança em 1 clique, "Cumprida" visível em Prazos, selecionar várias tarefas e delegar de uma vez. 37: pasta padrão no Drive, lista de documentos por área, "Documentos a cobrar" (D+3, D+5, D+10) na Hoje da Ellen.
   - Desfazer um: `git revert -m 1 <merge>` do pacote. Os blocos ficam no fim do `index.html`, na ordem 36, 40, 39, 38, 37.
@@ -55,7 +58,7 @@ Atualizado em 29/11/2026, 01h (ver `docs/HANDOFF-2026-11-28.md`). Banco na **rev
 
 ## Últimas fichas
 
-- **Ficha 12** — Pacotes 41 a 45 (29/11/2026, em teste).
+- **Ficha 12** — Pacotes 41 a 45 (publicados em 29/11/2026).
 - **Ficha 11** — tela Equipe com os 10 agentes (aprovada em 29/11/2026; construída como Pacote 44).
 - **Ficha 10** — Pacotes 37 a 40 (publicados em 29/11/2026).
 - **Ficha 09** — Pacote 36, Decisões de hoje + faxina guiada (publicada em 28/11/2026).
