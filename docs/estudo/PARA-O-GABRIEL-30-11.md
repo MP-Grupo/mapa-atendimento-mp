@@ -41,3 +41,15 @@ Os prints estão em `C:\Users\gabri\mapa-estudo\prints\`. A cópia de estudo de 
 4. **64 · Esqueleto e lateral** por último. Risco médio: é o que mais muda de cara para todo mundo (lateral, barra de cima, três telas); o Ordenar e o Filtrar são novos para a equipe. Vale avisar antes e, se preferir, publicar numa manhã em que você possa ver a reação. Também é o que mais depende da lista do menu aprovada (não precisa esperar por ela, mas fica mais redondo junto).
 
 Resumo da ordem: **66 → 65 → 68 → 70 → 69 → 67 → 64.** Todos têm desfazer em 1 passo (`git revert -m 1 <merge>`), nenhum cria, remove ou renomeia seção de dados, e cada um sobe sozinho, com cópia e contagem antes e depois.
+
+## (e) Revisão depois da publicação: o que mais falta (20h10)
+
+1. **Um clique seu, hoje ou amanhã: Aparência › Folha › Aplicar para todos.** Sem isso a Ellen, o Alan e o Evaldo veem a barra antiga fora da Hoje; o visual novo inteiro (lateral com ícones e contadores) só aparece para você.
+2. **Nomes completos de cliente** ainda aparecem em Tarefas › Por cliente, na lista de Pessoas e na busca: a regra é inicial ou primeiro nome. Pequeno; faço numa ficha própria quando você aprovar.
+3. **Sugestões de sequência já estão visíveis** na janela Modelos (aba Sequência). Só entram se alguém clicar em Adicionar. Se preferir que fiquem escondidas até você aprovar a lista, é uma linha; diga.
+4. **25 casos "sem contrato"** vão aparecer na Central e na esteira: é a carteira antiga, não erro. Se quiser só casos recentes, é uma linha.
+5. **Contador de Prazos na lateral** conta prazos até 3 dias (como a barra antiga). Se preferir só vencidos, uma linha.
+6. Continuam com você: agrupamento do menu, conteúdo das sequências, Atribuir em lote na Central (47 casos e 80 cobranças sem dono), Fichas 17 e 18, audiência de 24/11, cobrança F. T. L., 14 tarefas da Ellen, Transcritor, DJEN; segunda, o Alan testa o eproc.
+7. Próxima rodada sugerida (pequenos da fila do Juridiq): filtros de período e contadores nas listas, calendário da Hoje marcando atrasos, selo "atrasado há N dias", 3 versões por mensagem pronta.
+
+Detalhe no HANDOFF, seção "Revisão de 29/11, 20h10".
