@@ -15001,6 +15001,234 @@ esCard = function(c, ativo){
 
 
 
+/* ================= Pacote 36 · DECISÕES DE HOJE + FAXINA GUIADA (Ficha 09, 28/11/2026, modo teste) ================= */
+/* Só para o Gabriel (master de verdade) na tela Hoje. */
+/* "Decisões de hoje": lê os itens D# pendentes da tabela fechamento_itens (fora do documento estado) e grava a decisão de volta na mesma linha. */
+/* "Faxina das atrasadas": só usa as tarefas que já existem, agrupadas por caso; arquivar usa o campo arq que o Painel de gestão já conhece. */
+/* Nenhuma seção nova. Campos novos só dentro de tarefas[] (arqNota) e de prefs[Gabriel].dec (decisões adiadas). */
+ui.p36 = ui.p36 || {L:null, em:0, erro:"", carregando:false, abrir:{}, fx:false, fechados:{}, nd:"", ndG:""};
+const P36_DONOS = ["Alan","Ellen","Evaldo"];
+function p36Eu(){ return hjEu(); }
+function p36Gabriel(){ return p36Eu()==="Gabriel" && hjPode(); }
+function p36Offline(){ return !SB; }
+function p36Quando(){ const d=new Date(); return fmtIso(isoDia(d))+" "+hjHM(d); }
+function p36ProxUtil(iso){
+  const d=iso ? new Date(iso+"T12:00:00") : new Date(); d.setDate(d.getDate()+1);
+  while(d.getDay()===0 || d.getDay()===6) d.setDate(d.getDate()+1);
+  return isoDia(d);
+}
+function p36Prefs(){
+  const eu=p36Eu();
+  if(!S.prefs || typeof S.prefs!=="object") S.prefs={};
+  if(!S.prefs[eu] || typeof S.prefs[eu]!=="object") S.prefs[eu]={};
+  return S.prefs[eu];
+}
+function p36Adiados(){ const p=S.prefs && S.prefs[p36Eu()]; return (p && p.dec && typeof p.dec==="object") ? p.dec : {}; }
+
+/* ---------- Decisões D#: leitura ---------- */
+function p36Carregar(force){
+  const st=ui.p36; if(st.carregando) return;
+  if(!force && st.L && Date.now()-st.em < 10*60*1000) return;
+  st.carregando=true;
+  const fim=(L, erro, depois)=>{ st.L=L||[]; st.erro=erro||""; st.em=Date.now(); st.carregando=false; if(depois && ui.view==="dia") render(); };
+  if(p36Offline()){
+    /* Cópia de estudo: lê um arquivo local; no site oficial nunca passa por aqui. */
+    try{ const x=new XMLHttpRequest(); x.open("GET","/decisoes.json",false); x.send(); fim(JSON.parse(x.responseText), "", false); }catch(e){ fim([], "", false); }
+    return;
+  }
+  SB.from("fechamento_itens").select("id,dia,codigo,tipo,texto,dono,caso_id,caso_titulo,status,novo_dono,obs")
+    .eq("status","pendente").eq("tipo","decisao").eq("dono", p36Eu()).order("dia").order("id")
+    .then(r=>{ if(r.error) fim([], r.error.message||"erro ao ler", true); else fim(r.data||[], "", true); }, e=>fim([], String(e&&e.message||e), true));
+}
+function p36Lista(){ const ad=p36Adiados(), h=isoDia(); return (ui.p36.L||[]).filter(d=>!(ad[d.id] && ad[d.id]>h)); }
+function p36AdiadasN(){ const ad=p36Adiados(), h=isoDia(); return (ui.p36.L||[]).filter(d=>ad[d.id] && ad[d.id]>h).length; }
+function p36Caso(d){ return d && d.caso_id ? (csGet(d.caso_id)||null) : null; }
+
+/* ---------- Decisões D#: gravação de volta na tabela ---------- */
+function p36Gravar(id, patch, ok){
+  const st=ui.p36;
+  const local=()=>{ st.L=(st.L||[]).filter(d=>String(d.id)!==String(id)); delete st.abrir[id]; render(); };
+  if(p36Offline()){ local(); toast("Modo estudo: a decisão foi marcada aqui, mas nada foi gravado no banco."); if(ok) ok(); return; }
+  SB.from("fechamento_itens").update(patch).eq("id", id).select("id").then(r=>{
+    if(r.error || !r.data || !r.data.length){ toast("Não consegui gravar a decisão. Tente de novo."); return; }
+    local(); if(ok) ok();
+  }, ()=>toast("Não consegui gravar a decisão. Sem conexão?"));
+}
+function p36Obs(d, txt){ return (d.obs ? d.obs+" · " : "") + p36Eu()+" (Mapa, "+p36Quando()+"): "+txt; }
+function p36Decidir(d, sim){
+  const inp=$("#p36Txt-"+d.id); const frase=inp ? inp.value.trim() : "";
+  if(sim==null && !frase){ if(inp) inp.focus(); toast("Escreva a decisão numa frase, ou use Sim e Não."); return; }
+  const rot = sim===true ? "sim" : sim===false ? "não" : "decidido";
+  const status = sim===true ? "aprovado" : sim===false ? "recusado" : "decidido";
+  const patch={status, obs:p36Obs(d, rot+(frase?": "+frase:"")), decidido_por:p36Eu(), decidido_em:new Date().toISOString()};
+  p36Gravar(d.id, patch, ()=>{ logA("decidiu "+(d.codigo||"D?")+" ("+rot+")"+(frase?": “"+frase+"”":"")); save(); toast("Decisão "+(d.codigo||"")+" gravada. Volta para o fechamento de hoje."); });
+}
+function p36Delegar(d){
+  const sel=$("#p36Para-"+d.id), inp=$("#p36Txt-"+d.id); const para=sel ? sel.value : "Alan"; const nota=inp ? inp.value.trim() : "";
+  const data=p36ProxUtil();
+  const patch={status:"delegado", novo_dono:para, obs:p36Obs(d, "delegado para "+para+(nota?": "+nota:"")), decidido_por:p36Eu(), decidido_em:new Date().toISOString()};
+  p36Gravar(d.id, patch, ()=>{
+    snap();
+    const c=p36Caso(d);
+    const t={id:uid(), t:Date.now(), quem:p36Eu(), area:"", txt:"["+(d.codigo||"Decisão")+"] "+String(d.texto||"").slice(0,220)+(nota?" · "+nota:""), resp:para, data, dataComp:"", done:false, status:"pendente", obs:"Decisão do fechamento delegada pelo Gabriel em "+p36Quando(), pessoa:c&&c.pessoa?c.pessoa:"", caso:c?c.id:"", prio:"", origem:"decisao"};
+    tfAll().push(t);
+    logA("delegou a decisão "+(d.codigo||"D?")+" para "+para+(nota?" (“"+nota+"”)":""));
+    save(); render(); toast("Delegado para "+para+": tarefa criada para "+fmtIso(data)+".", ()=>{ undo(); render(); });
+  });
+}
+function p36NovaData(d){
+  const inp=$("#p36Data-"+d.id); const v=inp ? inp.value : ""; if(!v){ if(inp) inp.focus(); return; }
+  snap();
+  const P=p36Prefs(); if(!P.dec || typeof P.dec!=="object") P.dec={}; P.dec[d.id]=v;
+  logA("adiou a decisão "+(d.codigo||"D?")+" para "+fmtIso(v));
+  delete ui.p36.abrir[d.id]; save(); render();
+  if(!p36Offline()) SB.from("fechamento_itens").update({obs:p36Obs(d, "nova data "+fmtIso(v))}).eq("id", d.id).then(()=>{}, ()=>{});
+  toast("Decisão "+(d.codigo||"")+" volta em "+fmtIso(v)+".", ()=>{ undo(); render(); });
+}
+
+/* ---------- Decisões D#: o bloco na Hoje ---------- */
+function p36Item(d){
+  const ab=ui.p36.abrir[d.id]||""; const c=p36Caso(d);
+  const desde=d.dia ? fmtIso(d.dia) : "";
+  let form="";
+  if(ab==="decidir") form=`<div class="p36-form"><input class="hj-in" id="p36Txt-${d.id}" placeholder="Sua decisão numa frase (vai para o fechamento)"><div class="hj-linha"><button class="hj-b hj-pri" data-p36="sim" data-id="${d.id}">Sim</button><button class="hj-b" data-p36="nao" data-id="${d.id}">Não</button><button class="hj-b" data-p36="gravar" data-id="${d.id}">Gravar a frase</button><button class="hj-b hj-lnk" data-p36="fechar" data-id="${d.id}">Cancelar</button></div></div>`;
+  else if(ab==="delegar") form=`<div class="p36-form"><div class="hj-linha" style="margin:0 0 6px"><span class="hj-mu">Para</span><select class="hj-sel p36-sel" id="p36Para-${d.id}">${P36_DONOS.map(n=>`<option>${n}</option>`).join("")}</select><span class="hj-mu">· tarefa para ${esc(fmtIso(p36ProxUtil()))}</span></div><input class="hj-in" id="p36Txt-${d.id}" placeholder="O que a pessoa deve fazer (opcional)"><div class="hj-linha"><button class="hj-b hj-pri" data-p36="delegarOk" data-id="${d.id}">Delegar e criar a tarefa</button><button class="hj-b hj-lnk" data-p36="fechar" data-id="${d.id}">Cancelar</button></div></div>`;
+  else if(ab==="data") form=`<div class="p36-form"><div class="hj-linha" style="margin:0"><span class="hj-mu">Voltar a perguntar em</span><input class="hj-in p36-data" type="date" id="p36Data-${d.id}" value="${esc(p36ProxUtil())}"><button class="hj-b hj-pri" data-p36="dataOk" data-id="${d.id}">Nova data</button><button class="hj-b hj-lnk" data-p36="fechar" data-id="${d.id}">Cancelar</button></div></div>`;
+  return `<li class="p36-li${ab?" on":""}"><span class="hj-h">${esc(d.codigo||"D?")}</span><span class="hj-x">${esc(d.texto||"")} <span class="hj-mu">· ${c?`<button class="hj-l hj-sub" data-act="csAbrir" data-id="${c.id}">${esc(String(c.titulo||"").slice(0,42))}</button>`:esc(String(d.caso_titulo||"").slice(0,42))}${desde?" · desde "+esc(desde):""}</span>${form}</span>
+    ${ab?"":`<span class="p36-acts"><button class="hj-l" data-p36="decidir" data-id="${d.id}">Decidir</button><button class="hj-l" data-p36="delegar" data-id="${d.id}">Delegar</button><button class="hj-l" data-p36="data" data-id="${d.id}">Nova data</button></span>`}</li>`;
+}
+function p36BlocoDecisoes(){
+  const st=ui.p36; const L=p36Lista(); const ad=p36AdiadasN();
+  const sub = st.carregando && !st.L ? "Lendo o fechamento…" : st.erro ? "Não consegui ler o fechamento agora." : L.length ? L.length+" esperando você" : "Nada esperando você.";
+  return `<div class="hj-cd p36-cd" id="p36Dec"><div class="hj-n">Decisões de hoje<span class="hj-grow"></span><span>${esc(sub)}</span><button class="hj-l" data-p36="recarregar" title="Reler o fechamento">↻</button></div>
+    <ul class="hj-lista" style="margin-top:4px">${L.map(p36Item).join("")||(st.erro?`<li><span class="hj-x hj-mu">${esc(st.erro)}</span></li>`:`<li><span class="hj-x hj-mu">As decisões D# do fechamento aparecem aqui, com Decidir, Delegar e Nova data.</span></li>`)}</ul>
+    ${ad?`<div class="hj-mu" style="margin-top:6px">${ad} adiada${ad>1?"s":""} para outro dia.</div>`:""}
+    ${p36Offline()?`<div class="hj-mu" style="margin-top:6px">Cópia de estudo: decisões de exemplo, nada é gravado.</div>`:""}</div>`;
+}
+
+/* ---------- Faxina das atrasadas: grupos por caso ---------- */
+function p36Atrasadas(){ return cxMinhas().filter(t=>!t.triar && cxData(t) && cxData(t)<cxHoje()); }
+function p36SemData(){ return cxMinhas().filter(t=>!cxData(t)); }
+function p36Chave(t){
+  if(t.caso && csGet(t.caso)) return {k:"c:"+t.caso, nome:csGet(t.caso).titulo||"Caso", caso:csGet(t.caso)};
+  if(t.pessoa && psGet(t.pessoa)) return {k:"p:"+t.pessoa, nome:psGet(t.pessoa).nome||"Cliente", pessoa:psGet(t.pessoa)};
+  return {k:"s", nome:"Sem caso ligado"};
+}
+function p36Grupos(){
+  const G={}; p36Atrasadas().forEach(t=>{ const c=p36Chave(t); if(!G[c.k]) G[c.k]=Object.assign({L:[]}, c); G[c.k].L.push(t); });
+  return Object.values(G).sort((a,b)=>(a.k==="s")-(b.k==="s") || b.L.length-a.L.length || a.nome.localeCompare(b.nome));
+}
+function p36ResolvidasHoje(){
+  const eu=p36Eu(); return tfAll().filter(t=>(t.done && t.doneBy===eu && hjMesmoDia(t.doneEm)) || (t.arq && t.arqBy===eu && hjMesmoDia(t.arqEm))).length;
+}
+function p36Arquivar(t){
+  t.arq=true; t.arqEm=Date.now(); t.arqBy=p36Eu(); t.arqNota="arquivada na faxina de "+fmtIso(isoDia());
+  logA("arquivou na faxina: “"+(t.txt||"")+"”");
+}
+function p36Linha(t){
+  if(ui.cx.fw===t.id || ui.cx.ed===t.id) return `<li class="hj-cx">${cxLinha(t)}</li>`;
+  const d=cxData(t); const quando=!d?(t.triar?"para triar, sem data":"sem data"):"desde "+fmtIso(d);
+  const nd = ui.p36.nd===t.id ? `<span class="p36-form hj-linha" style="margin:0"><input class="hj-in p36-data" type="date" id="p36Nd" value="${esc(p36ProxUtil())}"><button class="hj-b hj-pri" data-p36="ndOk" data-id="${t.id}">Salvar</button><button class="hj-b hj-lnk" data-p36="ndX">Cancelar</button></span>` : "";
+  return `<li><span class="hj-ponto${d?"":" sd"}"></span><span class="hj-x">${esc(t.txt||"")} <span class="hj-mu">· ${esc(quando)}${t.quem&&t.quem!==p36Eu()?" · de "+esc(t.quem):""}</span>${nd}</span>
+    ${nd?"":`<span class="p36-acts"><button class="hj-l" data-cx="feito" data-id="${t.id}">Feito</button><button class="hj-l" data-p36="nd" data-id="${t.id}">Nova data</button><button class="hj-l" data-cx="encaminhar" data-id="${t.id}">Delegar</button><button class="hj-l" data-p36="arq" data-id="${t.id}">Arquivar</button></span>`}</li>`;
+}
+function p36Grupo(g, i){
+  const fechado=!!ui.p36.fechados[g.k];
+  const ndG = ui.p36.ndG===g.k ? `<span class="p36-form hj-linha" style="margin:0"><input class="hj-in p36-data" type="date" id="p36NdG" value="${esc(p36ProxUtil())}"><button class="hj-b hj-pri" data-p36="ndGOk" data-k="${esc(g.k)}">Nova data para as ${g.L.length}</button><button class="hj-b hj-lnk" data-p36="ndX">Cancelar</button></span>` : "";
+  return `<div class="p36-g"><div class="p36-gh"><button class="hj-l p36-tg" data-p36="grupo" data-k="${esc(g.k)}">${fechado?"▸":"▾"}</button><b>${esc(g.nome)}</b><span class="hj-mu">· ${g.L.length} tarefa${g.L.length>1?"s":""}</span>
+      ${g.caso?`<button class="hj-l hj-sub" data-act="csAbrir" data-id="${g.caso.id}">abrir caso</button>`:g.pessoa?`<button class="hj-l hj-sub" data-cx="ficha" data-p="${g.pessoa.id}">ficha</button>`:""}<span class="hj-grow"></span>
+      ${g.L.length>1&&!ndG?`<button class="hj-l" data-p36="ndG" data-k="${esc(g.k)}">Nova data p/ todas</button><button class="hj-l" data-p36="arqG" data-k="${esc(g.k)}">Arquivar todas</button>`:""}${ndG}</div>
+    ${fechado?"":`<ul class="hj-lista" style="margin:0">${g.L.map(p36Linha).join("")}</ul>`}</div>`;
+}
+function p36BlocoFaxina(){
+  const G=p36Grupos(); const at=p36Atrasadas().length; const sd=p36SemData(); const res=p36ResolvidasHoje();
+  const cab=`<div class="hj-n">Faxina das atrasadas<span class="hj-grow"></span><span>${at} atrasada${at===1?"":"s"} em ${G.length} grupo${G.length===1?"":"s"}${sd.length?" · "+sd.length+" sem data":""}${res?" · "+res+" resolvida"+(res>1?"s":"")+" hoje":""}</span><button class="hj-l" data-p36="fx">${ui.p36.fx?"Fechar":"Abrir a faxina"}</button></div>`;
+  if(!ui.p36.fx) return `<div class="hj-cd p36-cd" id="p36Fx">${cab}<div class="hj-mu">Uma passada por caso: Feito, Nova data, Delegar ou Arquivar. O que você arquiva some das listas e fica guardado no Painel de gestão.</div></div>`;
+  return `<div class="hj-cd p36-cd" id="p36Fx">${cab}
+    ${G.map(p36Grupo).join("")||`<div class="hj-mu">Nenhuma tarefa atrasada. Faxina em dia.</div>`}
+    ${sd.length?`<div class="p36-g p36-sd"><div class="p36-gh"><b>Sem data</b><span class="hj-mu">· ${sd.length} tarefa${sd.length>1?"s":""} · dê uma data, delegue ou arquive (as "para triar" da Caixa rápida também entram aqui)</span></div><ul class="hj-lista" style="margin:0">${sd.map(p36Linha).join("")}</ul></div>`:""}
+    <div class="hj-mu" style="margin-top:8px">Arquivar = concluir com a nota "arquivada na faxina de ${esc(fmtIso(isoDia()))}". Para desfazer, use Desfazer logo depois ou Painel de gestão › Arquivadas.</div></div>`;
+}
+
+/* ---------- Encaixe na Hoje do Gabriel ---------- */
+const p36DuranteBase = hjDurante;
+hjDurante = function(){
+  let h=p36DuranteBase();
+  if(!p36Gabriel()) return h;
+  p36Carregar(false);
+  const m1=`<div class="hj-cd"><div class="hj-n">Agora</div>`;
+  if(h.indexOf(m1)>=0) h=h.replace(m1, p36BlocoDecisoes()+m1);
+  const m2=`<div class="hj-cd"><div class="hj-n">Post-its`;
+  if(h.indexOf(m2)>=0) h=h.replace(m2, p36BlocoFaxina()+m2);
+  return h;
+};
+const p36ManhaBase = hjManha;
+hjManha = function(){
+  let h=p36ManhaBase();
+  if(!p36Gabriel() || (ui.hj.passo||0)!==4) return h;
+  p36Carregar(false);
+  const n=p36Lista().length, at=p36Atrasadas().length, G=p36Grupos().length, sd=p36SemData().length;
+  const extra=`<div class="hj-mu p36-manha">Também esperando você: ${n?`<button class="hj-l hj-sub" data-p36="irDec">${n} decis${n>1?"ões":"ão"} do fechamento</button>`:"nenhuma decisão do fechamento"} · <button class="hj-l hj-sub" data-p36="irFx">faxina: ${at} atrasada${at===1?"":"s"} em ${G} grupo${G===1?"":"s"}${sd?", "+sd+" sem data":""}</button></div>`;
+  const m=`<div class="hj-acoes">`;
+  if(h.indexOf(m)>=0) h=h.replace(m, extra+m);
+  return h;
+};
+
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest("[data-p36]"); if(!b) return;
+  e.preventDefault();
+  const a=b.dataset.p36, id=b.dataset.id, k=b.dataset.k;
+  const dec=()=> (ui.p36.L||[]).find(d=>String(d.id)===String(id));
+  if(a==="recarregar"){ p36Carregar(true); render(); return; }
+  if(a==="decidir"||a==="delegar"||a==="data"){ ui.p36.abrir={}; ui.p36.abrir[id]=a; render(); setTimeout(()=>{ const i=$("#p36Txt-"+id)||$("#p36Data-"+id); if(i) i.focus(); },30); return; }
+  if(a==="fechar"){ delete ui.p36.abrir[id]; render(); return; }
+  if(a==="sim"||a==="nao"||a==="gravar"){ const d=dec(); if(d) p36Decidir(d, a==="sim"?true:a==="nao"?false:null); return; }
+  if(a==="delegarOk"){ const d=dec(); if(d) p36Delegar(d); return; }
+  if(a==="dataOk"){ const d=dec(); if(d) p36NovaData(d); return; }
+  if(a==="irDec"){ ui.hj.aba="dia"; ui.hj.passo=0; render(); setTimeout(()=>{ const x=$("#p36Dec"); if(x) x.scrollIntoView({behavior:"smooth", block:"start"}); },50); return; }
+  if(a==="irFx"){ ui.hj.aba="dia"; ui.hj.passo=0; ui.p36.fx=true; render(); setTimeout(()=>{ const x=$("#p36Fx"); if(x) x.scrollIntoView({behavior:"smooth", block:"start"}); },50); return; }
+  if(a==="fx"){ ui.p36.fx=!ui.p36.fx; render(); return; }
+  if(a==="grupo"){ ui.p36.fechados[k]=!ui.p36.fechados[k]; render(); return; }
+  if(a==="nd"){ ui.p36.nd=id; ui.p36.ndG=""; render(); setTimeout(()=>{ const i=$("#p36Nd"); if(i) i.focus(); },30); return; }
+  if(a==="ndG"){ ui.p36.ndG=k; ui.p36.nd=""; render(); setTimeout(()=>{ const i=$("#p36NdG"); if(i) i.focus(); },30); return; }
+  if(a==="ndX"){ ui.p36.nd=""; ui.p36.ndG=""; render(); return; }
+  if(a==="ndOk"){
+    const t=cxTf(id), i=$("#p36Nd"); if(!t || !i || !i.value) return;
+    snap(); if(t.dataComp || !t.data) t.dataComp=i.value; else t.data=i.value;
+    logA("deu nova data ("+fmtIso(i.value)+") na faxina: “"+(t.txt||"")+"”");
+    ui.p36.nd=""; save(); render(); toast("Nova data: "+fmtIso(i.value)+".", ()=>{ undo(); render(); }); return;
+  }
+  if(a==="ndGOk"){
+    const g=p36Grupos().find(x=>x.k===k), i=$("#p36NdG"); if(!g || !i || !i.value) return;
+    snap(); g.L.forEach(t=>{ if(t.dataComp || !t.data) t.dataComp=i.value; else t.data=i.value; });
+    logA("deu nova data ("+fmtIso(i.value)+") a "+g.L.length+" tarefas de "+g.nome+" na faxina");
+    ui.p36.ndG=""; save(); render(); toast(g.L.length+" tarefas com nova data "+fmtIso(i.value)+".", ()=>{ undo(); render(); }); return;
+  }
+  if(a==="arq"){
+    const t=cxTf(id); if(!t) return; snap(); p36Arquivar(t); save(); render();
+    toast("Arquivada.", ()=>{ undo(); render(); }); return;
+  }
+  if(a==="arqG"){
+    const g=p36Grupos().find(x=>x.k===k); if(!g) return;
+    confirmBox("Arquivar o grupo", "Arquivar as "+g.L.length+" tarefas atrasadas de “"+esc(g.nome)+"”? Elas saem das listas e ficam em Painel de gestão › Arquivadas.", "Arquivar as "+g.L.length, ()=>{
+      snap(); g.L.forEach(p36Arquivar); save(); render(); toast(g.L.length+" tarefas arquivadas.", ()=>{ undo(); render(); });
+    });
+    return;
+  }
+});
+
+(function(){ const st=document.createElement("style"); st.id="p36Css"; st.textContent=
+   ".p36-cd .hj-lista>li.p36-li.on{flex-direction:column;align-items:stretch}.p36-li.on .hj-h{display:none}"
+ + ".p36-acts{display:inline-flex;gap:2px;flex:none;margin-left:auto;white-space:nowrap}.p36-cd .hj-lista>li{align-items:flex-start}.p36-cd .hj-h{padding-top:6px}"
+ + ".p36-form{margin-top:8px}.p36-form .hj-in{margin-bottom:6px}.p36-data{width:auto;display:inline-block;padding:6px 8px;margin:0 6px}"
+ + ".p36-sel{border:1px solid var(--hl);border-radius:8px;padding:4px 6px;background:var(--hc);color:var(--ht)}"
+ + ".p36-g{border-top:1px solid var(--hl);padding:8px 0 4px}.p36-g:first-of-type{border-top:0}.p36-gh{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px}.p36-tg{padding:2px 4px}"
+ + ".p36-sd .p36-gh{margin-bottom:2px}.hj-ponto.sd{background:var(--hm)}"
+ + ".p36-manha{margin-top:8px}";
+ document.head.appendChild(st); })();
+/* ================= fim do Pacote 36 · DECISÕES DE HOJE + FAXINA GUIADA ================= */
+
+
 /* ================= INÍCIO ================= */
 render();
 updUndo();

@@ -5,13 +5,14 @@ description: "Agente de casos parados do escritório M&P (rotina da Vera). Use q
 
 # Casos parados (rotina da Vera · M&P)
 
-Rascunho de 28/11/2026 para o Claude do Gabriel. Formato curto, para ler no celular. Português do Brasil. Nada é gravado sem o Gabriel aprovar.
+Rascunho de 28/11/2026 para o Claude do Gabriel (ajuste de 28/11 à noite: revisões em lote não contam como andamento; Protocolado entra quando há pendência). Formato curto, para ler no celular. Português do Brasil. Nada é gravado sem o Gabriel aprovar.
 
 ## O que é "parado"
 
 | Regra | Como medir |
 |---|---|
-| Caso sem andamento há 15 dias ou mais | último `registros[].t` do caso, ou `movidoEm`, ou `t` se não houver registro; casos em colunas finais (Protocolado `r61vc28`, Concluído, Encerrada, Pago) não contam |
+| Caso sem andamento há 15 dias ou mais | último `registros[].t` do caso, ou `movidoEm`, ou `t` se não houver registro. **Andamentos de revisão em lote não contam como ação** (texto que começa com "Revisão DD/MM" ou contém "revisão em lote"): pule-os e use o andamento anterior. Casos em colunas finais (Concluído, Encerrada, Pago) não contam |
+| Protocolado com pendência | caso na coluna Protocolado `r61vc28` **entra na lista** quando o último andamento (sem contar as revisões em lote) indica pendência: "falta", "em preparo", "sem registro de envio", "pendente", "aguardando protocolo". Etiqueta: `[PROTOCOLADO, mas com pendência]`. Os demais Protocolados ficam fora |
 | Viabilidade sem parecer há 5 dias ou mais | caso na coluna Viabilidade `lp0g8mk` com `movidoEm` (ou `t`) há 5 dias ou mais e sem andamento com "parecer" ou "viabilidade" depois dessa data |
 | Decisão do Gabriel vencida | tarefa aberta com `resp = Gabriel` e `data` anterior a hoje, ou item D# aberto na tabela `fechamento_itens` (conferir as colunas com `list_tables` antes) com data passada |
 | Também listar (bloco separado, sem contar como caso) | prazos abertos com data passada e sem "Protocolei" (`prazos[].done = false` e `data < hoje`) |
@@ -23,13 +24,21 @@ Hoje = data de Brasília. Dias parado = hoje menos a data da última ação.
 1. **Mapa**, pelo conector Supabase (projeto `eawyjhuwcxwcmqjspvrr`), só leitura. Conferir as colunas de `estado` com `list_tables` antes da primeira consulta.
 
 ```sql
--- casos ativos com a última ação
-select c->>'id' id, c->>'titulo' titulo, c->>'coluna' coluna, c->>'resp' resp, c->>'pessoa' pessoa,
-       greatest(coalesce((c->>'movidoEm')::bigint,0), coalesce((c->>'t')::bigint,0),
-                coalesce((select max((r->>'t')::bigint) from jsonb_array_elements(coalesce(c->'registros','[]')) r),0)) ultima_ms,
-       (select r->>'txt' from jsonb_array_elements(coalesce(c->'registros','[]')) r order by (r->>'t')::bigint desc limit 1) ultima_txt
-from estado, jsonb_array_elements(dados->'casos') c
-where c->>'coluna' not in ('r61vc28');
+-- casos com a última ação de verdade (revisões em lote não contam) e Protocolados só quando há pendência
+with base as (
+  select c->>'id' id, c->>'titulo' titulo, c->>'coluna' coluna, c->>'resp' resp, c->>'pessoa' pessoa,
+         greatest(coalesce((c->>'movidoEm')::bigint,0), coalesce((c->>'t')::bigint,0),
+                  coalesce((select max((r->>'t')::bigint) from jsonb_array_elements(coalesce(c->'registros','[]')) r
+                            where r->>'txt' !~* '^\s*revis[ãa]o\s+\d{1,2}/\d{1,2}' and r->>'txt' !~* 'revis[ãa]o em lote'),0)) ultima_ms,
+         (select r->>'txt' from jsonb_array_elements(coalesce(c->'registros','[]')) r
+           where r->>'txt' !~* '^\s*revis[ãa]o\s+\d{1,2}/\d{1,2}' and r->>'txt' !~* 'revis[ãa]o em lote'
+           order by (r->>'t')::bigint desc limit 1) ultima_txt
+  from estado, jsonb_array_elements(dados->'casos') c
+)
+select *, (coluna = 'r61vc28') protocolado_com_pendencia
+from base
+where coluna <> 'r61vc28'
+   or coalesce(ultima_txt,'') ~* 'falta|em preparo|sem registro de envio|pendente|aguardando protocolo';
 
 -- tarefas abertas por caso e as do Gabriel vencidas
 select t->>'caso' caso, t->>'resp' resp, t->>'data' data, t->>'txt' txt
