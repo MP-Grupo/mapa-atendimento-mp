@@ -16806,6 +16806,90 @@ document.addEventListener("click", e=>{
  + ".p53-ops{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}.p53-obs{width:150px;display:inline-block;margin:0;padding:6px 8px}.p53-dica{margin-top:4px;font-size:12px}";
  document.head.appendChild(st); })();
 /* ================= fim do Pacote 53 · DECISÕES DE HOJE MOSTRAM A ANÁLISE ================= */
+/* ================= Pacote 54 · ANÁLISE DO AGENTE NO CARTÃO DO CASO (29/11/2026, modo teste) ================= */
+/* No topo da janela do caso: o último andamento do agente (canal ou origem "claude"): data, texto em 3 linhas, "Abrir pasta" */
+/* (pasta do caso; o arquivo da análise é secundário) e o estado da conversa: "aguardando você" (decisão D# pendente do caso), */
+/* "aguardando equipe" (tarefa aberta do caso, com os nomes) ou "sem pendência registrada". Respeita o "quem vê" do andamento. */
+/* Nada é gravado: leitura dos andamentos, das tarefas e das decisões pendentes (guardadas por 10 min). Nenhuma seção nova. */
+ui.p54 = ui.p54 || {L:null, em:0, carregando:false};
+function p54Master(){ return (typeof souMasterReal==="function") ? souMasterReal() : ui.papel==="master"; }
+function p54Seg(link){ return String(link).replace(/^\s*dropbox\s*[:]?\s*/i, "").replace(/^\/+/, "").replace(/\/+$/, "").split("/").filter(Boolean); }
+function p54EhArquivo(link){ if(!link || /^https?:\/\//i.test(link)) return false; const s=p54Seg(link); return /\.[a-z0-9]{2,5}$/i.test(s[s.length-1]||""); }
+function p54Url(link){
+  if(!link) return "";
+  if(/^https?:\/\//i.test(link)) return link;
+  const seg=p54Seg(link); const ult=seg[seg.length-1]||""; const arquivo=/\.[a-z0-9]{2,5}$/i.test(ult);
+  const pasta=(arquivo?seg.slice(0,-1):seg).map(s=>encodeURIComponent(s)).join("/");
+  return "https://www.dropbox.com/home/"+pasta+(arquivo?"?preview="+encodeURIComponent(ult):"");
+}
+function p54Pasta(link){
+  if(!link) return "";
+  if(/^https?:\/\//i.test(link)) return link.replace(/\?preview=.*$/, "");
+  const seg=p54Seg(link); const arquivo=/\.[a-z0-9]{2,5}$/i.test(seg[seg.length-1]||"");
+  return "https://www.dropbox.com/home/"+(arquivo?seg.slice(0,-1):seg).map(s=>encodeURIComponent(s)).join("/");
+}
+function p54DoAgente(r){ return r && (String(r.canal||"").toLowerCase()==="claude" || String(r.origem||"").toLowerCase()==="claude"); }
+function p54Registro(c){
+  const R=((c&&c.registros)||[]).filter(r=>p54DoAgente(r) && (r.txt||r.relato));
+  const vis=R.filter(r=>{ try{ return (typeof adPodeVer==="function") ? adPodeVer(r) : true; }catch(e){ return true; } });
+  vis.sort((a,b)=>(b.t||0)-(a.t||0));
+  return vis[0]||null;
+}
+function p54Pendentes(cb){
+  const st=ui.p54;
+  if(st.L && Date.now()-st.em<10*60*1000){ if(cb) cb(st.L); return; }
+  if(st.carregando) return;
+  st.carregando=true;
+  const fim=L=>{ st.L=L||[]; st.em=Date.now(); st.carregando=false; if(cb) cb(st.L); };
+  if(!SB){
+    /* Cópia de estudo: lê o arquivo local; no site oficial nunca passa por aqui. */
+    try{ const x=new XMLHttpRequest(); x.open("GET","/decisoes.json",false); x.send(); fim(JSON.parse(x.responseText)); }catch(e){ fim([]); }
+    return;
+  }
+  SB.from("fechamento_itens").select("id,caso_id,codigo,dono,dia,acao").eq("status","pendente").eq("tipo","decisao")
+    .then(r=>fim(r.error?[]:(r.data||[])), ()=>fim([]));
+}
+function p54Decisao(c, L){ return (L||[]).find(d=>d && d.caso_id && String(d.caso_id)===String(c.id)) || null; }
+function p54Tarefas(c){ return tfLista().filter(t=>!t.done && t.caso===c.id); }
+function p54Estado(c, L){
+  const d=p54Decisao(c, L);
+  if(d) return {k:"voce", txt:(ui.me==="Gabriel"?"aguardando você":"aguardando o Gabriel")+(d.codigo?" · "+d.codigo:"")};
+  if(L===null || L===undefined) return null;
+  const T=p54Tarefas(c);
+  if(T.length) return {k:"equipe", txt:"aguardando equipe · "+Array.from(new Set(T.map(t=>t.resp||"?"))).join(", ")};
+  return {k:"ok", txt:"sem pendência registrada"};
+}
+function p54Selo(e){ return e ? `<span class="p54-selo ${e.k}">${esc(e.txt)}</span>` : `<span class="p54-selo mu">lendo…</span>`; }
+function p54Html(c, r, L){
+  const quando=r.data?fmtIso(r.data):(r.t?fmtT(r.t):"");
+  const tx=String(r.txt||r.relato||"");
+  const d=p54Decisao(c, L);
+  const pasta=c.pastaUrl || p54Pasta(r.link) || (d && d.acao && d.acao.link && p54Master() ? p54Pasta(d.acao.link) : "");
+  const arq=p54EhArquivo(r.link) ? p54Url(r.link) : (d && d.acao && d.acao.link && p54EhArquivo(d.acao.link) && p54Master() ? p54Url(d.acao.link) : "");
+  return `<div class="cb-sec p54-sec" id="p54Sec"><h4 style="margin:0 0 6px;display:flex;align-items:center;gap:8px;flex-wrap:wrap">Análise do agente <span class="muted" style="font-weight:400">· ${esc(quando)}${r.quem?" · lançada por "+esc(r.quem):""}</span><span class="grow"></span><span id="p54Estado">${p54Selo(p54Estado(c, L))}</span></h4>
+    <div class="p54-txt">${esc(tx)}</div>
+    <div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap;align-items:center">${pasta?`<a class="btn sm primary" href="${esc(pasta)}" target="_blank" rel="noopener">Abrir pasta</a>`:""}${arq?`<a class="btn sm" href="${esc(arq)}" target="_blank" rel="noopener" title="O arquivo; se a pasta mudar de nome, use Abrir pasta">Abrir arquivo</a>`:""}${tx.length>180?`<button class="btn sm" data-p54="mais">ver tudo</button>`:""}<span class="muted" style="font-size:12px">Feita pelo agente no Claude do Gabriel; a decisão é dele.</span></div></div>`;
+}
+function p54Montar(c){
+  const root=$("#modalRoot .modal"); if(!root || root.querySelector("#p54Sec")) return;
+  const r=p54Registro(c); if(!r) return;
+  const f=root.querySelector(".cb-form"); if(!f) return;
+  f.insertAdjacentHTML("beforebegin", p54Html(c, r, ui.p54.L));
+  p54Pendentes(L=>{ const s=$("#p54Estado"); if(s) s.innerHTML=p54Selo(p54Estado(c, L)); });
+}
+const p54ModalBase = csModal;
+csModal = function(c, pre){ p54ModalBase(c, pre); try{ if(c && c.id) p54Montar(csGet(c.id)||c); }catch(e){ console.warn("p54", e); } };
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest("[data-p54]"); if(!b) return;
+  e.preventDefault();
+  if(b.dataset.p54==="mais"){ const s=b.closest(".p54-sec"); if(!s) return; s.classList.toggle("aberta"); b.textContent=s.classList.contains("aberta")?"menos":"ver tudo"; }
+});
+(function(){ const st=document.createElement("style"); st.id="p54Css"; st.textContent=
+   ".p54-sec{border-left:3px solid var(--accent,#2f7d4f)}.p54-txt{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;line-height:1.45;white-space:pre-line}"
+ + ".p54-sec.aberta .p54-txt{display:block;-webkit-line-clamp:unset}.p54-selo{font-size:11px;border:1px solid var(--line);border-radius:99px;padding:1px 8px;font-weight:600;white-space:nowrap}"
+ + ".p54-selo.voce{border-color:var(--warn,#9a6b00);color:var(--warn,#9a6b00)}.p54-selo.equipe{border-color:#2f7d4f;color:#2f7d4f}.p54-selo.mu,.p54-selo.ok{color:var(--muted)}.p54-sec a.btn{text-decoration:none}";
+ document.head.appendChild(st); })();
+/* ================= fim do Pacote 54 · ANÁLISE DO AGENTE NO CARTÃO DO CASO ================= */
 /* ================= INÍCIO ================= */
 render();
 updUndo();
