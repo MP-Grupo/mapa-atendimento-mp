@@ -1,8 +1,8 @@
-# Ficha 29 · Pacote 71 · Esqueleto único nas 16 telas restantes (30/11/2026, em teste)
+# Ficha 29 · Pacote 71 · Esqueleto único nas 16 telas restantes (30/11/2026, publicada às 17h40)
 
 **Pedida por:** Gabriel (30/11, manhã): "algumas páginas da Ellen não entraram no novo formato, tanto visual como de organização e padronização; vamos fazer a revisão em todas as páginas". Revisão em `docs/estudo/REVISAO-TELAS-30-11.md`.
 
-**Situação:** ramo `pacote-71-telas-restantes` (sai do `main` `f18360d`, já com os Pacotes 63 a 70), só `index.html`. Testado na cópia de estudo sem banco como Ellen (Folha e Vidro), Gabriel, Alan e Evaldo, sem erro no console e `__bootErr` vazio. **Não publicado.** Espera o "aprovado, publica".
+**Situação:** ramo `pacote-71-telas-restantes` (sai do `main` `f18360d`, já com os Pacotes 63 a 70), só `index.html`. Testado na cópia de estudo sem banco como Ellen (Folha e Vidro), Gabriel, Alan e Evaldo, sem erro no console e `__bootErr` vazio. **Publicada no `main` em 30/11/2026, 17h40** (merge `f89b52b`), com o "Aprovado, publica o 71" do Gabriel. Rito: cópia nova do banco pela impressão digital (`Dropbox/backup/Mapa/2026-11-30-1735.json`, rev 1042, md5 do documento igual ao do banco), `preparar.sh`, teste dos quatro no arquivo unido (sem erro, `__bootErr` vazio), `confirmar.sh`, site servindo o bloco; contagem depois: 51 seções, casos 65, pessoas 308, prazos 89, cobranças 81, tarefas 234 (+2 da equipe trabalhando), log 1000 (o Mapa apara em 1000 ao gravar). Nada caiu. Desfazer: `git revert -m 1 f89b52b`.
 
 ## O que faz
 
