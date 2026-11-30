@@ -19067,6 +19067,212 @@ p64Lado = function(){
   A.querySelectorAll('.hj-mi[data-act="p72Juridico"]').forEach(b=>b.classList.toggle("on", jur));
   if(jur) A.querySelectorAll('.hj-mi[data-go="casos"]').forEach(b=>b.classList.remove("on"));
 };
+/* ================= Pacote 76 · HOJE DA ELLEN EM BLOCOS DO DIA (Rodada E, item 3, 30/11/2026, modo teste) =================
+   A aba "Durante o dia" da Hoje da Ellen passa a ser uma linha do tempo com os blocos do dia dela:
+   8h30 Abrir · 8h45 Prazos · 9h30 WhatsApp · 11h Lembretes · 13h30 Documentos · 15h Contratos · 15h30 Grupo M&P ·
+   16h30 Dúvidas e passagem · 17h Conferência de prazos · 17h30 Fechar o dia. Cada bloco reúne os cartões de sempre que
+   caem nele (Recados, Protocolo da semana, Avisar clientes dos protocolos, Documentos a cobrar, Cobranças, Pendências,
+   Agenda do Gabriel), as tarefas dela que pertencem ao bloco (pela origem ou pelo texto) e as réguas, com o contador de
+   feitos do dia. O bloco da hora atual fica em destaque; os que já passaram ficam recolhidos (um clique abre).
+   "Agora", "Minhas tarefas", "Mensagens prontas" e "Atalhos" ficam na coluna da direita. Nada sai, nada grava:
+   só reorganiza o que a Hoje já monta. "Visual clássico" volta ao formato antigo, só neste aparelho (localStorage). */
+const P76_BLOCOS = [
+  {id:"abrir", h:"08:30", n:"Abrir", d:"Recepção da Vera: o que atrasou primeiro, depois os recados"},
+  {id:"prazos", h:"08:45", n:"Prazos", d:"Protocolo da semana e clientes a avisar"},
+  {id:"whats", h:"09:30", n:"WhatsApp", d:"Cliente novo e os casos que ainda estão só no WhatsApp"},
+  {id:"lembretes", h:"11:00", n:"Lembretes", d:"Lembretes do dia e compromissos de amanhã"},
+  {id:"docs", h:"13:30", n:"Documentos", d:"Documentos a cobrar (3, 5 e 10 dias)"},
+  {id:"contratos", h:"15:00", n:"Contratos", d:"Contrato, procuração e boleto de quem fechou"},
+  {id:"grupo", h:"15:30", n:"Grupo M&P", d:"Cobranças do Grupo (meio a meio, como está)"},
+  {id:"passagem", h:"16:30", n:"Dúvidas e passagem", d:"Perguntas ao Gabriel e passagens ao jurídico"},
+  {id:"conferencia", h:"17:00", n:"Conferência de prazos", d:"Prazos do dia sem baixa"},
+  {id:"fechar", h:"17:30", n:"Fechar o dia", d:"Feito, pendente, travado e amanhã"}
+];
+ui.p76 = ui.p76 || {open:{}};
+function p76Eu(){ return ui.me||"Ellen"; }
+function p76Off(){ try{ return localStorage.getItem("mp-p76-off")==="1"; }catch(e){ return false; } }
+function p76Pode(){ return typeof hjEllen==="function" && hjEllen() && ui.hj && (ui.hj.aba||"")==="dia" && !p76Off(); }
+function p76Hoje0(){ const d=new Date(); d.setHours(0,0,0,0); return d.getTime(); }
+function p76Agora(){ const d=new Date(); return pad2(d.getHours())+":"+pad2(d.getMinutes()); }
+/* a que bloco a tarefa pertence: primeiro pela origem, depois pelo texto; o resto cai em Dúvidas e passagem */
+function p76BlocoDe(t){
+  const o=String(t.origem||""); const x=String(t.txt||"").toLowerCase();
+  if(/aviso-protocolo/.test(o) || /prazo|protocol|intima|eproc|audi[êe]ncia/.test(x)) return "prazos";
+  if(/^docs/.test(o) || /docum|certid|comprov|\brg\b|\bcpf\b|carteira de trabalho|holerite|extrato/.test(x)) return "docs";
+  if(/contrat|procura|boleto|honor|assinat|\bpix\b|sinal/.test(x)) return "contratos";
+  if(/whats|grupo do|\bzap\b/.test(x)) return "whats";
+  if(/lembr|confirm|avis|ligar|retornar|retorno ao cliente/.test(x)) return "lembretes";
+  if(/cobran|devedor|credor|acordo|parcela/.test(x) || /^cob/.test(o)) return "grupo";
+  return "passagem";
+}
+function p76Tarefas(){
+  const eu=p76Eu(); const h0=p76Hoje0();
+  const ab=(typeof cxMinhas==="function" ? cxMinhas() : []).filter(t=>!t.done);
+  const fe=tfLista().filter(t=>t.done && (t.doneBy===eu || t.resp===eu) && (Number(t.doneEm)||0)>=h0);
+  const B={}; P76_BLOCOS.forEach(b=>B[b.id]={ab:[], fe:[]});
+  ab.forEach(t=>{ (B[p76BlocoDe(t)]||B.passagem).ab.push(t); });
+  fe.forEach(t=>{ (B[p76BlocoDe(t)]||B.passagem).fe.push(t); });
+  return B;
+}
+function p76Li(h, x, acoes){ return `<li><span class="hj-h">${h}</span><span class="hj-x">${x}</span>${acoes||""}</li>`; }
+function p76Titulo(c){ try{ return (typeof p60Titulo==="function") ? p60Titulo(c, c.titulo) : (c.titulo||""); }catch(e){ return c.titulo||""; } }
+/* conteúdo próprio de cada bloco (além dos cartões movidos e das tarefas): devolve {html, aberto, feitos} */
+function p76Conteudo(id){
+  const eu=p76Eu(); const hoje=isoDia(); const h0=p76Hoje0(); let html="", aberto=0, feitos=0;
+  try{
+    if(id==="abrir"){
+      const at=(typeof hjAtrasadas==="function" ? hjAtrasadas() : []); const novos=(typeof pnNaoLidos==="function" ? pnNaoLidos().length : 0);
+      html=`<div class="hj-linha" style="margin:0 0 8px"><button class="hj-l" data-p61="abrir">Recepção da Vera</button><button class="hj-l" data-go="postits">Recados${novos?" ("+novos+")":""}</button></div>`;
+      if(at.length) html+=`<div class="p76-sub">Atrasado no seu nome</div><ul class="hj-lista">${at.slice(0,8).map(t=>hjLinha(t)).join("")}</ul>${at.length>8?`<div class="hj-mu">+ ${at.length-8} atrasadas · <button class="hj-l" data-go="tarefas">ver todas</button></div>`:""}`;
+      else html+=`<div class="hj-mu">Nada atrasado no seu nome.</div>`;
+      aberto=at.length;
+    }
+    if(id==="prazos"){
+      const av=(typeof p52Avisos==="function" ? p52Avisos() : []); aberto=av.length;
+      feitos=pzAll().filter(p=>p.prot && p.prot.avisoCliente && !p.prot.avisoCliente.pendente && p.prot.avisoCliente.em===hoje).length;
+      html=`<div class="hj-linha" style="margin:0"><button class="hj-l" data-pt="abrir">Protocolo da semana</button><button class="hj-l" data-go="prazos">Prazos e publicações</button></div>`;
+    }
+    if(id==="whats"){
+      const W=csAll().filter(c=>c.soWhats && !csFim(c)); aberto=W.length; feitos=csAll().filter(c=>c.soWhats && (Number(c.t)||0)>=h0).length;
+      html=`<div class="hj-linha" style="margin:0 0 8px"><button class="hj-l" data-act="p63Novo">+ Cliente novo do WhatsApp</button><button class="hj-l" data-eq="esteira">Abrir a esteira</button></div>`;
+      html+=W.length ? `<div class="p76-sub">Só no WhatsApp por enquanto</div><ul class="hj-lista">${W.slice(0,8).map(c=>{ const d=eqParado(c); return p76Li(d+"d", esc(p76Titulo(c))+(esNome(c)?` <span class="hj-mu">· ${esc(esPrimeiro(c))}</span>`:""), `<button class="hj-l" data-act="csAbrir" data-id="${c.id}">Abrir</button>`); }).join("")}</ul>` : `<div class="hj-mu">Nenhum caso só no WhatsApp.</div>`;
+    }
+    if(id==="lembretes"){
+      const L=(typeof lmHoje==="function" ? lmHoje(eu) : []); const A=(typeof lmAtrasados==="function" ? lmAtrasados(eu) : []);
+      const F=(typeof lmAll==="function" ? lmAll().filter(l=>l.feitoEm && l.feitoEm[hoje] && (l.para===eu||l.para==="Todos")) : []);
+      aberto=L.length+A.length; feitos=F.length;
+      const ag=(typeof hjeAgendaG==="function" ? hjeAgendaG() : {hoje:[],sem:[]});
+      html=`<ul class="hj-lista">${A.map(l=>p76Li("atrasado", esc(l.titulo||""), `<button class="hj-l" data-go="lembretes">Ver</button>`)).join("")}${L.map(l=>p76Li(esc(l.hora||"hoje"), esc(l.titulo||""), `<button class="hj-l" data-go="lembretes">Ver</button>`)).join("")}${(!L.length&&!A.length)?`<li><span class="hj-x hj-mu">Nenhum lembrete para hoje.</span></li>`:""}</ul>`;
+      if(ag.sem && ag.sem.length) html+=`<div class="p76-sub">Próximos compromissos do Gabriel (avisar o cliente com 3 dias ou mais)</div><ul class="hj-lista">${ag.sem.slice(0,4).map(x=>p76Li(esc((typeof hjeDiaCurto==="function"?hjeDiaCurto(x):"")+" "+(x.h||"")), esc(x.t||""))).join("")}</ul>`;
+      html+=`<div class="hj-linha" style="margin:0"><button class="hj-l" data-go="lembretes">Todos os lembretes</button><button class="hj-l" data-go="calendario">Agenda</button></div>`;
+    }
+    if(id==="docs"){
+      const D=(typeof p37Pendentes==="function" ? p37Pendentes() : []); aberto=D.filter(x=>x.devida).length;
+      feitos=csAll().filter(c=>!csFim(c) && (c.docsLista||[]).some(d=>Array.isArray(d.cobradoEm) && d.cobradoEm.includes(hoje))).length;
+      if(!D.length) html=`<div class="hj-mu">Nenhum documento pedido esperando.</div>`;
+    }
+    if(id==="contratos"){
+      const F=(typeof esK==="function" ? esK("FECH") : null);
+      const C=F ? csAll().filter(c=>!csFim(c) && esColDe(c).id===F.id) : []; aberto=C.length;
+      html=C.length ? `<div class="p76-sub">Fechou: preparar contrato, procuração e boleto</div><ul class="hj-lista">${C.slice(0,8).map(c=>{ const falta=esFalta(c,F); return p76Li(falta.length?falta.length+" item"+(falta.length>1?"s":""):"ok", esc(p76Titulo(c))+(esNome(c)?` <span class="hj-mu">· ${esc(esPrimeiro(c))}</span>`:"")+(falta.length?` <span class="hj-mu">· falta ${esc(falta.join(", "))}</span>`:""), `<button class="hj-l" data-act="csAbrir" data-id="${c.id}">Abrir</button>`); }).join("")}</ul>` : `<div class="hj-mu">Ninguém em Fechamento agora.</div>`;
+    }
+    if(id==="grupo"){
+      const cb=(typeof hjCobrancas==="function" ? hjCobrancas() : null); aberto=cb||0;
+      if(cb==null) html=`<div class="hj-mu">Cobranças do Grupo: sem acesso neste perfil.</div>`;
+    }
+    if(id==="passagem"){
+      const P=(typeof p50SemConfirmar==="function" ? p50SemConfirmar() : []); aberto=P.length;
+      html=P.length ? `<div class="p76-sub">Passagens ao jurídico sem confirmação</div><ul class="hj-lista">${P.slice(0,6).map(c=>p76Li(esc((c.passagem&&c.passagem.conduz)||""), esc(p76Titulo(c)), `<button class="hj-l" data-act="csAbrir" data-id="${c.id}">Abrir</button>`)).join("")}</ul>` : "";
+      html+=`<div class="hj-linha" style="margin:0"><button class="hj-l" data-act="pnNovo">+ Recado ao Gabriel</button><button class="hj-l" data-go="comotrab">Como trabalhamos</button></div>`;
+    }
+    if(id==="conferencia"){
+      const P=pzAll().filter(p=>!p.done && (typeof pcAlvo==="function" ? pcAlvo(p) : false)).sort((a,b)=>(a.data||"").localeCompare(b.data||"")); aberto=P.length;
+      feitos=pzAll().filter(p=>Array.isArray(p.avisos) && p.avisos.some(a=>a.quem===eu && (Number(a.t)||0)>=h0)).length;
+      html=P.length ? `<div class="p76-sub">Vence hoje ou já venceu, sem baixa</div><ul class="hj-lista">${P.slice(0,10).map(p=>{ const d=pzDias(p); const q=d<0?"há "+(-d)+"d":"hoje"; const cod=(p.prot&&p.prot.cod)?p.prot.cod+" · ":""; return p76Li(esc(q), esc(cod+(p.processo||""))+` <span class="hj-mu">· ${esc(p40Partes(p.partes||""))} · ${esc(p.resp||"Alan")}</span>`, (typeof p75Botao==="function" ? `<span class="p76-acts">${p75Botao(p)}</span>` : `<button class="hj-l" data-go="prazos">Abrir</button>`)); }).join("")}</ul>` : `<div class="hj-mu">Nenhum prazo do dia sem baixa.</div>`;
+    }
+    if(id==="fechar"){
+      const f=(typeof hjeFeitosHoje==="function" ? hjeFeitosHoje() : []);
+      const nC=f.filter(s=>/^Concluída/.test(s)).length, nE=f.filter(s=>/^Encaminhada/.test(s)).length, nR=f.filter(s=>/^Atendimento/.test(s)).length;
+      feitos=f.length;
+      html=`<div class="hj-mu">${nC} tarefa${nC===1?"":"s"} concluída${nC===1?"":"s"}, ${nE} encaminhada${nE===1?"":"s"}, ${nR} atendimento${nR===1?"":"s"} registrado${nR===1?"":"s"}. O resumo do dia vai para o Gabriel como recado.</div><div class="hj-linha" style="margin:8px 0 0"><button class="hj-b hj-pri" data-hj="aba" data-v="fim">Encerrar o dia</button></div>`;
+    }
+  }catch(e){ console.warn("p76 bloco", id, e); }
+  return {html, aberto, feitos};
+}
+function p76CardPor(cards, re){ const i=cards.findIndex(c=>{ const n=c.querySelector(".hj-n"); return re.test((n?n.textContent:"")||""); }); return i>=0?cards.splice(i,1)[0]:null; }
+function p76Estado(i){
+  const ag=p76Agora(); const b=P76_BLOCOS[i], px=P76_BLOCOS[i+1];
+  if(ag<b.h) return "depois";
+  if(px && ag>=px.h) return "passou";
+  if(!px && ag>="18:30") return "passou";
+  return "agora";
+}
+function p76Bloco(i, cards, T){
+  const b=P76_BLOCOS[i]; const est=p76Estado(i); const C=p76Conteudo(b.id); const t=T[b.id]||{ab:[],fe:[]};
+  const feitos=C.feitos+t.fe.length, total=feitos+C.aberto+t.ab.length;
+  const aberto = (b.id in ui.p76.open) ? !!ui.p76.open[b.id] : est!=="passou";
+  const el=document.createElement("section"); el.className="p76-bl p76-"+est+(aberto?" p76-aberto":""); el.dataset.p76bl=b.id;
+  el.innerHTML=`<header class="p76-h" data-p76="toggle" data-id="${b.id}"><span class="p76-hora">${b.h.replace(/^0/,"")}</span><span class="p76-nome">${esc(b.n)}<small>${esc(b.d)}</small></span><span class="hj-grow"></span>${total?`<span class="p76-cont${feitos>=total?" ok":""}">${feitos} de ${total} feito${total===1?"":"s"}</span>`:`<span class="p76-cont vazio">nada por agora</span>`}<span class="p76-seta"></span></header><div class="p76-body"></div>`;
+  const body=el.querySelector(".p76-body");
+  const mov=[];
+  if(b.id==="abrir") mov.push(p76CardPor(cards,/^Recados/));
+  if(b.id==="prazos"){ mov.push(p76CardPor(cards,/^Protocolo da semana/)); mov.push(p76CardPor(cards,/^Avisar clientes/)); }
+  if(b.id==="docs") mov.push(p76CardPor(cards,/^Documentos a cobrar/));
+  if(b.id==="grupo") mov.push(p76CardPor(cards,/^Cobranças/));
+  if(b.id==="passagem"){ mov.push(p76CardPor(cards,/^Agenda do Gabriel/)); mov.push(p76CardPor(cards,/^Pendências e missões/)); }
+  if(C.html) body.insertAdjacentHTML("beforeend", `<div class="p76-prop">${C.html}</div>`);
+  mov.filter(Boolean).forEach(c=>{ c.classList.add("p76-mov"); body.appendChild(c); });
+  if(t.ab.length) body.insertAdjacentHTML("beforeend", `<div class="p76-sub">Tarefas deste bloco</div><ul class="hj-lista">${t.ab.map(x=>hjLinha(x)).join("")}</ul>`);
+  if(t.fe.length) body.insertAdjacentHTML("beforeend", `<details class="p76-feitas"><summary>✓ ${t.fe.length} feita${t.fe.length===1?"":"s"} hoje</summary><ul class="hj-lista">${t.fe.map(x=>`<li><span class="hj-x p76-ok">${esc(x.txt||"")}</span></li>`).join("")}</ul></details>`);
+  return el;
+}
+function p76Aplicar(){
+  const wrap=document.querySelector("#content .hj-wrap"); if(!wrap || wrap.querySelector(".p76-root")) return false;
+  const cards=[...wrap.querySelectorAll(".hj-cd")]; if(cards.length<4) return false;
+  const cab=[...wrap.children].filter(el=>!el.classList.contains("hj-cd") && !el.classList.contains("hj-cols") && !el.querySelector(".hj-cd"));
+  const est=p76CardPor(cards,/^Atendimento/);
+  const lado=[p76CardPor(cards,/^Agora/), p76CardPor(cards,/^Minhas tarefas/), p76CardPor(cards,/^Mensagens prontas/), p76CardPor(cards,/^Atalhos/)];
+  const T=p76Tarefas();
+  const root=document.createElement("div"); root.className="p76-root";
+  const tl=document.createElement("div"); tl.className="p76-tl";
+  P76_BLOCOS.forEach((b,i)=>tl.appendChild(p76Bloco(i, cards, T)));
+  cards.forEach(c=>{ const last=tl.lastElementChild.querySelector(".p76-body"); c.classList.add("p76-mov"); last.appendChild(c); });
+  const side=document.createElement("div"); side.className="p76-side"; lado.filter(Boolean).forEach(c=>side.appendChild(c));
+  const col=document.createElement("div"); col.className="p76-2col"; col.appendChild(tl); col.appendChild(side);
+  [...wrap.children].forEach(el=>{ if(!cab.includes(el)) el.remove(); });
+  if(est){ est.classList.add("p76-est"); wrap.appendChild(est); }
+  wrap.appendChild(root); root.appendChild(col);
+  const sub=wrap.querySelector(".hj-sub"); if(sub && !sub.querySelector("[data-p76]")) sub.insertAdjacentHTML("beforeend", ' <button class="hj-l" data-p76="off" title="Volta ao formato de antes, só neste aparelho">Visual clássico</button>');
+  const h1=wrap.querySelector(".hj-h1"); if(h1) h1.textContent="Seu dia";
+  if(sub) sub.firstChild && sub.firstChild.nodeType===3 && (sub.firstChild.textContent="Blocos do dia, na ordem em que você trabalha. O bloco da hora atual fica em destaque; os que já passaram ficam recolhidos. ");
+  const ag=tl.querySelector(".p76-agora"); if(ag && !ui.p76.rolou){ ui.p76.rolou=true; }
+  return true;
+}
+function p76Botao(){ const sub=document.querySelector("#content .hj-wrap > .hj-sub"); if(!sub || sub.querySelector("[data-p76]")) return; sub.insertAdjacentHTML("beforeend", ' <button class="hj-l" data-p76="on" title="Liga os blocos do dia, só neste aparelho">Blocos do dia</button>'); }
+const p76RenderBase = render;
+render = function(){
+  const r=p76RenderBase.apply(this, arguments);
+  try{ if(typeof hjEllen==="function" && hjEllen() && ui.hj && (ui.hj.aba||"")==="dia"){ if(p76Off()) p76Botao(); else p76Aplicar(); } }catch(e){ console.warn("p76", e); }
+  return r;
+};
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest("[data-p76]"); if(!b) return;
+  const k=b.dataset.p76;
+  if(k==="toggle"){ const id=b.dataset.id; const sec=b.closest(".p76-bl"); const ab=!sec.classList.contains("p76-aberto"); ui.p76.open[id]=ab; sec.classList.toggle("p76-aberto", ab); return; }
+  if(k==="off"){ try{ localStorage.setItem("mp-p76-off","1"); }catch(x){} render(); return; }
+  if(k==="on"){ try{ localStorage.removeItem("mp-p76-off"); }catch(x){} render(); return; }
+});
+(function(){ const st=document.createElement("style"); st.id="p76css"; st.textContent=`
+.p76-root{margin-top:14px}
+.p76-2col{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(280px,1fr);gap:16px;align-items:start}
+.p76-side{display:flex;flex-direction:column;gap:14px;position:sticky;top:70px}
+.p76-tl{display:flex;flex-direction:column;gap:10px;position:relative}
+.p76-bl{border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden}
+.p76-bl.p76-agora{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 14%, transparent)}
+.p76-bl.p76-passou{opacity:.78}
+.p76-h{display:flex;align-items:center;gap:12px;padding:10px 14px;cursor:pointer;user-select:none}
+.p76-h:hover{background:var(--surface-2)}
+.p76-hora{font-variant-numeric:tabular-nums;font-weight:600;font-size:14px;min-width:46px;color:var(--fg)}
+.p76-agora .p76-hora{color:var(--accent)}
+.p76-nome{display:flex;flex-direction:column;min-width:0;font-weight:600;font-size:15px;line-height:1.2}
+.p76-nome small{font-weight:400;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p76-cont{font-size:12px;font-weight:500;padding:3px 9px;border-radius:99px;background:var(--surface-2);color:var(--fg);white-space:nowrap}
+.p76-cont.ok{background:color-mix(in srgb, var(--accent) 16%, transparent);color:var(--accent)}
+.p76-cont.vazio{color:var(--muted);font-weight:400}
+.p76-seta{width:8px;height:8px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(-45deg);transition:transform .15s;margin-left:4px;flex:none}
+.p76-aberto .p76-seta{transform:rotate(45deg)}
+.p76-body{display:none;padding:4px 14px 14px;flex-direction:column;gap:10px}
+.p76-aberto .p76-body{display:flex}
+.p76-body .hj-cd.p76-mov{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--surface);margin:0}
+.p76-prop .hj-lista{margin:0}
+.p76-sub{font-size:12px;font-weight:500;color:var(--muted);margin:4px 0 2px}
+.p76-feitas summary{cursor:pointer;font-size:12.5px;color:var(--muted)}
+.p76-ok{text-decoration:line-through;color:var(--muted)}
+.p76-acts{display:inline-flex;gap:8px;align-items:center}
+.p76-est{margin-bottom:0}
+@media (max-width:1100px){.p76-2col{grid-template-columns:1fr}.p76-side{position:static}}
+`; document.head.appendChild(st); })();
+/* ================= fim do Pacote 76 · HOJE DA ELLEN EM BLOCOS DO DIA ================= */
 /* ================= INÍCIO ================= */
 render();
 updUndo();
