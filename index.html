@@ -19085,9 +19085,9 @@ function p77Codigo(de){
   return "D"+ini+(m+1);
 }
 function p77Pendentes(){
-  return p77Todas().filter(({q})=>q.status==="pendente").map(({c,q})=>({id:"q:"+c.id+":"+q.id, dia:q.dia||isoDia(new Date(q.t||Date.now())), codigo:q.codigo, tipo:"decisao", texto:q.texto+" (pergunta de "+q.de+")", dono:"Gabriel", caso_id:c.id, caso_titulo:c.titulo||"", status:"pendente", novo_dono:null, obs:null, acao:(q.opcoes&&q.opcoes.length)?{link:"", resumo:"", opcoes:q.opcoes.map(o=>({id:o.id, txt:o.txt}))}:null, p77:true}));
+  return p77Todas().filter(({q})=>q.status==="pendente").map(({c,q})=>({id:"q_"+c.id+"_"+q.id, dia:q.dia||isoDia(new Date(q.t||Date.now())), codigo:q.codigo, tipo:"decisao", texto:q.texto+" (pergunta de "+q.de+")", dono:"Gabriel", caso_id:c.id, caso_titulo:c.titulo||"", status:"pendente", novo_dono:null, obs:null, acao:(q.opcoes&&q.opcoes.length)?{link:"", resumo:"", opcoes:q.opcoes.map(o=>({id:o.id, txt:o.txt}))}:null, p77:true}));
 }
-function p77De(id){ const m=String(id||"").match(/^q:([^:]+):(.+)$/); if(!m) return null; const c=csGet(m[1]); if(!c) return null; const q=p77Lista(c).find(x=>x.id===m[2]); return q ? {c,q} : null; }
+function p77De(id){ const m=String(id||"").match(/^q_([^_]+)_(.+)$/); if(!m) return null; const c=csGet(m[1]); if(!c) return null; const q=p77Lista(c).find(x=>x.id===m[2]); return q ? {c,q} : null; }
 /* a resposta do Gabriel: grava na pergunta, no histórico do caso e manda o recado a quem perguntou */
 function p77Responder(c, q, resposta, modo){
   if(q.status!=="pendente") return;
@@ -19168,10 +19168,8 @@ if(typeof p36Gravar==="function"){
     const x=p77De(id); if(!x) return p77GravarBase.apply(this, arguments);
     const st=(patch&&patch.status)||""; const obs=String((patch&&patch.obs)||"");
     const resp=obs.replace(/^[\s\S]*?·\s*Gabriel \(Mapa, [^)]*\):\s*/, "").trim() || obs.trim() || (st==="aprovado"?"sim":st==="recusado"?"não":"");
-    if(st==="delegado"){ p77Responder(x.c, x.q, "delegada a "+(patch.novo_dono||"?")+(resp?" · "+resp:"")); }
-    else if(st){ p77Responder(x.c, x.q, resp || st); }
-    else { /* nova data: só anota no caso */ }
-    if(typeof ok==="function") ok();
+    if(st==="delegado"){ p77Responder(x.c, x.q, "delegada a "+(patch.novo_dono||"?")+(resp?" · "+resp:"")); if(typeof ok==="function") ok(); }
+    else if(st){ p77Responder(x.c, x.q, resp || st); delete ui.p36.abrir[id]; }
     return Promise.resolve(true);
   };
 }
@@ -19179,6 +19177,17 @@ if(typeof p36NovaData==="function"){
   const p77NovaDataBase = p36NovaData;
   p36NovaData = function(d){ const x=p77De(d&&d.id); if(x){ const inp=$("#p36Data-"+d.id); const v=inp?inp.value:""; if(v){ if(!S.prefs) S.prefs={}; if(!S.prefs[ui.me]) S.prefs[ui.me]={}; if(!S.prefs[ui.me].dec) S.prefs[ui.me].dec={}; S.prefs[ui.me].dec[d.id]=v; p77Responder(x.c, x.q, v, "adiada"); } return; } return p77NovaDataBase.apply(this, arguments); };
 }
+/* os botões do cartão "Decisões de hoje" procuram a decisão na lista lida do banco; as perguntas são tratadas aqui */
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest("[data-p36],[data-p53]"); if(!b) return;
+  const id=b.dataset.id||""; if(!/^q_/.test(id)) return;
+  const d=p77Pendentes().find(x=>x.id===id); if(!d) return;
+  const a=b.dataset.p36||"";
+  if(b.dataset.p53==="opt"){ e.preventDefault(); e.stopImmediatePropagation(); p53Responder(d, b.dataset.o); return; }
+  if(a==="sim"||a==="nao"||a==="gravar"){ e.preventDefault(); e.stopImmediatePropagation(); p36Decidir(d, a==="sim"?true:a==="nao"?false:null); return; }
+  if(a==="delegarOk"){ e.preventDefault(); e.stopImmediatePropagation(); p36Delegar(d); return; }
+  if(a==="dataOk"){ e.preventDefault(); e.stopImmediatePropagation(); p36NovaData(d); return; }
+}, true);
 /* o selo "aguardando o Gabriel" no topo do caso (Pacote 54) e a régua (66) também contam as perguntas */
 if(typeof p54Pendentes==="function"){
   const p77PendBase = p54Pendentes;
