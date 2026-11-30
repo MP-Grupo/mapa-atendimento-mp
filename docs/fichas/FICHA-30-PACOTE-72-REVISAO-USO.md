@@ -1,15 +1,16 @@
-# Ficha 30 · Pacote 72 · Revisão final do uso de 30/11 (30/11/2026, em teste)
+# Ficha 30 · Pacote 72 · Revisão final do uso de 30/11 (30/11/2026, publicada às 18h30)
 
 **Pedida por:** Gabriel (30/11, tarde), junto com o "aprovado, publica o 71": cinco itens achados no uso. Os itens 1 a 3 viram código (este pacote); o item 4 é a lista com prints (abaixo); o item 5 é permissão (faixa vermelha): só a proposta, nada executado.
 
-**Situação:** ramo `pacote-72-revisao-uso` (sai do `main` `7ff829e`, já com o Pacote 71), só `index.html`. Testado na cópia de estudo sem banco como Gabriel, Ellen, Alan e Evaldo, sem erro no console e `__bootErr` vazio. **Não publicado.** Espera o "aprovado, publica".
+**Situação:** ramo `pacote-72-revisao-uso` (sai do `main` `7ff829e`, já com o Pacote 71), só `index.html`. Testado na cópia de estudo sem banco como Gabriel, Ellen, Alan e Evaldo, sem erro no console e `__bootErr` vazio. **Publicada no `main` em 30/11/2026, 18h30** (merge `ffafbdc`), com o "aprovado, publica o 72" do Gabriel. Rito: cópia nova pela impressão digital (`Dropbox/backup/Mapa/2026-11-30-1815.json`, rev 1048, md5 do documento igual ao do banco), `preparar.sh`, teste dos quatro no arquivo unido (sem erro, `__bootErr` vazio), `confirmar.sh`, site servindo o bloco; contagem depois: rev 1051, 51 seções, casos 67, tarefas 255 (+9 pelos agentes do Gabriel), pessoas 308, prazos 89, cobranças 81, post-its 26, eventos 23, log 1033. Nada caiu. Desfazer: `git revert -m 1 ffafbdc`.
 
 ## O que faz
 
 1. **Hoje › Começar o dia › passo 3 (Prazos).** O "Abrir" da linha "Sem confirmação: P1, P2 · com o Alan" abria a janela do protocolo **de quem clica**; para o Gabriel ela vinha vazia e fechava sozinha, por isso "não abria". Agora abre a janela **Protocolos sem confirmação**, com cada protocolo (código, partes, processo, data, com quem está) e dois botões: **Abrir e protocolar** e **Cobrar no WhatsApp**. O "Abrir e protocolar" do mesmo passo desenhava o detalhe num quadro que só existe na tela Prazos (clique sem efeito); agora leva a **Prazos › Protocolo da semana** com o detalhe do protocolo já aberto. Os outros botões dos 5 passos foram conferidos: Ver (lembretes), Reservar ou ver (sala), + Compromisso e Abrir a agenda, Ver a semana, Ler/Entendi/Ver (recados), + Fixar aviso, Feito/Encaminhar/Adiar da Caixa rápida, Ver a fila: todos abrem o que dizem. Nenhum tinha sido corrigido antes.
 2. **Lateral da Folha:** o contador de **O que mudou** ficava grudado no nome ("O que mudou13") porque o arrumador da lateral do 64 lia o número junto com o texto. Agora é a mesma pílula vermelha dos outros contadores (Tarefas, Prazos, Recados).
 3. **Lembretes** já estava no esqueleto desde o Pacote 64 (caminho "Equipe › Lembretes", título, botão à direita): nada a fazer. Entraram no esqueleto as três que ainda faltavam: **O que mudou**, **Como trabalhamos** e **Documentos por área**.
-4. Ao sair da tela Prazos, o painel de detalhe do protocolo (que é desenhado fora da tela) fecha sozinho, para não ficar por cima da tela seguinte.
+4. **Item "Jurídico" na lateral** (pedido do Gabriel à tarde, depois da Ellen dizer "no meu não aparece o Jurídico na lateral"): entra para Ellen, Alan, Evaldo e Gabriel, logo abaixo de Atendimentos e casos, no mesmo padrão dos outros itens (ícone, nome, pílula), tanto na lateral da Folha quanto na barra antiga (Vidro, inclusive na barra agrupada da equipe). Abre Atendimentos e casos já na aba Jurídico. O **contador vermelho só aparece com pendência da própria pessoa ali**: caso do Jurídico no nome dela (responsável ou responsável jurídico) com tarefa dela vencida, ou parado há 7 dias ou mais. **Nenhuma permissão muda**: quem não tem acesso a Atendimentos e casos (o Evaldo, pelo padrão) não ganha o atalho.
+5. Ao sair da tela Prazos, o painel de detalhe do protocolo (que é desenhado fora da tela) fecha sozinho, para não ficar por cima da tela seguinte.
 
 ## O que grava
 
@@ -32,8 +33,8 @@ Continuam fora, de propósito ou para ficha própria: os painéis **Pedidos** e 
 ## Testes feitos (cópia de estudo, 30/11, 18h)
 
 - Gabriel: Começar o dia › passo 3 › Abrir abre "Protocolos sem confirmação" com P1 e P2 (com o Alan); "Abrir e protocolar" (na janela e no passo) leva a Prazos › Protocolo da semana com o detalhe do P1 aberto; ao ir para outra tela o painel some. O que mudou, Como trabalhamos e Documentos por área com caminho e título no padrão.
-- Ellen: lateral com "O que mudou" e a pílula 13; Lembretes no padrão; as quatro pessoas entram sem erro.
-- Prints: `C:\Users\gabri\mapa-estudo\prints\p72-1-abrir-protocolos.jpg`, `p72-2-abrir-e-protocolar.jpg`, `p72-3-o-que-mudou.jpg`, `p72-4-lateral-ellen-pilula.jpg`.
+- Ellen: lateral com "O que mudou" e a pílula 13; item Jurídico na Folha e na barra antiga, abrindo a aba Jurídico; Lembretes no padrão. Alan: item Jurídico abre a aba. Evaldo: sem o item (não tem acesso a casos). Gabriel: item presente. As quatro pessoas entram sem erro.
+- Prints: `C:\Users\gabri\mapa-estudo\prints\p72-1-abrir-protocolos.jpg`, `p72-2-abrir-e-protocolar.jpg`, `p72-3-o-que-mudou.jpg`, `p72-4-lateral-ellen-pilula.jpg`, `p72-5-lateral-ellen-juridico.jpg`, `p72-6-barra-antiga-ellen-juridico.jpg`.
 
 ## Publicação
 
