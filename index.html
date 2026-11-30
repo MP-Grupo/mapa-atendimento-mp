@@ -19067,6 +19067,170 @@ p64Lado = function(){
   A.querySelectorAll('.hj-mi[data-act="p72Juridico"]').forEach(b=>b.classList.toggle("on", jur));
   if(jur) A.querySelectorAll('.hj-mi[data-go="casos"]').forEach(b=>b.classList.remove("on"));
 };
+/* ================= Pacote 78 · MENSAGENS PRONTAS: CAMPOS AUTOMÁTICOS, PRÉVIA DO WHATSAPP, AVISO DE CAMPO ERRADO, 3 VERSÕES (Rodada E, item 5, 30/11/2026, modo teste) =================
+   1) Oito espaços novos de mensagem, só com o título (o texto virá aprovado pelo Gabriel): andamento do processo,
+      "posso falar com o Dr. Gabriel?", "não é golpe?", valor da consulta, lista de documentos, ficha de triagem
+      pré-consulta, sinal com Pix, "o jurídico vai conduzir o seu caso". Aparecem em Painel e dados › Biblioteca como
+      espaços a preencher; só entram nos dados quando alguém clica "Criar o espaço".
+   2) Toda mensagem pronta ganha: campos automáticos {{cliente}}, {{data}}, {{hora}}, {{local}}, {{processo}} e
+      {{documentos}} (os antigos [nome] e [data] continuam valendo); prévia de como chega no WhatsApp; aviso vermelho
+      de campo escrito errado enquanto digita (ex.: {{client}}); até 3 versões da mesma mensagem (Versão 2 e 3), que
+      se alternam a cada uso (Copiar ou WhatsApp).
+   3) No caso aberto: seção "Mensagens prontas para este caso" com Copiar e WhatsApp (link wa.me com o texto já
+      preenchido com os dados do caso; quem envia é a pessoa, tocando no link). Cada uso fica registrado no histórico
+      do caso, com o título e a versão.
+   Dados: campos novos "versoes" e "prox" dentro de cada mensagem da biblioteca (seção que já existe); o uso grava só
+   o registro no caso e o contador da versão. Nenhuma seção nova, nenhuma permissão. */
+const P78_CAMPOS = [["{{cliente}}","primeiro nome do cliente"],["{{data}}","data do próximo compromisso do cliente, ou de hoje"],["{{hora}}","hora do compromisso, ou de agora"],["{{local}}","local do compromisso, ou o escritório"],["{{processo}}","nº do processo do caso"],["{{documentos}}","documentos que ainda faltam"]];
+const P78_NOVAS = [
+  ["Andamento do processo", "cliente pergunta como está; a cada movimentação ou a cada 30 dias"],
+  ["Posso falar com o Dr. Gabriel?", "cliente pede o Gabriel direto; a Ellen filtra e agenda"],
+  ["Não é golpe?", "cliente desconfia do contato; confirma que é o escritório, sem pedir dados"],
+  ["Valor da consulta", "pergunta de preço antes de agendar"],
+  ["Lista de documentos", "depois da consulta ou do primeiro contato"],
+  ["Ficha de triagem pré-consulta", "antes da consulta: assunto, resumo, documentos que já tem, urgência"],
+  ["Sinal com Pix", "ao agendar a consulta"],
+  ["O jurídico vai conduzir o seu caso", "na passagem ao jurídico: quem conduz e como falar"]
+];
+function p78Msgs(){ if(!S.biblioteca) S.biblioteca={listas:[],mensagens:[]}; if(!Array.isArray(S.biblioteca.mensagens)) S.biblioteca.mensagens=[]; return S.biblioteca.mensagens; }
+function p78Versoes(m){ const V=[String(m.texto||"")].concat(Array.isArray(m.versoes)?m.versoes.map(v=>String(v||"")):[]); return V.filter(v=>v.trim()); }
+function p78Checar(txt){
+  const ok=new Set(P78_CAMPOS.map(x=>x[0]));
+  const erros=[];
+  String(txt||"").replace(/\{\{[^}]*\}\}|\{\{[^}\n]*|\{[^{}\n]*\}\}/g, m=>{ if(!ok.has(m.replace(/\s+/g,"").toLowerCase())) erros.push(m); return m; });
+  return erros;
+}
+function p78Ctx(c){
+  const ctx={cliente:"", data:fmtIso(isoDia()), hora:hjHM(new Date()), local:"no escritório", processo:"", documentos:""};
+  if(!c) return ctx;
+  try{ ctx.cliente=esPrimeiro(c)||""; ctx.processo=c.processo||""; }catch(e){}
+  try{
+    const h=isoDia(); const ev=(Array.isArray(S.eventos)?S.eventos:[]).filter(e=>e && e.data && e.data>=h && (e.pessoa===c.pessoa || e.caso===c.id)).sort((a,b)=>(a.data+(a.hora||"")).localeCompare(b.data+(b.hora||"")))[0];
+    if(ev){ ctx.data=fmtIso(ev.data); if(ev.hora) ctx.hora=ev.hora; if(ev.local) ctx.local=ev.local; }
+  }catch(e){}
+  try{ const D=esDocs(c).filter(d=>!d.ok).map(d=>d.txt); if(D.length) ctx.documentos=D.join(", "); }catch(e){}
+  return ctx;
+}
+function p78Preencher(txt, ctx){
+  ctx=ctx||p78Ctx(null);
+  return String(txt||"").replace(/\{\{\s*(cliente|data|hora|local|processo|documentos)\s*\}\}/gi, (m,k)=>ctx[k.toLowerCase()]||"").replace(/\[nome\]/gi, ctx.cliente||"").replace(/\[data\]/gi, ctx.data||"").replace(/\[hora\]/gi, ctx.hora||"");
+}
+/* versão da vez: alterna a cada uso e guarda o ponteiro na própria mensagem */
+function p78Usar(m, avancar){
+  const V=p78Versoes(m); if(!V.length) return {txt:"", n:0, total:0};
+  const i=((Number(m.prox)||0) % V.length + V.length) % V.length;
+  if(avancar && V.length>1){ m.prox=(i+1)%V.length; save(); }
+  return {txt:V[i], n:i+1, total:V.length};
+}
+function p78Bolha(txt){ return `<div class="p78-wa"><div class="p78-wa-b">${esc(txt).replace(/\n/g,"<br>")}<span class="p78-wa-h">${esc(hjHM(new Date()))} ✓✓</span></div></div>`; }
+function p78Exemplo(){ return {cliente:"Maria", data:fmtIso(isoDia()), hora:"14:00", local:"no escritório (Rua Exemplo, 100)", processo:"5001234-56.2026.8.24.0032", documentos:"RG, CPF e comprovante de residência"}; }
+/* ---------- Biblioteca: espaços novos, chips, versões, prévia e aviso ---------- */
+function p78Chips(taId){ return `<div class="vars p78-chips"><small>Campos automáticos:</small>${P78_CAMPOS.map(([v,d])=>`<button class="chipbtn" data-act="insVar" data-ta="${taId}" data-v="${esc(v)}" title="${esc(d)}">${esc(v)}</button>`).join("")}</div>`; }
+function p78Card(m){
+  const V=Array.isArray(m.versoes)?m.versoes:[]; const n=p78Versoes(m).length;
+  const err=p78Checar([m.texto].concat(V).join("\n"));
+  return `<div class="p78-extra" data-p78m="${esc(m.id)}">
+    <div class="p78-aviso${err.length?" on":""}">${err.length?"Campo escrito errado: "+esc(err.join(", "))+". Use só "+P78_CAMPOS.map(x=>x[0]).join(", ")+".":""}</div>
+    <details class="p78-vers"${n>1?" open":""}><summary>Versões ${n} de 3 · se alternam a cada envio</summary>
+      <div class="df"><label>Versão 2</label><textarea class="inp" data-p78v="${esc(m.id)}:0" style="min-height:70px" placeholder="Outra forma de dizer a mesma coisa (opcional)">${esc(V[0]||"")}</textarea></div>
+      <div class="df"><label>Versão 3</label><textarea class="inp" data-p78v="${esc(m.id)}:1" style="min-height:70px" placeholder="(opcional)">${esc(V[1]||"")}</textarea></div></details>
+    <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><button class="btn sm" data-p78="previa" data-id="${esc(m.id)}">Prévia no WhatsApp</button><span class="muted" style="font-size:12px">A prévia usa dados de exemplo; no caso, os campos são preenchidos com os dados reais.</span></div>
+    <div class="p78-previa" id="p78Prev-${esc(m.id)}"></div></div>`;
+}
+function p78Espacos(){
+  const tem=new Set(p78Msgs().map(m=>String(m.titulo||"").trim().toLowerCase()));
+  const falta=P78_NOVAS.filter(([t])=>!tem.has(t.toLowerCase()));
+  if(!falta.length) return "";
+  return `<div class="secth" style="margin-top:18px"><div><h2>Espaços a preencher</h2><p>Mensagens novas, só com o título. O texto virá aprovado pelo Gabriel; clique em Criar o espaço quando for escrever.</p></div></div>
+    <div class="cards p78-esp">${falta.map(([t,q])=>`<div class="cardf p78-vazio"><b>${esc(t)}</b><small class="muted">${esc(q)}</small><button class="btn sm" data-p78="criar" data-t="${esc(t)}" data-q="${esc(q)}">Criar o espaço</button></div>`).join("")}</div>`;
+}
+const p78BibBase = gBiblioteca;
+gBiblioteca = function(){
+  let h=p78BibBase.apply(this, arguments);
+  try{
+    h=h.replace("Use [nome] e [data]; no quadro de clientes eles são trocados sozinhos.", "Use os campos automáticos {{cliente}}, {{data}}, {{hora}}, {{local}}, {{processo}} e {{documentos}}; no caso eles são preenchidos sozinhos. Até 3 versões por mensagem, alternadas a cada envio.");
+    p78Msgs().forEach(m=>{ const marca=`<button class="btn sm" data-act="msgCopy" data-id="${m.id}">`; const i=h.indexOf(marca); if(i<0) return; const j=h.lastIndexOf('<div class="row" style="justify-content:flex-end">', i); if(j<0) return; h=h.slice(0,j)+p78Card(m)+h.slice(j); });
+    const k=h.indexOf('<p class="muted" style="font-size:13.5px;margin-top:8px">Sugestões:'); if(k>=0) h=h.slice(0,k)+p78Espacos()+h.slice(k);
+    h=h.replace(/<div class="vars">/g, '<div class="vars p78-antigos">');
+  }catch(e){ console.warn("p78 bib", e); }
+  return h;
+};
+/* chips dos campos novos ao lado dos antigos, e aviso ao digitar */
+document.addEventListener("input", e=>{
+  const t=e.target; if(!t) return;
+  if(t.dataset && t.dataset.p78v){
+    const [id,ix]=t.dataset.p78v.split(":"); const m=p78Msgs().find(x=>x.id===id); if(!m) return;
+    if(!Array.isArray(m.versoes)) m.versoes=["",""]; m.versoes[Number(ix)]=t.value;
+    clearTimeout(ui.p78t); ui.p78t=setTimeout(()=>save(), 600);
+  }
+  const k=t.dataset && t.dataset.k; const isMsg=(k && /^msg:/.test(k) && /texto$/.test(k)) || (t.dataset && t.dataset.p78v);
+  if(isMsg){
+    const card=t.closest(".cardf"); const av=card && card.querySelector(".p78-aviso"); if(!av) return;
+    const todos=[...card.querySelectorAll("textarea")].map(x=>x.value).join("\n"); const err=p78Checar(todos);
+    av.classList.toggle("on", !!err.length); av.textContent=err.length?"Campo escrito errado: "+err.join(", ")+". Use só "+P78_CAMPOS.map(x=>x[0]).join(", ")+".":"";
+  }
+});
+document.addEventListener("focusout", e=>{ const t=e.target; if(!t || !t.dataset) return; const k=t.dataset.k; if(!((k && /^msg:/.test(k) && /texto$/.test(k)) || t.dataset.p78v)) return; const err=p78Checar(t.value); if(err.length) toast("Atenção: campo escrito errado na mensagem ("+err.join(", ")+"). Corrija antes de usar."); });
+const p78RenderBase = render;
+render = function(){
+  const r=p78RenderBase.apply(this, arguments);
+  try{ if(ui.view==="gestao" && ui.gtab==="biblioteca"){ document.querySelectorAll("#content .cardf textarea[data-k^='msg:']").forEach(ta=>{ const v=ta.parentElement.querySelector(".vars.p78-antigos"); if(v && !v.nextElementSibling?.classList.contains("p78-chips")) v.insertAdjacentHTML("afterend", p78Chips(ta.id)); }); } }catch(e){}
+  return r;
+};
+/* ---------- no caso: mensagens prontas preenchidas, Copiar e WhatsApp, registro no histórico ---------- */
+function p78Tel(c){ try{ const p=c && c.pessoa ? psGet(c.pessoa) : null; return p ? String(p.tel||p.tel2||"").replace(/\D/g,"") : ""; }catch(e){ return ""; } }
+function p78Html(c){
+  const M=p78Msgs().filter(m=>p78Versoes(m).length); const tel=p78Tel(c);
+  if(!M.length) return "";
+  return `<div class="cb-sec p78-sec" id="p78Sec"><h4 style="margin:0 0 6px">Mensagens prontas para este caso <span class="muted" style="font-weight:400">· campos preenchidos com os dados do caso · ${tel?"WhatsApp abre o link para a pessoa enviar":"sem telefone na ficha"}</span></h4>
+    <ul class="p78-lista">${M.map(m=>{ const n=p78Versoes(m).length; return `<li><span class="p78-t">${esc(m.titulo||"(sem título)")}${n>1?` <small class="muted">· ${n} versões</small>`:""}</span><span class="grow"></span><button class="btn sm" data-p78="ver" data-id="${esc(m.id)}" data-c="${c.id}">Ver</button><button class="btn sm" data-p78="copiar" data-id="${esc(m.id)}" data-c="${c.id}">Copiar</button>${tel?`<button class="btn sm primary" data-p78="wa" data-id="${esc(m.id)}" data-c="${c.id}">WhatsApp</button>`:""}</li>`; }).join("")}</ul>
+    <div class="p78-previa" id="p78PrevCaso"></div></div>`;
+}
+function p78Montar(c){
+  const root=$("#modalRoot .modal"); if(!root || root.querySelector("#p78Sec")) return;
+  const h=p78Html(c); if(!h) return;
+  const ref=root.querySelector("#p77Sec") || root.querySelector("#p57Sec") || root.querySelector(".cb-form"); if(!ref) return;
+  ref.insertAdjacentHTML("afterend", h);
+}
+const p78ModalBase = csModal;
+csModal = function(c, pre){ p78ModalBase.apply(this, arguments); try{ if(c && c.id) p78Montar(csGet(c.id)||c); }catch(e){ console.warn("p78", e); } };
+function p78Registrar(c, m, modo, n, total){
+  try{
+    if(!Array.isArray(c.registros)) c.registros=[];
+    c.registros.push({id:uid(), t:Date.now(), quem:ui.me||"?", txt:(modo==="wa"?"Mensagem pronta aberta no WhatsApp para enviar: ":"Mensagem pronta copiada: ")+(m.titulo||"(sem título)")+(total>1?" (versão "+n+" de "+total+")":""), tipoAnd:"andamento", data:isoDia(), link:"", ve:"todos"});
+    logA((modo==="wa"?"abriu no WhatsApp":"copiou")+" a mensagem pronta “"+(m.titulo||"")+"” no caso “"+(c.titulo||"")+"”");
+    save();
+  }catch(e){}
+}
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest("[data-p78]"); if(!b) return;
+  e.preventDefault(); e.stopPropagation();
+  const k=b.dataset.p78;
+  if(k==="criar"){ snap(); const m={id:uid(), titulo:b.dataset.t||"", quando:b.dataset.q||"", texto:"", versoes:["",""], prox:0}; p78Msgs().push(m); logA("criou o espaço da mensagem pronta “"+m.titulo+"”"); save(); render(); setTimeout(()=>{ const x=$("#mx-"+m.id); if(x) x.focus(); },30); return; }
+  const m=p78Msgs().find(x=>x.id===b.dataset.id); if(!m) return;
+  if(k==="previa"){ const box=$("#p78Prev-"+m.id); if(!box) return; if(box.innerHTML){ box.innerHTML=""; return; } const u=p78Usar(m,false); box.innerHTML=p78Bolha(p78Preencher(u.txt, p78Exemplo()))+(u.total>1?`<div class="muted" style="font-size:12px;margin-top:4px">Mostrando a versão ${u.n} de ${u.total} (a próxima a ser usada).</div>`:""); return; }
+  const c=csGet(b.dataset.c); if(!c) return;
+  if(k==="ver"){ const box=$("#p78PrevCaso"); if(!box) return; const u=p78Usar(m,false); box.innerHTML=`<div class="muted" style="font-size:12px">${esc(m.titulo||"")}${u.total>1?" · versão "+u.n+" de "+u.total:""}</div>`+p78Bolha(p78Preencher(u.txt, p78Ctx(c))); return; }
+  if(k==="copiar"){ const u=p78Usar(m,true); copyText(p78Preencher(u.txt, p78Ctx(c)), "Mensagem copiada"+(u.total>1?" (versão "+u.n+")":"")+"."); p78Registrar(c, m, "copiar", u.n, u.total); return; }
+  if(k==="wa"){ const tel=p78Tel(c); if(!tel){ toast("A pessoa não tem telefone na ficha."); return; } const u=p78Usar(m,true); const num=(typeof agWa==="function")?agWa(tel):(tel.length<=11?"55"+tel:tel); window.open("https://wa.me/"+num+"?text="+encodeURIComponent(p78Preencher(u.txt, p78Ctx(c))), "_blank", "noopener"); p78Registrar(c, m, "wa", u.n, u.total); toast("WhatsApp aberto com a mensagem"+(u.total>1?" (versão "+u.n+")":"")+". O envio é seu; ficou registrado no caso."); return; }
+}, true);
+/* Copiar da Biblioteca e da Hoje: alterna as versões (sem dados de caso) */
+if(ACT && ACT.msgCopy){ const base=ACT.msgCopy; ACT.msgCopy=PACT.msgCopy=function(el){ const m=p78Msgs().find(x=>x.id===el.dataset.id); if(!m || p78Versoes(m).length<2) return base.apply(this, arguments); const u=p78Usar(m,true); copyText(u.txt, "Mensagem copiada (versão "+u.n+" de "+u.total+")."); }; }
+(function(){ const st=document.createElement("style"); st.id="p78css"; st.textContent=`
+.p78-extra{display:flex;flex-direction:column;gap:8px;margin:4px 0 8px}
+.p78-aviso{display:none;font-size:12.5px;color:var(--danger);padding:6px 8px;border:1px solid color-mix(in srgb, var(--danger) 40%, transparent);border-radius:8px;background:color-mix(in srgb, var(--danger) 7%, transparent)}.p78-aviso.on{display:block}
+.p78-vers summary{cursor:pointer;font-size:13px;color:var(--muted)}.p78-vers .df{margin-top:6px}
+.p78-wa{background:#e5ddd5;border-radius:10px;padding:14px 12px;max-width:420px}
+html[data-theme='dark'] .p78-wa{background:#0b141a}
+.p78-wa-b{background:#dcf8c6;color:#111;border-radius:8px 0 8px 8px;padding:8px 10px;font-size:14px;line-height:1.4;position:relative;box-shadow:0 1px 1px rgba(0,0,0,.1);white-space:pre-wrap;margin-left:auto;width:fit-content;max-width:100%}
+html[data-theme='dark'] .p78-wa-b{background:#005c4b;color:#e9edef}
+.p78-wa-h{display:block;text-align:right;font-size:11px;opacity:.6;margin-top:4px}
+.p78-previa:not(:empty){margin-top:8px}
+.p78-esp .cardf{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.p78-lista{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}.p78-lista li{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.p78-t{font-size:14px}
+.p78-chips{margin-top:4px}
+`; document.head.appendChild(st); })();
+/* ================= fim do Pacote 78 · MENSAGENS PRONTAS ================= */
 /* ================= INÍCIO ================= */
 render();
 updUndo();
