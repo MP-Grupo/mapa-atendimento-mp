@@ -39,6 +39,8 @@ Fora da lista, de propósito: a **gaveta dos Fluxos** (`#drawer`) e os painéis 
 
 ## Proposta · Pacote 71 · Esqueleto nas telas restantes
 
+**Construído na mesma manhã** (ramo `pacote-71-telas-restantes`, Ficha 29, 17 prints `p71-*`), como o Gabriel pediu ao repetir "vamos fazer a revisão para ajustar". Não publicado.
+
 1. **Mesmo esqueleto** do 64 (caminho › título › busca, Filtrar e Ordenar › botão principal) em: Meu dia, Semana, Documentos, Roteiros, Fluxos, Painel e dados, Importar dados, Aparência, Em breve (5), WhatsApp 9955, Painel de gestão, Central de controle, Meu financeiro, Ficha da pessoa, Recados. Técnica igual à do 64: a tela continua montando o HTML de sempre e um arrumador reorganiza o cabeçalho depois (`p64Montar` ganha regras por tela); nada do conteúdo muda de lugar além do cabeçalho.
 2. **Título igual ao menu** em três telas: "Post-its" → "Recados (post-its)", "Clientes" → "Roteiros", "Gestão" → "Painel e dados" (só o título da tela; nomes dos dados e das funções ficam).
 3. **Menu da Ellen sem tela vazia:** "WhatsApp 9955" e "Aparência" saem da lateral dela (hoje abrem "Esta tela é só do Gabriel"). Para Alan e Evaldo nada muda.
