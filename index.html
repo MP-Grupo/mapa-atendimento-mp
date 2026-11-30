@@ -19118,7 +19118,7 @@ function p76Li(h, x, acoes){ return `<li><span class="hj-h">${h}</span><span cla
 function p76Titulo(c){ try{ return (typeof p60Titulo==="function") ? p60Titulo(c, c.titulo) : (c.titulo||""); }catch(e){ return c.titulo||""; } }
 /* conteúdo próprio de cada bloco (além dos cartões movidos e das tarefas): devolve {html, aberto, feitos} */
 function p76Conteudo(id){
-  const eu=p76Eu(); const hoje=isoDia(); const h0=p76Hoje0(); let html="", aberto=0, feitos=0;
+  const eu=p76Eu(); const hoje=isoDia(); const h0=p76Hoje0(); let html="", aberto=0, feitos=0, cont="";
   try{
     if(id==="abrir"){
       const at=(typeof hjAtrasadas==="function" ? hjAtrasadas() : []); const novos=(typeof pnNaoLidos==="function" ? pnNaoLidos().length : 0);
@@ -19157,8 +19157,9 @@ function p76Conteudo(id){
       html=C.length ? `<div class="p76-sub">Fechou: preparar contrato, procuração e boleto</div><ul class="hj-lista">${C.slice(0,8).map(c=>{ const falta=esFalta(c,F); return p76Li(falta.length?falta.length+" item"+(falta.length>1?"s":""):"ok", esc(p76Titulo(c))+(esNome(c)?` <span class="hj-mu">· ${esc(esPrimeiro(c))}</span>`:"")+(falta.length?` <span class="hj-mu">· falta ${esc(falta.join(", "))}</span>`:""), `<button class="hj-l" data-act="csAbrir" data-id="${c.id}">Abrir</button>`); }).join("")}</ul>` : `<div class="hj-mu">Ninguém em Fechamento agora.</div>`;
     }
     if(id==="grupo"){
-      const cb=(typeof hjCobrancas==="function" ? hjCobrancas() : null); aberto=cb||0;
+      const cb=(typeof hjCobrancas==="function" ? hjCobrancas() : null);
       if(cb==null) html=`<div class="hj-mu">Cobranças do Grupo: sem acesso neste perfil.</div>`;
+      else cont=(cb?cb+" alerta"+(cb>1?"s":""):"sem alerta");
     }
     if(id==="passagem"){
       const P=(typeof p50SemConfirmar==="function" ? p50SemConfirmar() : []); aberto=P.length;
@@ -19173,11 +19174,11 @@ function p76Conteudo(id){
     if(id==="fechar"){
       const f=(typeof hjeFeitosHoje==="function" ? hjeFeitosHoje() : []);
       const nC=f.filter(s=>/^Concluída/.test(s)).length, nE=f.filter(s=>/^Encaminhada/.test(s)).length, nR=f.filter(s=>/^Atendimento/.test(s)).length;
-      feitos=f.length;
+      cont=f.length+" registro"+(f.length===1?"":"s")+" hoje";
       html=`<div class="hj-mu">${nC} tarefa${nC===1?"":"s"} concluída${nC===1?"":"s"}, ${nE} encaminhada${nE===1?"":"s"}, ${nR} atendimento${nR===1?"":"s"} registrado${nR===1?"":"s"}. O resumo do dia vai para o Gabriel como recado.</div><div class="hj-linha" style="margin:8px 0 0"><button class="hj-b hj-pri" data-hj="aba" data-v="fim">Encerrar o dia</button></div>`;
     }
   }catch(e){ console.warn("p76 bloco", id, e); }
-  return {html, aberto, feitos};
+  return {html, aberto, feitos, cont};
 }
 function p76CardPor(cards, re){ const i=cards.findIndex(c=>{ const n=c.querySelector(".hj-n"); return re.test((n?n.textContent:"")||""); }); return i>=0?cards.splice(i,1)[0]:null; }
 function p76Estado(i){
@@ -19190,9 +19191,9 @@ function p76Estado(i){
 function p76Bloco(i, cards, T){
   const b=P76_BLOCOS[i]; const est=p76Estado(i); const C=p76Conteudo(b.id); const t=T[b.id]||{ab:[],fe:[]};
   const feitos=C.feitos+t.fe.length, total=feitos+C.aberto+t.ab.length;
-  const aberto = (b.id in ui.p76.open) ? !!ui.p76.open[b.id] : est!=="passou";
+  const aberto = (b.id in ui.p76.open) ? !!ui.p76.open[b.id] : (est!=="passou" || (i===P76_BLOCOS.length-1 && p76Agora()>=b.h));
   const el=document.createElement("section"); el.className="p76-bl p76-"+est+(aberto?" p76-aberto":""); el.dataset.p76bl=b.id;
-  el.innerHTML=`<header class="p76-h" data-p76="toggle" data-id="${b.id}"><span class="p76-hora">${b.h.replace(/^0/,"")}</span><span class="p76-nome">${esc(b.n)}<small>${esc(b.d)}</small></span><span class="hj-grow"></span>${total?`<span class="p76-cont${feitos>=total?" ok":""}">${feitos} de ${total} feito${total===1?"":"s"}</span>`:`<span class="p76-cont vazio">nada por agora</span>`}<span class="p76-seta"></span></header><div class="p76-body"></div>`;
+  el.innerHTML=`<header class="p76-h" data-p76="toggle" data-id="${b.id}"><span class="p76-hora">${b.h.replace(/^0/,"")}</span><span class="p76-nome">${esc(b.n)}<small>${esc(b.d)}</small></span><span class="hj-grow"></span>${C.cont?`<span class="p76-cont">${esc(C.cont)}</span>`:total?`<span class="p76-cont${feitos>=total?" ok":""}">${feitos} de ${total} feito${total===1?"":"s"}</span>`:`<span class="p76-cont vazio">nada por agora</span>`}<span class="p76-seta"></span></header><div class="p76-body"></div>`;
   const body=el.querySelector(".p76-body");
   const mov=[];
   if(b.id==="abrir") mov.push(p76CardPor(cards,/^Recados/));
@@ -19202,7 +19203,7 @@ function p76Bloco(i, cards, T){
   if(b.id==="passagem"){ mov.push(p76CardPor(cards,/^Agenda do Gabriel/)); mov.push(p76CardPor(cards,/^Pendências e missões/)); }
   if(C.html) body.insertAdjacentHTML("beforeend", `<div class="p76-prop">${C.html}</div>`);
   mov.filter(Boolean).forEach(c=>{ c.classList.add("p76-mov"); body.appendChild(c); });
-  if(t.ab.length) body.insertAdjacentHTML("beforeend", `<div class="p76-sub">Tarefas deste bloco</div><ul class="hj-lista">${t.ab.map(x=>hjLinha(x)).join("")}</ul>`);
+  if(t.ab.length) body.insertAdjacentHTML("beforeend", `<div class="p76-sub">${b.id==="passagem"?"Outras tarefas do dia":"Tarefas deste bloco"}</div><ul class="hj-lista">${t.ab.map(x=>hjLinha(x)).join("")}</ul>`);
   if(t.fe.length) body.insertAdjacentHTML("beforeend", `<details class="p76-feitas"><summary>✓ ${t.fe.length} feita${t.fe.length===1?"":"s"} hoje</summary><ul class="hj-lista">${t.fe.map(x=>`<li><span class="hj-x p76-ok">${esc(x.txt||"")}</span></li>`).join("")}</ul></details>`);
   return el;
 }
@@ -19220,8 +19221,8 @@ function p76Aplicar(){
   const side=document.createElement("div"); side.className="p76-side"; lado.filter(Boolean).forEach(c=>side.appendChild(c));
   const col=document.createElement("div"); col.className="p76-2col"; col.appendChild(tl); col.appendChild(side);
   [...wrap.children].forEach(el=>{ if(!cab.includes(el)) el.remove(); });
-  if(est){ est.classList.add("p76-est"); wrap.appendChild(est); }
   wrap.appendChild(root); root.appendChild(col);
+  if(est){ est.classList.add("p76-est"); tl.appendChild(est); }
   const sub=wrap.querySelector(".hj-sub"); if(sub && !sub.querySelector("[data-p76]")) sub.insertAdjacentHTML("beforeend", ' <button class="hj-l" data-p76="off" title="Volta ao formato de antes, só neste aparelho">Visual clássico</button>');
   const h1=wrap.querySelector(".hj-h1"); if(h1) h1.textContent="Seu dia";
   if(sub) sub.firstChild && sub.firstChild.nodeType===3 && (sub.firstChild.textContent="Blocos do dia, na ordem em que você trabalha. O bloco da hora atual fica em destaque; os que já passaram ficam recolhidos. ");
@@ -19269,7 +19270,7 @@ document.addEventListener("click", e=>{
 .p76-feitas summary{cursor:pointer;font-size:12.5px;color:var(--muted)}
 .p76-ok{text-decoration:line-through;color:var(--muted)}
 .p76-acts{display:inline-flex;gap:8px;align-items:center}
-.p76-est{margin-bottom:0}
+.p76-est{margin-top:6px}
 @media (max-width:1100px){.p76-2col{grid-template-columns:1fr}.p76-side{position:static}}
 `; document.head.appendChild(st); })();
 /* ================= fim do Pacote 76 · HOJE DA ELLEN EM BLOCOS DO DIA ================= */
