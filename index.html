@@ -19164,6 +19164,26 @@ render = function(){
   return r;
 };
 /* ================= fim do Pacote 73 · VISUAL C EM TODAS AS TELAS ================= */
+/* ================= Pacote 74 · MENU LATERAL FIXO, IGUAL EM TODAS AS TELAS (Rodada E, item 1, 30/11/2026, modo teste) =================
+   Queixa nº 1 da Ellen: ao entrar numa função, os itens do menu mudavam de lugar. Causa: a tela Hoje usava a lateral nova
+   (grupos "Dia a dia, Casos e prazos, Equipe…") e as outras telas, na aparência Vidro, voltavam para a barra antiga
+   (grupos "Meu trabalho, Clientes, Equipe…"), com itens em outra ordem; cada troca de tela trocava o menu inteiro.
+   Agora a casca com a lateral nova vale em todas as telas, para qualquer aparência (Folha ou Vidro): o menu é um só,
+   montado da mesma lista fixa, e só o item ativo e os contadores mudam. Os contadores ficam fora do fluxo do texto,
+   para um número que aparece não empurrar os nomes de lugar. Nada grava. */
+hjShell = function(){ return true; };
+(function(){
+  const css = `
+.hj-barra-lado .hj-mi{position:relative;padding-right:36px}
+.hj-barra-lado .hj-mi .p64-dot{position:absolute;right:8px;top:50%;transform:translateY(-50%);margin:0}
+.hj-barra-lado .hj-mi.on,html[data-theme='dark'] .hj-barra-lado .hj-mi.on{font-weight:400}
+.hj-barra-lado .hj-mi.on .p64-t{font-weight:500}
+body.p64-mini .hj-barra-lado .hj-mi{padding-right:0}
+body.p64-mini .hj-barra-lado .hj-mi .p64-dot{right:-4px;top:-2px;transform:none}
+`;
+  const st=document.createElement("style"); st.id="p74css"; st.textContent=css; document.head.appendChild(st);
+})();
+/* ================= fim do Pacote 74 · MENU LATERAL FIXO ================= */
 /* ================= INÍCIO ================= */
 render();
 updUndo();
