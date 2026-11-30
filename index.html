@@ -19078,21 +19078,22 @@ p64Lado = function(){
       prazo em dias, data da ciência) e, se faltar a data final, calcula pela ciência + dias úteis. Cada linha vai para a
       semana do próprio vencimento (o mês inteiro de uma vez). Nada muda nos prazos que já existem além do que a importação
       de sempre já fazia (mesmo processo + mesma data = atualiza). */
+function p75Art(n){ return (n==="Ellen" ? "a " : "o ")+n; }
 function p75Alvo(p){ const r=(typeof pcResp==="function" ? pcResp(p) : (p.resp||"Alan")); return (r===(ui.me||"")) ? "Gabriel" : r; }
 function p75Caso(p){ try{ let c=null; if(typeof p35CasoDe==="function") c=p35CasoDe(p); if(!c && p.casoId && typeof csGet==="function") c=csGet(p.casoId); return c||null; }catch(e){ return null; } }
 function p75Quando(p){ const d=pzDias(p); if(p.done) return "protocolado"; if(d===null) return ""; return d<0 ? "venceu há "+(-d)+" dia(s)" : d===0 ? "vence hoje" : d===1 ? "vence amanhã" : "vence em "+d+" dias"; }
 function p75Texto(p){ const P=p.prot||{}; const q=p75Quando(p); return (P.cod?P.cod+" · ":"")+"processo "+(p.processo||"")+(p.partes?" ("+p40Partes(p.partes)+")":"")+(q?" · "+q:"")+(p.data?" ("+fmtIso(p.data)+")":""); }
 function p75Avisos(p){ return Array.isArray(p.avisos) ? p.avisos : []; }
 function p75Resumo(p){ const A=p75Avisos(p); if(!A.length) return ""; const u=A[A.length-1]; const d=new Date(u.t||0); return "avisado "+A.length+"x · último "+String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0")+" por "+(u.quem||"?"); }
-function p75Botao(p, cls){ if(p.done) return ""; const r=p75Resumo(p); return `<button class="${cls||"lnk"} p75-b" data-p75="avisar" data-id="${esc(p.id)}" title="Manda um recado e registra o aviso no prazo e no caso">Avisar ${esc(p75Alvo(p))}</button>${r?`<span class="p75-r muted">${esc(r)}</span>`:""}`; }
+function p75Botao(p, cls){ if(p.done) return ""; const r=p75Resumo(p); return `<button class="${cls||"lnk"} p75-b" data-p75="avisar" data-id="${esc(p.id)}" title="Manda um recado e registra o aviso no prazo e no caso">Avisar ${esc(p75Art(p75Alvo(p)))}</button>${r?`<span class="p75-r muted">${esc(r)}</span>`:""}`; }
 function p75Modal(p){
   const para=p75Alvo(p); const c=p75Caso(p);
   const hist=p75Avisos(p).slice().reverse().slice(0,5).map(a=>{ const d=new Date(a.t||0); return `<li><b>${esc(a.quem||"?")}</b> → ${esc(a.para||"")} · ${String(d.getDate()).padStart(2,"0")}/${String(d.getMonth()+1).padStart(2,"0")} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}: ${esc(a.txt||"")}</li>`; }).join("");
-  modal("Avisar "+para+" sobre o prazo", `<p class="muted" style="margin:0 0 8px">O aviso vira um recado para ${esc(para)} e fica registrado no prazo${c?" e no caso":""}. Nada é enviado para fora do Mapa.</p>
+  modal("Avisar "+p75Art(para)+" sobre o prazo", `<p class="muted" style="margin:0 0 8px">O aviso vira um recado para ${esc(para)} e fica registrado no prazo${c?" e no caso":""}. Nada é enviado para fora do Mapa.</p>
     <div class="cb-form"><div class="df cb-span"><label>Prazo</label><div>${esc(p75Texto(p))}</div></div>
     <div class="df cb-span"><label>Mensagem para ${esc(para)}</label><textarea class="inp" id="p75Txt" style="min-height:90px" placeholder="Ex.: ainda sem baixa; precisa protocolar hoje?"></textarea></div>
     ${hist?`<div class="df cb-span"><label>Avisos anteriores</label><ul class="p75-hist">${hist}</ul></div>`:""}</div>`,
-    [{label:"Cancelar"},{label:"Avisar "+para, cls:"primary", fn:()=>{ const t=($("#p75Txt").value||"").trim(); if(!t){ toast("Escreva o aviso."); return false; } p75Avisar(p, para, t); }}]);
+    [{label:"Cancelar"},{label:"Avisar "+p75Art(para), cls:"primary", fn:()=>{ const t=($("#p75Txt").value||"").trim(); if(!t){ toast("Escreva o aviso."); return false; } p75Avisar(p, para, t); }}]);
   setTimeout(()=>{ const t=$("#p75Txt"); if(t) t.focus(); }, 50);
 }
 function p75Avisar(p, para, txt){
