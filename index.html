@@ -19067,6 +19067,154 @@ p64Lado = function(){
   A.querySelectorAll('.hj-mi[data-act="p72Juridico"]').forEach(b=>b.classList.toggle("on", jur));
   if(jur) A.querySelectorAll('.hj-mi[data-go="casos"]').forEach(b=>b.classList.remove("on"));
 };
+/* ================= Pacote 77 · "PERGUNTAR AO GABRIEL" NO CASO → DECISÃO NA HOJE DELE (Rodada E, item 4, 30/11/2026, modo teste) =================
+   Dentro do caso, quem não é o Gabriel escreve a dúvida e, se quiser, até três opções (a, b, c). A pergunta vira uma decisão
+   na Hoje do Gabriel, no cartão "Decisões de hoje", com o mesmo formato das decisões do agente (Pacote 53): as opções são
+   botões, há campo de obs e os botões Decidir / Delegar / Nova data de sempre. A resposta volta ao caso (histórico, visível
+   a todos), fica guardada na própria pergunta e a pessoa que perguntou recebe um recado verde. O Gabriel também pode
+   responder dentro do caso. Código: D + inicial de quem perguntou + número (DE1 = Ellen, DA1 = Alan, DV1 = Evaldo), para
+   não confundir com os D# da Vera, que continuam vindo do fechamento.
+   Dados: campo novo "perguntas" dentro do caso que já existe (como passagem, fech, docsLista); recados comuns; nenhuma
+   seção nova, nenhuma permissão, nada no banco além do documento de sempre. */
+function p77Master(){ return (typeof souMasterReal==="function") ? souMasterReal() : ui.papel==="master"; }
+function p77Lista(c){ if(!Array.isArray(c.perguntas)) c.perguntas=[]; return c.perguntas; }
+function p77Todas(){ const out=[]; csAll().forEach(c=>{ (Array.isArray(c.perguntas)?c.perguntas:[]).forEach(q=>out.push({c,q})); }); return out; }
+function p77Codigo(de){
+  const ini=(String(de||"?")[0]||"?").toUpperCase(); let m=0;
+  p77Todas().forEach(({q})=>{ const mm=String(q.codigo||"").match(new RegExp("^D"+ini+"(\\d+)$")); if(mm) m=Math.max(m, parseInt(mm[1],10)); });
+  return "D"+ini+(m+1);
+}
+function p77Pendentes(){
+  return p77Todas().filter(({q})=>q.status==="pendente").map(({c,q})=>({id:"q:"+c.id+":"+q.id, dia:q.dia||isoDia(new Date(q.t||Date.now())), codigo:q.codigo, tipo:"decisao", texto:q.texto+" (pergunta de "+q.de+")", dono:"Gabriel", caso_id:c.id, caso_titulo:c.titulo||"", status:"pendente", novo_dono:null, obs:null, acao:(q.opcoes&&q.opcoes.length)?{link:"", resumo:"", opcoes:q.opcoes.map(o=>({id:o.id, txt:o.txt}))}:null, p77:true}));
+}
+function p77De(id){ const m=String(id||"").match(/^q:([^:]+):(.+)$/); if(!m) return null; const c=csGet(m[1]); if(!c) return null; const q=p77Lista(c).find(x=>x.id===m[2]); return q ? {c,q} : null; }
+/* a resposta do Gabriel: grava na pergunta, no histórico do caso e manda o recado a quem perguntou */
+function p77Responder(c, q, resposta, modo){
+  if(q.status!=="pendente") return;
+  snap();
+  const eu=ui.me||"Gabriel"; const agora=Date.now();
+  q.status = modo==="adiada" ? "pendente" : "respondida";
+  if(modo==="adiada"){ q.adiadaPara=resposta; }
+  else { q.resposta=resposta; q.respPor=eu; q.respEm=agora; }
+  const txt = modo==="adiada" ? `${q.codigo} · ${eu} vai responder em ${fmtIso(resposta)}: "${q.texto}"` : `${q.codigo} · resposta de ${eu} à pergunta de ${q.de} ("${q.texto}"): ${resposta}`;
+  if(!Array.isArray(c.registros)) c.registros=[];
+  c.registros.push({id:uid(), t:agora, quem:eu, txt, tipoAnd:"andamento", data:isoDia(), link:"", ve:"todos"});
+  if(modo!=="adiada" && q.de && q.de!==eu){
+    pnAll().push({id:uid(), t:agora, quem:eu, pagina:"hoje", cliente:"", passo:"", para:q.de, texto:`${q.codigo} respondida · ${String(c.titulo||"").slice(0,50)}\n${resposta}`, cor:"verde", feito:false, feitoPor:"", feitoEm:0, pessoa:c.pessoa||"", lidoPor:[], solto:false, x:0, y:0, min:false, vis:[q.de], caso:c.id});
+  }
+  logA((modo==="adiada"?"adiou a pergunta ":"respondeu a pergunta ")+q.codigo+" no caso “"+(c.titulo||"")+"”");
+  save(); render();
+  try{ if($("#modalRoot .modal #p77Sec")){ closeModal(); csModalEs(c); } }catch(e){}
+  toast(modo==="adiada" ? "Pergunta "+q.codigo+" adiada." : "Resposta registrada no caso; "+q.de+" recebe um recado.");
+}
+/* quem pergunta */
+function p77Perguntar(c){
+  const t=($("#p77Txt")||{}).value||""; const texto=t.trim(); if(!texto){ toast("Escreva a dúvida numa frase."); return; }
+  if(typeof esSensivel==="function" && esSensivel(texto)){ toast("Sem senha nem código do eProc na pergunta."); return; }
+  const ops=["a","b","c"].map((k,i)=>{ const v=(($("#p77Op"+(i+1))||{}).value||"").trim(); return v ? {id:k, txt:v} : null; }).filter(Boolean);
+  snap();
+  const eu=ui.me||"?"; const agora=Date.now(); const q={id:uid(), t:agora, dia:isoDia(), de:eu, para:"Gabriel", codigo:p77Codigo(eu), texto, opcoes:ops, status:"pendente", resposta:"", respPor:"", respEm:0};
+  p77Lista(c).push(q);
+  if(!Array.isArray(c.registros)) c.registros=[];
+  c.registros.push({id:uid(), t:agora, quem:eu, txt:`${q.codigo} · pergunta ao Gabriel: ${texto}${ops.length?" · opções: "+ops.map(o=>o.id+") "+o.txt).join(" / "):""}`, tipoAnd:"andamento", data:isoDia(), link:"", ve:"todos"});
+  pnAll().push({id:uid(), t:agora, quem:eu, pagina:"hoje", cliente:"", passo:"", para:"Gabriel", texto:`${q.codigo} · ${String(c.titulo||"").slice(0,50)}\n${texto}${ops.length?"\n"+ops.map(o=>o.id+") "+o.txt).join(" · "):""}`, cor:"azul", feito:false, feitoPor:"", feitoEm:0, pessoa:c.pessoa||"", lidoPor:[], solto:false, x:0, y:0, min:false, vis:["Gabriel"], caso:c.id});
+  logA("perguntou ao Gabriel ("+q.codigo+") no caso “"+(c.titulo||"")+"”");
+  save(); render();
+  try{ closeModal(); csModalEs(c); }catch(e){}
+  toast(q.codigo+" enviada: aparece nas Decisões de hoje do Gabriel.");
+}
+function p77QuandoTxt(t){ const d=new Date(t||0); return pad2(d.getDate())+"/"+pad2(d.getMonth()+1)+" "+pad2(d.getHours())+":"+pad2(d.getMinutes()); }
+function p77Html(c){
+  const L=p77Lista(c).slice().sort((a,b)=>(b.t||0)-(a.t||0)); const master=p77Master();
+  const itens=L.map(q=>{
+    const pend=q.status==="pendente";
+    const ops=(q.opcoes||[]).map(o=>pend&&master?`<button class="btn sm" data-p77="resp" data-id="${c.id}" data-q="${q.id}" data-o="${esc(o.id)}">${esc(o.id)}) ${esc(o.txt)}</button>`:`<span class="p77-op">${esc(o.id)}) ${esc(o.txt)}</span>`).join("");
+    const resp = pend
+      ? (master ? `<div class="p77-resp">${ops}<input class="inp" id="p77Obs-${q.id}" placeholder="${(q.opcoes||[]).length?"obs (opcional)":"sua resposta numa frase"}"><button class="btn sm primary" data-p77="frase" data-id="${c.id}" data-q="${q.id}">Responder</button></div>` : `<div class="p77-ops">${ops}</div><div class="muted" style="font-size:12px">Esperando o Gabriel${q.adiadaPara?" · ele volta a ver em "+esc(fmtIso(q.adiadaPara)):""}.</div>`)
+      : `<div class="p77-ops">${ops}</div><div class="p77-ok"><b>Resposta</b> (${esc(q.respPor||"")}, ${esc(p77QuandoTxt(q.respEm))}): ${esc(q.resposta||"")}</div>`;
+    return `<li class="p77-li${pend?" pend":""}"><div class="p77-cab"><b>${esc(q.codigo||"")}</b> <span class="muted">${esc(q.de||"")} · ${esc(p77QuandoTxt(q.t))}</span> <span class="p77-st ${pend?"pend":"ok"}">${pend?"esperando":"respondida"}</span></div><div class="p77-txt">${esc(q.texto||"")}</div>${resp}</li>`;
+  }).join("");
+  const form = master ? "" : `<div class="p77-form"><textarea class="inp" id="p77Txt" placeholder="A dúvida, numa frase (ex.: o cliente pede desconto no sinal; posso?)"></textarea>
+    <div class="p77-opsin"><input class="inp" id="p77Op1" placeholder="opção a (opcional)"><input class="inp" id="p77Op2" placeholder="opção b"><input class="inp" id="p77Op3" placeholder="opção c"></div>
+    <div class="row" style="gap:8px;align-items:center;flex-wrap:wrap"><button class="btn sm primary" data-p77="enviar" data-id="${c.id}">Enviar ao Gabriel</button><span class="muted" style="font-size:12px">Vira uma decisão na Hoje dele; a resposta volta aqui e você recebe um recado.</span></div></div>`;
+  return `<div class="cb-sec p77-sec" id="p77Sec"><h4 style="margin:0 0 6px">Perguntar ao Gabriel${L.length?` <span class="muted" style="font-weight:400">· ${L.filter(q=>q.status==="pendente").length} esperando · ${L.filter(q=>q.status!=="pendente").length} respondida${L.filter(q=>q.status!=="pendente").length===1?"":"s"}</span>`:""}</h4>${L.length?`<ul class="p77-lista">${itens}</ul>`:(master?`<div class="muted">Nenhuma pergunta neste caso.</div>`:"")}${form}</div>`;
+}
+function p77Montar(c){
+  const root=$("#modalRoot .modal"); if(!root || root.querySelector("#p77Sec")) return;
+  const f=root.querySelector(".cb-form"); if(!f) return;
+  const ref=root.querySelector("#p57Sec") || f;
+  ref.insertAdjacentHTML("afterend", p77Html(c));
+}
+const p77ModalBase = csModal;
+csModal = function(c, pre){ p77ModalBase.apply(this, arguments); try{ if(c && c.id) p77Montar(csGet(c.id)||c); }catch(e){ console.warn("p77", e); } };
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest("[data-p77]"); if(!b) return;
+  e.preventDefault(); e.stopPropagation();
+  const k=b.dataset.p77; const c=csGet(b.dataset.id); if(!c) return;
+  if(k==="enviar") return p77Perguntar(c);
+  const q=p77Lista(c).find(x=>x.id===b.dataset.q); if(!q) return;
+  const inp=$("#p77Obs-"+q.id); const obs=inp ? inp.value.trim() : "";
+  if(k==="resp"){ const o=(q.opcoes||[]).find(x=>x.id===b.dataset.o); if(!o) return; return p77Responder(c, q, "opção "+o.id+": "+o.txt+(obs?" · obs: "+obs:"")); }
+  if(k==="frase"){ if(!obs){ toast("Escreva a resposta ou clique numa opção."); return; } return p77Responder(c, q, obs); }
+}, true);
+/* ---------- na Hoje do Gabriel: as perguntas entram em "Decisões de hoje" como as decisões do agente ---------- */
+if(typeof p36Lista==="function"){
+  const p77ListaBase = p36Lista;
+  p36Lista = function(){ const L=p77ListaBase.apply(this, arguments)||[]; try{ const ad=(S.prefs&&S.prefs[ui.me]&&S.prefs[ui.me].dec)||{}; const h=isoDia(); return L.concat(p77Pendentes().filter(d=>!(ad[d.id] && ad[d.id]>h))); }catch(e){ return L; } };
+}
+if(typeof p36Gravar==="function"){
+  const p77GravarBase = p36Gravar;
+  p36Gravar = function(id, patch, ok){
+    const x=p77De(id); if(!x) return p77GravarBase.apply(this, arguments);
+    const st=(patch&&patch.status)||""; const obs=String((patch&&patch.obs)||"");
+    const resp=obs.replace(/^[\s\S]*?·\s*Gabriel \(Mapa, [^)]*\):\s*/, "").trim() || obs.trim() || (st==="aprovado"?"sim":st==="recusado"?"não":"");
+    if(st==="delegado"){ p77Responder(x.c, x.q, "delegada a "+(patch.novo_dono||"?")+(resp?" · "+resp:"")); }
+    else if(st){ p77Responder(x.c, x.q, resp || st); }
+    else { /* nova data: só anota no caso */ }
+    if(typeof ok==="function") ok();
+    return Promise.resolve(true);
+  };
+}
+if(typeof p36NovaData==="function"){
+  const p77NovaDataBase = p36NovaData;
+  p36NovaData = function(d){ const x=p77De(d&&d.id); if(x){ const inp=$("#p36Data-"+d.id); const v=inp?inp.value:""; if(v){ if(!S.prefs) S.prefs={}; if(!S.prefs[ui.me]) S.prefs[ui.me]={}; if(!S.prefs[ui.me].dec) S.prefs[ui.me].dec={}; S.prefs[ui.me].dec[d.id]=v; p77Responder(x.c, x.q, v, "adiada"); } return; } return p77NovaDataBase.apply(this, arguments); };
+}
+/* o selo "aguardando o Gabriel" no topo do caso (Pacote 54) e a régua (66) também contam as perguntas */
+if(typeof p54Pendentes==="function"){
+  const p77PendBase = p54Pendentes;
+  p54Pendentes = function(cb){ return p77PendBase.call(this, L=>{ try{ cb((L||[]).concat(p77Pendentes())); }catch(e){ cb(L); } }); };
+}
+/* na Hoje da Ellen em blocos (76): as perguntas esperando resposta aparecem no bloco Dúvidas e passagem */
+if(typeof p76Conteudo==="function"){
+  const p77ContBase = p76Conteudo;
+  p76Conteudo = function(id){
+    const r=p77ContBase.apply(this, arguments);
+    if(id!=="passagem") return r;
+    try{
+      const eu=ui.me||""; const M=p77Todas().filter(({q})=>q.de===eu);
+      const pend=M.filter(({q})=>q.status==="pendente"); const resp=M.filter(({q})=>q.status==="respondida" && (Number(q.respEm)||0)>=p76Hoje0());
+      let h="";
+      if(pend.length) h+=`<div class="p76-sub">Perguntas ao Gabriel esperando resposta</div><ul class="hj-lista">${pend.map(({c,q})=>`<li><span class="hj-h">${esc(q.codigo)}</span><span class="hj-x">${esc(q.texto)} <span class="hj-mu">· ${esc(String(c.titulo||"").slice(0,40))}</span></span><button class="hj-l" data-act="csAbrir" data-id="${c.id}">Abrir</button></li>`).join("")}</ul>`;
+      if(resp.length) h+=`<div class="p76-sub">Respondidas hoje</div><ul class="hj-lista">${resp.map(({c,q})=>`<li><span class="hj-h">${esc(q.codigo)}</span><span class="hj-x">${esc(q.resposta||"")} <span class="hj-mu">· ${esc(String(c.titulo||"").slice(0,40))}</span></span><button class="hj-l" data-act="csAbrir" data-id="${c.id}">Abrir</button></li>`).join("")}</ul>`;
+      r.html = h + (r.html||""); r.aberto=(r.aberto||0)+pend.length; r.feitos=(r.feitos||0)+resp.length;
+    }catch(e){ console.warn("p77 bloco", e); }
+    return r;
+  };
+}
+(function(){ const st=document.createElement("style"); st.id="p77css"; st.textContent=`
+.p77-lista{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-direction:column;gap:8px}
+.p77-li{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--surface)}
+.p77-li.pend{border-left:3px solid var(--accent)}
+.p77-cab{display:flex;gap:8px;align-items:center;font-size:12.5px}
+.p77-st{font-size:11px;padding:2px 8px;border-radius:99px;background:var(--surface-2)}.p77-st.pend{color:var(--accent)}.p77-st.ok{color:var(--muted)}
+.p77-txt{margin:4px 0;font-size:14px}
+.p77-ops{display:flex;gap:6px;flex-wrap:wrap;font-size:12.5px;color:var(--muted)}.p77-op{padding:2px 8px;border:1px solid var(--line);border-radius:99px}
+.p77-resp{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px}.p77-resp .inp{flex:1 1 200px;height:32px}
+.p77-ok{margin-top:6px;font-size:13px;padding:6px 8px;border-radius:8px;background:color-mix(in srgb, var(--accent) 10%, transparent)}
+.p77-form{display:flex;flex-direction:column;gap:6px}.p77-form textarea.inp{min-height:56px}
+.p77-opsin{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.p77-opsin .inp{height:32px}
+`; document.head.appendChild(st); })();
+/* ================= fim do Pacote 77 · PERGUNTAR AO GABRIEL ================= */
 /* ================= INÍCIO ================= */
 render();
 updUndo();
