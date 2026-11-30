@@ -18935,6 +18935,138 @@ body.eq-hoje #content > .p64-head:not(#p71a):not(#p71b){display:flex!important}
 `;
   const s=document.createElement("style"); s.id="p71css"; s.textContent=css; document.head.appendChild(s);
 })();
+/* ================= Pacote 72 · Revisão final do uso de 30/11 (30/11/2026) =================
+   1) Hoje › Começar o dia › passo 3 (Prazos): o "Abrir" da linha "Sem confirmação" abria a janela do protocolo DE QUEM CLICA
+      (vazia para o Gabriel, então fechava sem mostrar nada). Agora abre a lista dos protocolos sem confirmação de todos,
+      com "Abrir e protocolar" e "Cobrar no WhatsApp". O "Abrir e protocolar" do mesmo passo desenhava o detalhe num
+      quadro que só existe na tela Prazos; agora leva à tela Prazos › Protocolo da semana com o detalhe aberto.
+   2) Lateral da Folha: o contador de "O que mudou" ficava grudado no nome; passa a usar a mesma pílula dos outros.
+   3) Esqueleto único também em O que mudou, Como trabalhamos e Documentos por área (o 71 não as tinha).
+   Nada grava. */
+Object.assign(P64_CRUMB, { novidades:"Como trabalhamos › O que mudou", comotrab:"Como trabalhamos › Como trabalhamos", docsarea:"Como trabalhamos › Documentos por área" });
+const p72TelasBase = p64Telas;
+p64Telas = function(){ return p72TelasBase().concat(["novidades","comotrab","docsarea"]); };
+/* O que mudou monta o cabeçalho dentro de um envoltório; o arrumador do 64 só lê o .phead no topo da tela. */
+const p72MontarBase = p64Montar;
+p64Montar = function(view){
+  if(view==="novidades"){ const c=$("#content"); const ph=c ? c.querySelector(".phead") : null; if(ph && ph.parentElement!==c) c.insertAdjacentElement("afterbegin", ph); }
+  p72MontarBase(view);
+};
+/* --- 1) protocolos sem confirmação, a partir do Começar o dia --- */
+function p72Pendentes(){
+  const eu=(typeof pcEu==="function") ? pcEu() : (ui.me||"");
+  return protItens().filter(p=>pcAlvo(p) && !pcJustHoje(p) && pcResp(p)!==eu).sort((a,b)=>(a.data||"").localeCompare(b.data||""));
+}
+function p72Modal(){
+  const eu=(typeof pcEu==="function") ? pcEu() : (ui.me||"");
+  const meus=pcPend(eu);
+  if(meus.length){ pcModal(); return; }
+  const L=p72Pendentes();
+  if(!L.length){ toast("Nenhum protocolo esperando confirmação."); return; }
+  const linhas=L.map(p=>{ const r=pcResp(p); const P=p.prot||{};
+    return `<div class="p72-i"><div class="p72-t"><b>${esc(P.cod||"")}</b><span>${esc(p.partes||"")}</span><span class="muted">${esc(p.processo||"")}${p.data?" · "+esc(fmtIso(p.data)):""}${pzDias(p)<0?" · atrasado":" · vence hoje"} · com ${esc(r)}</span></div><div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn sm primary" data-p72="det" data-id="${p.id}">Abrir e protocolar</button><button class="btn sm" data-pc2="wa" data-n="${esc(r)}">Cobrar ${esc(r)} no WhatsApp</button></div></div>`; }).join("");
+  modal("Protocolos sem confirmação", `<p class="muted" style="margin:0 0 10px">${L.length===1?"Este protocolo vence hoje ou está atrasado":"Estes "+L.length+" protocolos vencem hoje ou estão atrasados"} e quem protocola ainda não marcou.</p><div class="p72-l">${linhas}</div>`, [{label:"Fechar"}]);
+}
+function p72AbrirProt(id){
+  const p=pzAll().find(x=>x.id===id); if(!p) return;
+  if(!ui.prot) ui.prot={};
+  ui.prot.modo="semana"; ui.prot.det=p.id; ui.prot.ev="";
+  try{ closeModal(); }catch(e){}
+  go("prazos");
+  setTimeout(()=>{ try{ protDetDraw(); }catch(e){} }, 80);
+}
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest('[data-p72], [data-pc2="abrir"], [data-pt="det"]'); if(!b) return;
+  if(b.dataset.p72==="det"){ e.preventDefault(); e.stopImmediatePropagation(); p72AbrirProt(b.dataset.id); return; }
+  const naHoje=!!b.closest(".hj");
+  if(!naHoje) return;
+  if(b.dataset.pc2==="abrir"){ e.preventDefault(); e.stopImmediatePropagation(); p72Modal(); return; }
+  if(b.dataset.pt==="det"){ e.preventDefault(); e.stopImmediatePropagation(); p72AbrirProt(b.dataset.id); return; }
+}, true);
+/* Ao sair da tela Prazos, o painel de detalhe do protocolo (desenhado fora da tela) é fechado, para não ficar por cima das outras telas. */
+const p72RenderBase = render;
+render = function(){
+  p72RenderBase.apply(this, arguments);
+  try{ if(ui.view!=="prazos" && ui.prot && ui.prot.det){ ui.prot.det=""; protDetDraw(); } }catch(e){}
+};
+/* --- 2) pílula do contador de O que mudou na lateral da Folha --- */
+const p72LadoBase = p64Lado;
+p64Lado = function(){
+  const A=$("#hjLado");
+  if(A) A.querySelectorAll('.hj-mi .p65-dot').forEach(d=>d.remove());
+  p72LadoBase.apply(this, arguments);
+  if(!A) return;
+  const n=(typeof p65NaoLidas==="function") ? p65NaoLidas().length : 0;
+  A.querySelectorAll('.hj-mi[data-go="novidades"]').forEach(b=>{
+    const t=b.querySelector(".p64-t"); if(t) t.textContent="O que mudou";
+    const d=b.querySelector(".p64-dot"); if(d) d.remove();
+    if(n) b.insertAdjacentHTML("beforeend", `<span class="p64-dot" title="${n} ${n>1?"novidades":"novidade"} sem ler">${n}</span>`);
+  });
+};
+(function(){
+  const css=`
+.p72-l{display:flex;flex-direction:column;gap:8px}
+.p72-i{border:1px solid var(--line);border-radius:6px;padding:10px 12px;display:flex;flex-direction:column;gap:8px;background:var(--surface)}
+.p72-t{display:flex;gap:8px;flex-wrap:wrap;align-items:baseline;font-size:14px}
+.hj-barra-lado .hj-mi .p65-dot{display:none}
+`;
+  const s=document.createElement("style"); s.id="p72css"; s.textContent=css; document.head.appendChild(s);
+})();
+/* --- 4) item "Jurídico" na lateral (pedido do Gabriel, 30/11, tarde): abre Atendimentos e casos já na aba Jurídico.
+   Entra para todos (Ellen, Alan, Evaldo e Gabriel), no mesmo padrão dos outros itens. Contador vermelho só com pendência
+   da própria pessoa ali: caso do Jurídico no nome dela (responsável ou responsável jurídico) com tarefa dela vencida,
+   ou parado há 7 dias ou mais. Nenhuma permissão muda: quem não vê Atendimentos e casos continua não vendo. --- */
+function p72JurPend(){
+  const me=ui.me||""; if(!me) return 0;
+  try{
+    const F=funil(); const hoje=isoDia();
+    const T=tfLista().filter(t=>!t.done && t.resp===me && t.data && t.data<hoje);
+    return csAll().filter(c=>{
+      if(csFim(c)) return false;
+      const col=F.find(f=>f.id===c.coluna); if(!col || col.esteira!=="B") return false;
+      if(c.resp!==me && c.respJur!==me) return false;
+      return eqParado(c)>=7 || T.some(t=>t.caso===c.id);
+    }).length;
+  }catch(e){ return 0; }
+}
+function p72JurAbrir(){ if(!ui.es) ui.es={}; ui.es.aba="B"; go("casos"); }
+Object.assign(ACT, { p72Juridico: p72JurAbrir });
+if(typeof PACT!=="undefined") Object.assign(PACT, { p72Juridico: p72JurAbrir });
+try{
+  const g=HJ_MENU.find(x=>x[0]==="Casos e prazos");
+  if(g && !g[1].some(i=>i[2]==="p72Juridico")){ const i=g[1].findIndex(x=>x[2]==="casos"); g[1].splice(i+1, 0, ["Jurídico","act","p72Juridico"]); }
+}catch(e){}
+/* Barra da equipe (aparência Vidro, grupos "Meu trabalho" etc.) só mostra botões da lista EQ_MENU: o Jurídico entra logo depois de Atendimentos e casos. */
+try{ const g=(typeof EQ_MENU!=="undefined") ? EQ_MENU.find(x=>x[0]==="Meu trabalho") : null; if(g && !g[1].includes("nav-juridico")){ const i=g[1].indexOf("nav-casos"); g[1].splice(i+1, 0, "nav-juridico"); } }catch(e){}
+Object.assign(P64_RAIL, {"act:p72Juridico":"nav-juridico"});
+Object.assign(P64_CONT, {"act:p72Juridico":"nav-juridico"});
+Object.assign(P64_ICO, {"act:p72Juridico":'<path d="M12 4v16M7 20h10M4 8h16M6.5 8l-2.5 6a2.5 2.5 0 0 0 5 0L6.5 8zM17.5 8l-2.5 6a2.5 2.5 0 0 0 5 0L17.5 8z"/>'});
+/* Barra antiga (aparência Vidro, a que a equipe ainda usa): botão logo abaixo de Atendimentos e casos, com o mesmo contador. */
+function p72Rail(){
+  const ref=document.getElementById("nav-casos"); if(!ref) return;
+  let b=document.getElementById("nav-juridico");
+  if(!b){
+    ref.insertAdjacentHTML("afterend", `<button class="nav" data-act="p72Juridico" id="nav-juridico" title="Jurídico">${p64Svg(P64_ICO["act:p72Juridico"])}<span>Jurídico</span><span class="dot" style="display:none">0</span></button>`);
+    b=document.getElementById("nav-juridico");
+  }
+  const n=p72JurPend(); const d=b.querySelector(".dot");
+  if(d){ d.textContent=n; d.style.display=n?"":"none"; }
+  b.style.display=ref.style.display;
+  b.classList.toggle("on", ui.view==="casos" && ui.es && ui.es.aba==="B");
+}
+const p72RenderBase2 = render;
+render = function(){ p72RenderBase2.apply(this, arguments); try{ p72Rail(); }catch(e){ console.warn("p72 rail", e); } };
+const p72LadoBase2 = p64Lado;
+p64Lado = function(){
+  try{ p72Rail(); }catch(e){}
+  p72LadoBase2.apply(this, arguments);
+  const A=$("#hjLado"); if(!A) return;
+  /* quem não tem acesso a Atendimentos e casos (ex.: Evaldo, pelo padrão) não ganha o atalho: nenhuma permissão muda */
+  try{ if(typeof areaPode==="function" && !areaPode("casos")) A.querySelectorAll('.hj-mi[data-act="p72Juridico"]').forEach(b=>b.remove()); }catch(e){}
+  const jur=ui.view==="casos" && ui.es && ui.es.aba==="B";
+  A.querySelectorAll('.hj-mi[data-act="p72Juridico"]').forEach(b=>b.classList.toggle("on", jur));
+  if(jur) A.querySelectorAll('.hj-mi[data-go="casos"]').forEach(b=>b.classList.remove("on"));
+};
 /* ================= INÍCIO ================= */
 render();
 updUndo();
