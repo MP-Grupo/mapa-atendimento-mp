@@ -19167,7 +19167,7 @@ if(typeof p36Gravar==="function"){
   p36Gravar = function(id, patch, ok){
     const x=p77De(id); if(!x) return p77GravarBase.apply(this, arguments);
     const st=(patch&&patch.status)||""; const obs=String((patch&&patch.obs)||"");
-    const resp=obs.replace(/^[\s\S]*?·\s*Gabriel \(Mapa, [^)]*\):\s*/, "").trim() || obs.trim() || (st==="aprovado"?"sim":st==="recusado"?"não":"");
+    const resp=obs.replace(/^(?:[\s\S]*?·\s*)?[A-Za-zÀ-ú]+ \(Mapa, [^)]*\):\s*/, "").trim() || obs.trim() || (st==="aprovado"?"sim":st==="recusado"?"não":"");
     if(st==="delegado"){ p77Responder(x.c, x.q, "delegada a "+(patch.novo_dono||"?")+(resp?" · "+resp:"")); if(typeof ok==="function") ok(); }
     else if(st){ p77Responder(x.c, x.q, resp || st); delete ui.p36.abrir[id]; }
     return Promise.resolve(true);
