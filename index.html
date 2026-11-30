@@ -19099,6 +19099,7 @@ function p79Avisar(t){
   const p=t.pessoa?psGet(t.pessoa):null; const nome=p ? String(p.nome||"").trim().split(/\s+/)[0] : "";
   pnAll().push({id:uid(), t:Date.now(), quem:eu, pagina:"hoje", cliente:"", passo:"", para:criador, texto:"Tarefa concluída por "+eu+": "+(t.txt||"")+(nome?" · "+nome:""), cor:"verde", feito:false, feitoPor:"", feitoEm:0, pessoa:t.pessoa||"", lidoPor:[], solto:false, x:0, y:0, min:false, vis:[criador], caso:t.caso||"", p69Tarefa:t.id});
   t.p79Avisado=true;
+  try{ logA("avisou "+criador+" que concluiu a tarefa “"+(t.txt||"")+"”"); }catch(e){}
   return true;
 }
 ui.p79 = ui.p79 || {done:null};
