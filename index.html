@@ -19169,7 +19169,17 @@ function p75Planilha(wb){
     const out=[];
     rows.slice(iCab+1).forEach(r=>{ if(!r.some(c=>String(c==null?"":c).trim())) return; const o={}; cab.forEach((k,i)=>{ if(k) o[k]=(r[i]==null?"":r[i]); }); out.push(p75Linha(o)); });
     const ok=out.filter(x=>/\d{15,}/.test(String(x.processo||"").replace(/\D/g,"")));
-    if(ok.length){ let n=0; ok.forEach(x=>{ if(!x.id) x.id="P"+(++n); }); return ok; }
+    if(ok.length){
+      /* código P#: continua a numeração da semana do vencimento (não repete P1 se a semana já tem P1) */
+      const prox={};
+      ok.forEach(x=>{
+        if(x.id) return;
+        const sem=/^\d{4}-\d{2}-\d{2}$/.test(x.vencimento||"") ? protSegunda(x.vencimento) : "";
+        if(!(sem in prox)){ let m=0; if(sem && typeof protItens==="function") protItens().forEach(p=>{ const P=p.prot||{}; if(P.semana===sem){ const k=parseInt(String(P.cod||"").replace(/\D/g,""),10); if(k>m) m=k; } }); prox[sem]=m; }
+        x.id="P"+(++prox[sem]);
+      });
+      return ok;
+    }
   }
   return [];
 }
