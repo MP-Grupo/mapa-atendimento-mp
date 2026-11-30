@@ -19099,7 +19099,7 @@ function p75Modal(p){
 function p75Avisar(p, para, txt){
   snap();
   const eu=ui.me||"?"; const c=p75Caso(p); const P=p.prot||{};
-  pnAll().push({id:uid(), t:Date.now(), quem:eu, pagina:"prazos", cliente:"", passo:"", para, texto:"Prazo "+(P.cod?P.cod+" ":"")+"· "+p75Texto(p)+"\n"+txt, cor:"azul", feito:false, feitoPor:"", feitoEm:0, pessoa:(c&&c.pessoa)||"", lidoPor:[], solto:false, x:0, y:0, min:false, vis:[para], caso:(c&&c.id)||""});
+  pnAll().push({id:uid(), t:Date.now(), quem:eu, pagina:"hoje", cliente:"", passo:"", para, texto:"Prazo "+(P.cod?P.cod+" ":"")+"· "+p75Texto(p)+"\n"+txt, cor:"azul", feito:false, feitoPor:"", feitoEm:0, pessoa:(c&&c.pessoa)||"", lidoPor:[], solto:false, x:0, y:0, min:false, vis:[para], caso:(c&&c.id)||""});
   if(!Array.isArray(p.avisos)) p.avisos=[];
   p.avisos.push({t:Date.now(), quem:eu, para, txt});
   if(c){ if(!Array.isArray(c.registros)) c.registros=[]; c.registros.push({id:uid(), t:Date.now(), quem:eu, txt:"Aviso a "+para+" sobre o prazo "+p75Texto(p)+": "+txt, tipoAnd:"andamento", data:isoDia(), link:"", ve:"todos"}); }
