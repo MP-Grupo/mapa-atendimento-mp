@@ -19067,6 +19067,103 @@ p64Lado = function(){
   A.querySelectorAll('.hj-mi[data-act="p72Juridico"]').forEach(b=>b.classList.toggle("on", jur));
   if(jur) A.querySelectorAll('.hj-mi[data-go="casos"]').forEach(b=>b.classList.remove("on"));
 };
+/* ================= Pacote 73 · VISUAL C (FOLHA CLARA) EM TODAS AS TELAS, PARA TODOS (Rodada E, 30/11/2026, modo teste) =================
+   O visual aprovado (Folha clara: papel claro, cartões brancos, verde M&P) passa a valer em todas as telas e para todo mundo,
+   mesmo com a aparência gravada no banco ainda em "Vidro" (o dado não muda). A Vidro (escura, com as araucárias) continua
+   existindo como opção: cada pessoa pode escolhê-la só para si em ⋯ › Minha aparência (fica em prefs[pessoa].apLing, campo
+   que já existia desde a aparência pessoal), e o Gabriel continua vendo todas as linguagens em Aparência.
+   Nada é gravado sozinho: nenhuma seção nova, nenhum campo novo, nenhuma permissão. Só o aparelho guarda duas marcas
+   (localStorage "mp-p73-claro" e o tema claro em "mp-tema") para abrir no claro uma única vez. */
+/* Escolha própria da pessoa (vale também para o Gabriel). */
+function p73Pessoal(){ try{ if(!ui.me) return ""; const p=(S.prefs||{})[ui.me]; const k=p && p.apLing; return (k && AP_LINGS[k]) ? k : ""; }catch(e){ return ""; } }
+/* Padrão da equipe como a tela mostra: a Vidro gravada vira Folha clara; qualquer outra linguagem gravada é respeitada. */
+function p73Padrao(r){
+  if(!r || r.ling!=="vidro") return r;
+  return Object.assign({}, r, {ling:"folha", cores:"", cor:"", paleta:"ling", fonte:"ling", cantos:"ling", menu:"ling", cartoes:"ling", densidade:"ling", logo:"verde", tema:"claro"});
+}
+const p73ApBase = apGet;
+apGet = function(){
+  const r = p73ApBase();
+  const k = p73Pessoal();
+  if(k){
+    if(k===r.ling) return r;
+    return Object.assign({}, r, {ling:k, cores:"", cor:"", paleta:"ling", fonte:"ling", cantos:"ling", menu:"ling", cartoes:"ling", densidade:"ling", logo:(k==="vidro"?"verde":r.logo), tema:(k==="vidro"?"escuro":r.tema)});
+  }
+  return p73Padrao(r);
+};
+/* Uma vez por aparelho: quem abre na Folha sem escolha própria entra no tema claro (depois o botão de tema continua mandando). */
+function p73TemaClaro(){
+  try{
+    if(!ui.me) return;
+    if(localStorage.getItem("mp-p73-claro")) return;
+    const a=apGet(); if(a.ling!=="folha") return;
+    localStorage.setItem("mp-p73-claro","1");
+    if(a.tema==="claro" && typeof temaAtual==="function" && temaAtual()!=="light"){
+      document.documentElement.setAttribute("data-theme","light");
+      localStorage.setItem("mp-tema","light");
+      ui.apTemaFeito=true;
+      if(typeof temaBtn==="function") temaBtn();
+      if(typeof apAplicar==="function") apAplicar(a, true);
+    }
+  }catch(e){}
+}
+/* "Minha aparência" também para o Gabriel (antes a janela saía sem gravar para o master). */
+mppMinhaHtml = function(){
+  const atual = p73Pessoal();
+  const time = p73Padrao(mppApGetBase());
+  const Lt = AP_LINGS[time.ling] || AP_LINGS.atual;
+  const escuro = temaAtual()==="dark";
+  const sw = L=>{ const t = escuro ? L.d : L.l; return `<span class="mpp-apl-sw" style="background:${t.bg}"><i style="background:${t.s};border-color:${t.line}"></i><u style="background:${t.accent}"></u></span>`; };
+  const op = (k,L,nome,sub)=>`<button type="button" class="mpp-apl${(atual===k)?" on":""}" data-mpp="apl-${k||"padrao"}" aria-pressed="${atual===k}">${sw(L)}<span class="mpp-apl-t"><b>${esc(nome)}</b><small>${esc(sub)}</small></span></button>`;
+  const lista = op("", Lt, "Padrão da equipe", Lt.n) + Object.entries(AP_LINGS).filter(([k])=>k!==time.ling).map(([k,L])=>op(k, L, L.n, L.sub || ("no espírito de "+L.ref))).join("");
+  return `<p class="muted" style="margin:0 0 10px;font-size:13px">Muda só para você, no notebook e no celular. Os outros continuam vendo o padrão da equipe (Folha clara). A Vidro M&P é a aparência escura antiga, com as araucárias. Tema claro/escuro fica no botão ⋯.</p><div class="mpp-apls">${lista}</div>`;
+};
+/* Quem escolhe a Vidro entra no tema escuro (ela é sempre escura); quem volta ao padrão volta ao claro. */
+function p73TemaDaEscolha(v){
+  try{
+    const q = v==="vidro" ? "dark" : (v==="" || v==="folha") ? "light" : "";
+    if(!q || typeof temaAtual!=="function" || temaAtual()===q) return;
+    document.documentElement.setAttribute("data-theme", q); localStorage.setItem("mp-tema", q);
+    if(typeof temaBtn==="function") temaBtn();
+    apAplicar(apGet(), true); render();
+  }catch(e){}
+}
+const p73EscolherBase = mppMinhaEscolher;
+mppMinhaEscolher = function(k){
+  const v = (k==="padrao") ? "" : k;
+  if(v && !AP_LINGS[v]) return;
+  if(!mppMaster()){ p73EscolherBase.apply(this, arguments); p73TemaDaEscolha(v); return; }
+  if(!ui.me) return;
+  const p = prefsMe();
+  if(v) p.apLing = v; else delete p.apLing;
+  /* o rascunho em memória da tela Aparência não pode virar "prévia" por causa da escolha pessoal */
+  if(ui.ap && !apLS("mp-ap-rascunho")) ui.ap=null;
+  logA("escolheu a própria aparência ("+(v ? AP_LINGS[v].n : "padrão da equipe")+")");
+  save(); apAplicar(apGet(), true); render();
+  p73TemaDaEscolha(v);
+  mppMinhaAbrir();
+  toast(v ? "Sua aparência: "+AP_LINGS[v].n+"." : "Você voltou ao padrão da equipe.");
+};
+/* Menu da pessoa (Folha) e botão ⋯: o Gabriel ganha "Minha aparência" ao lado de "Aparência da equipe". */
+const p73PessoaBase = hjPessoaPop;
+hjPessoaPop = function(){
+  let h = p73PessoaBase.apply(this, arguments);
+  if(h.indexOf('data-casa="minhaAp"')<0) h = h.replace('<button class="hj-pr" data-go="aparencia">Aparência da equipe</button>', '<button class="hj-pr" data-casa="minhaAp">Minha aparência</button><button class="hj-pr" data-go="aparencia">Aparência da equipe</button>');
+  return h;
+};
+const p73MaisBase = mppMaisAbrir;
+mppMaisAbrir = function(){
+  p73MaisBase.apply(this, arguments);
+  try{ if(mppMaster()){ const g=document.querySelector("#modalRoot .cr-g"); if(g && !g.querySelector('[data-mpp="mais-minha"]')) g.insertAdjacentHTML("afterbegin", `<button type="button" class="cr-b" data-mpp="mais-minha">Minha aparência</button>`); } }catch(e){}
+};
+/* Uma casca só: com a Folha valendo, a lateral nova fica em todas as telas (a Hoje já forçava; agora o resto acompanha). */
+const p73RenderBase = render;
+render = function(){
+  const r = p73RenderBase.apply(this, arguments);
+  try{ p73TemaClaro(); }catch(e){}
+  return r;
+};
+/* ================= fim do Pacote 73 · VISUAL C EM TODAS AS TELAS ================= */
 /* ================= INÍCIO ================= */
 render();
 updUndo();
