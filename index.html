@@ -19012,6 +19012,61 @@ p64Lado = function(){
 `;
   const s=document.createElement("style"); s.id="p72css"; s.textContent=css; document.head.appendChild(s);
 })();
+/* --- 4) item "Jurídico" na lateral (pedido do Gabriel, 30/11, tarde): abre Atendimentos e casos já na aba Jurídico.
+   Entra para todos (Ellen, Alan, Evaldo e Gabriel), no mesmo padrão dos outros itens. Contador vermelho só com pendência
+   da própria pessoa ali: caso do Jurídico no nome dela (responsável ou responsável jurídico) com tarefa dela vencida,
+   ou parado há 7 dias ou mais. Nenhuma permissão muda: quem não vê Atendimentos e casos continua não vendo. --- */
+function p72JurPend(){
+  const me=ui.me||""; if(!me) return 0;
+  try{
+    const F=funil(); const hoje=isoDia();
+    const T=tfLista().filter(t=>!t.done && t.resp===me && t.data && t.data<hoje);
+    return csAll().filter(c=>{
+      if(csFim(c)) return false;
+      const col=F.find(f=>f.id===c.coluna); if(!col || col.esteira!=="B") return false;
+      if(c.resp!==me && c.respJur!==me) return false;
+      return eqParado(c)>=7 || T.some(t=>t.caso===c.id);
+    }).length;
+  }catch(e){ return 0; }
+}
+function p72JurAbrir(){ if(!ui.es) ui.es={}; ui.es.aba="B"; go("casos"); }
+Object.assign(ACT, { p72Juridico: p72JurAbrir });
+if(typeof PACT!=="undefined") Object.assign(PACT, { p72Juridico: p72JurAbrir });
+try{
+  const g=HJ_MENU.find(x=>x[0]==="Casos e prazos");
+  if(g && !g[1].some(i=>i[2]==="p72Juridico")){ const i=g[1].findIndex(x=>x[2]==="casos"); g[1].splice(i+1, 0, ["Jurídico","act","p72Juridico"]); }
+}catch(e){}
+/* Barra da equipe (aparência Vidro, grupos "Meu trabalho" etc.) só mostra botões da lista EQ_MENU: o Jurídico entra logo depois de Atendimentos e casos. */
+try{ const g=(typeof EQ_MENU!=="undefined") ? EQ_MENU.find(x=>x[0]==="Meu trabalho") : null; if(g && !g[1].includes("nav-juridico")){ const i=g[1].indexOf("nav-casos"); g[1].splice(i+1, 0, "nav-juridico"); } }catch(e){}
+Object.assign(P64_RAIL, {"act:p72Juridico":"nav-juridico"});
+Object.assign(P64_CONT, {"act:p72Juridico":"nav-juridico"});
+Object.assign(P64_ICO, {"act:p72Juridico":'<path d="M12 4v16M7 20h10M4 8h16M6.5 8l-2.5 6a2.5 2.5 0 0 0 5 0L6.5 8zM17.5 8l-2.5 6a2.5 2.5 0 0 0 5 0L17.5 8z"/>'});
+/* Barra antiga (aparência Vidro, a que a equipe ainda usa): botão logo abaixo de Atendimentos e casos, com o mesmo contador. */
+function p72Rail(){
+  const ref=document.getElementById("nav-casos"); if(!ref) return;
+  let b=document.getElementById("nav-juridico");
+  if(!b){
+    ref.insertAdjacentHTML("afterend", `<button class="nav" data-act="p72Juridico" id="nav-juridico" title="Jurídico">${p64Svg(P64_ICO["act:p72Juridico"])}<span>Jurídico</span><span class="dot" style="display:none">0</span></button>`);
+    b=document.getElementById("nav-juridico");
+  }
+  const n=p72JurPend(); const d=b.querySelector(".dot");
+  if(d){ d.textContent=n; d.style.display=n?"":"none"; }
+  b.style.display=ref.style.display;
+  b.classList.toggle("on", ui.view==="casos" && ui.es && ui.es.aba==="B");
+}
+const p72RenderBase2 = render;
+render = function(){ p72RenderBase2.apply(this, arguments); try{ p72Rail(); }catch(e){ console.warn("p72 rail", e); } };
+const p72LadoBase2 = p64Lado;
+p64Lado = function(){
+  try{ p72Rail(); }catch(e){}
+  p72LadoBase2.apply(this, arguments);
+  const A=$("#hjLado"); if(!A) return;
+  /* quem não tem acesso a Atendimentos e casos (ex.: Evaldo, pelo padrão) não ganha o atalho: nenhuma permissão muda */
+  try{ if(typeof areaPode==="function" && !areaPode("casos")) A.querySelectorAll('.hj-mi[data-act="p72Juridico"]').forEach(b=>b.remove()); }catch(e){}
+  const jur=ui.view==="casos" && ui.es && ui.es.aba==="B";
+  A.querySelectorAll('.hj-mi[data-act="p72Juridico"]').forEach(b=>b.classList.toggle("on", jur));
+  if(jur) A.querySelectorAll('.hj-mi[data-go="casos"]').forEach(b=>b.classList.remove("on"));
+};
 /* ================= INÍCIO ================= */
 render();
 updUndo();
