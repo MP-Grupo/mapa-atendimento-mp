@@ -19203,10 +19203,49 @@ protArquivo = function(f){
   if(window.XLSX) go();
   else { toast("Carregando o leitor de planilhas…"); const s=document.createElement("script"); s.src="https:\/\/cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"; s.onload=go; s.onerror=()=>toast("Sem conexão para carregar o leitor. Salve a planilha como CSV e tente de novo."); document.head.appendChild(s); }
 };
+/* ---------- prévia antes de gravar: quantos prazos, quais processos; nada entra sem Confirmar ---------- */
+ui.p75 = ui.p75 || {};
+function p75Previa(L, rad){
+  const V=L.filter(protValido); const hoje=isoDia();
+  const semanas=new Set(V.map(o=>protSegunda(o.vencimento)));
+  let novos=0, atual=0;
+  const linhas=V.map(o=>{
+    const ja=pzAll().find(x=>x.processo===o.processo && x.data===o.vencimento); if(ja) atual++; else novos++;
+    const partes=[protNome(o.autor_exequente), protNome(o.reu_executado)].filter(Boolean).join(" x ") || String(o.partes||"");
+    return `<li><span class="p75-pc">${esc(o.id||"")}</span><span class="p75-pp">${esc(o.processo||"")}</span><span class="p75-pv${o.vencimento<hoje?" venc":""}">vence ${esc(fmtIso(o.vencimento))}</span><span class="muted">${esc(p40Partes(partes))}${o.juizo?" · "+esc(o.juizo):""}${o.classe?" · "+esc(o.classe):""}</span><span class="p75-pn">${ja?"já existe (atualiza)":"novo"}</span></li>`;
+  }).join("");
+  const ign=L.length-V.length;
+  modal("Confirmar a importação", `<p style="margin:0 0 8px"><b>${V.length} prazo${V.length===1?"":"s"}</b> vão entrar em <b>${semanas.size} semana${semanas.size===1?"":"s"}</b>: ${novos} novo${novos===1?"":"s"} e ${atual} que já existe${atual===1?"":"m"} (só atualiza${atual===1?"":"m"}).${ign?` ${ign} linha${ign===1?"":"s"} sem processo ou sem data ficam de fora.`:""}${rad?" O radar da semana também será guardado.":""}</p>
+    <ul class="p75-prev">${linhas||"<li class='muted'>Nada reconhecido.</li>"}</ul>
+    <p class="muted" style="font-size:12.5px;margin:8px 0 0">Nada entra sem o Confirmar. Cancelar volta para a tela de importação com o arquivo ainda carregado.</p>`,
+    [{label:"Cancelar", fn:()=>{ setTimeout(()=>{ protImportarModal(); const x=$("#protTxt"); if(x) x.value=ui.p75.txt||""; const r=$("#protRadar"); if(r && ui.p75.rad) r.value=ui.p75.rad; const nm=$("#protNome"); if(nm) nm.textContent=ui.p75.nome||""; protConta(); }, 0); }},
+     {label:"Confirmar e importar", cls:"primary", fn:()=>{ p75Importar(V, rad); }}], true);
+}
+function p75Importar(L, rad){
+  snap(); const r=protImportar(L); if(rad) S.protRadar={txt:rad, em:Date.now(), quem:ui.me||"?"};
+  ui.prot.semana=r.sem; ui.prot.modo="semana";
+  logA("importou o protocolo da semana de "+fmtIso(r.sem)+" ("+r.novos+" novos, "+r.atual+" atualizados), depois de confirmar a prévia");
+  save(); render(); toast((r.nSem>1?r.nSem+" semanas importadas: ":"Semana importada: ")+r.novos+" novo(s), "+r.atual+" atualizado(s).");
+}
 const p75ImpModalBase = protImportarModal;
 protImportarModal = function(){
   p75ImpModalBase.apply(this, arguments);
   try{
+    /* o botão Importar passa a abrir a prévia; a gravação só acontece em Confirmar */
+    const bt=[...document.querySelectorAll("#modalRoot .modal .mfoot button, #modalRoot .modal button")].find(b=>b.textContent.trim()==="Importar");
+    if(bt && !bt.dataset.p75){
+      bt.dataset.p75="1"; bt.textContent="Ver a prévia e importar";
+      bt.addEventListener("click", e=>{
+        e.preventDefault(); e.stopImmediatePropagation();
+        let L=[]; try{ L=protLer($("#protTxt").value); }catch(x){ toast("Não consegui ler. Confira se colou o CSV ou o JSON inteiro."); return; }
+        if($("#protTxt").value.trim() && !L.some(protValido)){ protConta(); toast("Não achei a tabela da semana nesse arquivo."); return; }
+        const rad=($("#protRadar").value||"").trim();
+        if(!L.length && !rad){ toast("Arraste o arquivo ou cole o CSV da semana."); return; }
+        ui.p75.txt=$("#protTxt").value; ui.p75.rad=rad; ui.p75.nome=($("#protNome")||{}).textContent||"";
+        if(!L.length){ p75Importar([], rad); return; }
+        p75Previa(L, rad);
+      }, true);
+    }
     const i=$("#protArq"); if(i) i.accept=i.accept+",.xls,.xlsx,.xlsm,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
     const b=$("#protDrop b"); if(b) b.textContent="Arraste aqui o arquivo da semana ou do mês";
     const s=$("#protDrop .muted"); if(s) s.textContent=".xls ou .xlsx do painel do advogado do eproc (citacaoIntimacao), .csv, .md, .json ou .txt · ou clique para escolher";
@@ -19217,6 +19256,10 @@ protImportarModal = function(){
 .p75-linha{gap:8px;align-items:center}.p75-r{font-size:11.5px}
 .pd-f.p75-f{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .p75-hist{margin:0;padding-left:18px;font-size:12.5px;color:var(--muted)}.p75-hist li{margin:2px 0}
+.p75-prev{list-style:none;margin:0;padding:0;max-height:50vh;overflow:auto;display:flex;flex-direction:column;gap:4px}
+.p75-prev li{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px;padding:6px 8px;border:1px solid var(--line);border-radius:8px}
+.p75-pc{font-weight:600;min-width:28px}.p75-pp{font-variant-numeric:tabular-nums}.p75-pv{font-size:12px;color:var(--muted)}.p75-pv.venc{color:var(--danger)}
+.p75-pn{margin-left:auto;font-size:11.5px;color:var(--muted)}
 `; document.head.appendChild(st); })();
 /* ================= fim do Pacote 75 · PRAZOS: AVISAR O ALAN + IMPORTAR .XLS ================= */
 /* ================= INÍCIO ================= */
