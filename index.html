@@ -18830,6 +18830,111 @@ body.p64-mini .p64-dot{position:absolute;top:-2px;right:-4px;margin:0;min-width:
 @media (max-width:640px){ .app{grid-template-columns:minmax(0,1fr)} .nav{height:auto;padding:6px 8px;font-size:10.5px;flex-direction:column;gap:2px} body .pn-fab{left:12px} }
 `; document.head.appendChild(st); })();
 /* ================= fim do Pacote 64 · ESQUELETO ÚNICO DE TELA + LATERAL NOVA ================= */
+/* ================= Pacote 71 · Esqueleto nas telas restantes (30/11/2026) =================
+   As 16 telas que o Pacote 64 não cobriu passam a ter o mesmo esqueleto: caminho › título › busca, Filtrar e
+   Ordenar › visão › botão principal. Técnica igual à do 64: a tela monta o HTML de sempre; antes do arrumador do 64
+   rodar, este bloco deixa o cabeçalho no formato que ele espera (cria o .phead onde não existe, tira o caminho antigo,
+   chama de .tb a barra de chips, abas ou filtros). Três títulos passam a dizer o mesmo que o menu (Recados, Roteiros,
+   Painel e dados). O menu da Ellen deixa de mostrar WhatsApp 9955 e Aparência (abriam uma tela vazia). Nada grava. */
+const P71_CRUMB = {
+  hoje:"Dia a dia › Meu dia (como era)", semana:"Dia a dia › Semana", crm:"Dia a dia › WhatsApp 9955",
+  documentos:"Casos e prazos › Documentos", pessoa:"Pessoas › Pessoa",
+  clientes:"Manuais e método › Roteiros", fluxos:"Manuais e método › Fluxos",
+  central:"Só sócios › Painel de gestão", controle:"Só sócios › Central de controle", financeiro:"Só sócios › Meu financeiro",
+  gestao:"Ajustes › Painel e dados", importar:"Ajustes › Importar dados", aparencia:"Ajustes › Aparência",
+  "eb-autenticador":"Em breve › Autenticador eProc", "eb-extensoes":"Em breve › Extensões", "eb-djen":"Em breve › Prazos DJEN",
+  "eb-agente":"Em breve › Agente de IA", "eb-protocolo":"Em breve › Andamento até o protocolo"
+};
+const P71_TITULO = { postits:"Recados (post-its)", clientes:"Roteiros", gestao:"Painel e dados" };
+Object.assign(P64_CRUMB, P71_CRUMB);
+const p71TelasBase = p64Telas;
+p64Telas = function(){ return p71TelasBase().concat(Object.keys(P71_CRUMB)); };
+/* Envolve o elemento numa div.tb, que é a barra que o arrumador do 64 lê (busca, filtros, chips, abas). */
+function p71Barra(el){
+  if(!el) return null;
+  const w=document.createElement("div"); w.className="tb"; el.replaceWith(w); w.appendChild(el); return w;
+}
+/* Cria um .phead simples (título e, se houver, botões) no começo da tela. */
+function p71Cabecalho(c, titulo, acoes){
+  const ph=document.createElement("div"); ph.className="phead";
+  const d=document.createElement("div"); const h1=document.createElement("h1"); h1.textContent=titulo; d.appendChild(h1); ph.appendChild(d);
+  if(acoes){ acoes.classList.add("row"); ph.appendChild(acoes); }
+  c.insertAdjacentElement("afterbegin", ph);
+  return ph;
+}
+function p71Preparar(view){
+  const c=$("#content"); if(!c || c.querySelector(".p64-head")) return;
+  let ph=c.querySelector(":scope > .phead");
+  if(view==="fluxos" && !ph){
+    ph=p71Cabecalho(c, "Fluxos", null);
+    const fh=c.querySelector(":scope > .fhead"); if(fh) fh.classList.add("tb");
+  }
+  if(view==="pessoa" && !ph){
+    const cr=c.querySelector(":scope > .crumb"); if(cr) cr.remove();
+    const head=c.querySelector(":scope > .pf-head"); if(!head) return;
+    const h1=head.querySelector("h1"); const nome=h1 ? h1.textContent : "Pessoa";
+    const acts=head.querySelector(".pf-acts");
+    ph=p71Cabecalho(c, nome, acts);
+    const av=head.querySelector(".av-p"); const tags=head.querySelector(".pf-tags");
+    if(av){ av.classList.remove("lg"); av.classList.add("p71-av"); ph.firstChild.insertAdjacentElement("afterbegin", av); }
+    if(tags){ tags.classList.add("p71-tags"); ph.firstChild.appendChild(tags); }
+    head.remove();
+    p71Barra(c.querySelector(":scope > .tabs"));
+  }
+  if(!ph) return;
+  ph.querySelectorAll(".crumb").forEach(x=>x.remove());
+  if(view==="documentos"){ const r=c.querySelector(":scope > .phead + .row"); if(r) r.classList.add("tb"); }
+  if(view==="clientes"){ const fh=c.querySelector(":scope > .fhead"); if(fh) fh.classList.add("tb"); }
+  if(view==="gestao") p71Barra(c.querySelector(":scope > .gtabs"));
+  if(view==="controle") p71Barra(c.querySelector(":scope > .p47-tabs"));
+  if(view==="aparencia") p71Barra(c.querySelector(":scope > .ap-tabs, :scope > .tabs"));
+}
+function p71Depois(view){
+  const c=$("#content"); const head=c ? c.querySelector(".p64-head") : null; if(!head) return;
+  const h=head.querySelector("h1");
+  if(h && P71_TITULO[view]) h.textContent=P71_TITULO[view];
+  /* Botão principal que só ganhou a classe depois (ex.: Novo atendimento no Meu dia) vai para a ponta direita. */
+  const tit=head.querySelector(".p64-tit");
+  if(tit && !tit.querySelector(".p64-prim")){ const p=tit.querySelector(".p64-sec .btn.primary"); if(p){ p.classList.add("p64-prim"); tit.appendChild(p); } }
+  /* Post-its colados na página e o aviso de pedidos ficam abaixo do cabeçalho, não acima. */
+  let antes=null; for(const el of Array.from(c.children)){ if(el===head) break; if(el.matches(".pn-wrap, .pd-banner")){ antes=el; break; } }
+  if(antes) antes.insertAdjacentElement("beforebegin", head);
+}
+const p71MontarBase = p64Montar;
+p64Montar = function(view){
+  try{ p71Preparar(view); }catch(e){ console.warn("p71 preparar", e); }
+  p71MontarBase(view);
+  try{ p71Depois(view); }catch(e){ console.warn("p71 depois", e); }
+};
+/* Aparência: ao digitar sigla ou nome, os botões Aplicar e Descartar ligam no cabeçalho novo (o antigo procurava .phead .row). */
+document.addEventListener("input", e=>{
+  const t=e.target; if(!t || (t.id!=="apSigla" && t.id!=="apNome")) return;
+  const h=$("#content .p64-head"); if(!h) return;
+  h.querySelectorAll("button").forEach(x=>{ if(/Aplicar|Descartar/.test(x.textContent)) x.disabled=false; });
+});
+/* Menu da Ellen: sem WhatsApp 9955 nem Aparência (para ela abriam só "Esta tela é só do Gabriel"). */
+if(typeof hjeMenuItens==="function"){
+  const p71EllenBase = hjeMenuItens;
+  hjeMenuItens = function(){
+    const fora=new Set(["WhatsApp 9955","Aparência"]);
+    return p71EllenBase().map(([g,L])=>[g, L.filter(([n])=>!fora.has(n))]).filter(([g,L])=>L.length);
+  };
+}
+(function(){
+  const css=`
+.p64-resto .gtabs,.p64-resto .p47-tabs,.p64-resto .tabs,.p64-resto .fchips{border:0;margin:0;padding:0}
+.p64-resto .gtabs button,.p64-resto .tabs button{height:30px;padding:0 10px;border-radius:6px;font-size:13.5px}
+.p64-resto .p47-tab{height:30px;padding:0 10px;border-radius:6px;font-size:13.5px}
+.p64-resto .check{font-size:13.5px}
+.p64-tit .p71-av{width:34px;height:34px;font-size:13px;flex:none}
+.p64-tit .p71-tags{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:13px}
+.p64-tela .pf-fix{margin-top:0}
+.p64-tela .pg-sec,.p64-tela .fin-card,.p64-tela .pg-card{border-radius:6px;border:1px solid var(--line);box-shadow:none}
+.p64-tit h1 .eb-tag{font-size:12px;vertical-align:middle;margin-left:8px}
+body.eq-hoje #content > .p64-head:not(#p71a):not(#p71b){display:flex!important}
+`;
+  const s=document.createElement("style"); s.id="p71css"; s.textContent=css; document.head.appendChild(s);
+})();
 /* ================= INÍCIO ================= */
 render();
 updUndo();
