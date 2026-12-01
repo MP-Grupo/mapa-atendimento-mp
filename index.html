@@ -20327,6 +20327,128 @@ if(typeof p44Pendentes==="function"){
   };
 }
 /* ================= fim do Pacote C · PESSOAS EM CINZA ================= */
+/* ================= Pacote E · HOJE DO EVALDO: ESTEIRA DE COBRANÇAS DO GRUPO M&P (Rodada F, 01/12/2026, modo teste) =================
+   O Evaldo deixa de abrir a mesa do Alan (esteira do Jurídico). A aba "Durante o dia" dele passa a ter cinco blocos,
+   montados só com o que já existe em Cobranças e na Central: 1. Contatos de hoje (devedores no dia de contato da
+   régua) · 2. Vão subir (30 dias ou mais sem acordo) · 3. Acordos e pagamentos a confirmar · 4. Prestação de contas
+   do mês, por credor · 5. Tarefas e prazos do Evaldo. A régua mostrada é a que está no Mapa hoje (D0, D+3, D+7, D+15,
+   D+30 notificação; sobe no dia 45), marcada "régua a validar": nada da régua muda.
+   "Atendimentos e casos" some do menu de quem não tem acesso à área (só o item do menu; areaAcesso e permissões
+   ficam como estão). Começar o dia e Encerrar o dia continuam os mesmos. Nada grava. */
+const PE_REGUA_NOTA = "régua a validar · hoje no Mapa: D0, D+3, D+7, D+15 e D+30 (notificação); sobe ao judicial no dia 45";
+function pEEvaldo(){ return hjEu()==="Evaldo"; }
+function pEIni(s){ return (typeof p47Ini==="function") ? p47Ini(s) : String(s||""); }
+function pEDias(iso){ return iso ? -diasAte(iso) : null; }
+function pEAtivas(){ try{ return cbAtivas(); }catch(e){ return []; } }
+function pEMinhas(){ const eu=hjEu(); return pEAtivas().filter(c=>!c.resp || c.resp===eu); }
+/* 1. Contatos de hoje: régua em dia (ou atrasada), por devedor. */
+function pEContatos(){
+  const h=isoDia(); const out=[];
+  pEMinhas().forEach(c=>{
+    if(c.etapa!=="regua" || !c.regua || !c.regua.inicio) return;
+    CB_REGUA.forEach(r=>{ const dt=isoAdd(c.regua.inicio, r.d); if(c.regua.env[r.k] || dt>h) return; out.push({c, r, dt, atr:dt<h}); });
+  });
+  const vistos={}; return out.filter(x=>{ if(vistos[x.c.id]) return false; vistos[x.c.id]=true; return true; }).sort((a,b)=>a.dt.localeCompare(b.dt));
+}
+/* 2. Vão subir: 30 dias ou mais de régua sem acordo. */
+function pESobem(){
+  const out=[];
+  pEMinhas().forEach(c=>{ if(c.etapa!=="regua" || !c.regua || !c.regua.inicio) return; const d=pEDias(c.regua.inicio); if(d!==null && d>=30) out.push({c, d}); });
+  return out.sort((a,b)=>b.d-a.d);
+}
+/* 3. Acordos e pagamentos a confirmar (o devedor paga direto ao credor). */
+function pEConfirmar(){
+  const h=isoDia(); const out=[];
+  pEMinhas().forEach(c=>{
+    const venc=cbParcVencidas(c), hoje=cbParcHoje(c);
+    if(venc.length || hoje.length){ const p=(hoje[0]||venc[0]); out.push({c, txt:"parcela "+p.n+"/"+cbParcelas(c).length+" · "+brl(p.valor)+(hoje.length?" · vence hoje":" · vencida em "+fmtIso(venc[0].venc)), atr:!!venc.length}); return; }
+    if(c.etapa==="acordo" && c.proxData && c.proxData<=h) out.push({c, txt:(c.proxTxt||"próxima ação")+" · "+fmtIso(c.proxData), atr:c.proxData<h});
+  });
+  return out;
+}
+/* 4. Prestação de contas do mês: por credor, devedores separados. */
+function pEContas(){
+  const m=isoDia().slice(0,7); const G={};
+  pEAtivas().concat(cbAll().filter(c=>c.etapa==="pago" && !pEAtivas().includes(c))).forEach(c=>{
+    let rec=0; cbParcelas(c).forEach(p=>{ if(p.pago && String(p.pagoEm||"").slice(0,7)===m) rec+=(+p.valor||0); }); (c.pagtos||[]).forEach(p=>{ if(String(p.data||"").slice(0,7)===m) rec+=(+p.valor||0); });
+    const k=c.credor||"(sem credor)"; const g=G[k]=G[k]||{credor:k, rec:0, hon:0, dev:[]};
+    g.rec+=rec; g.hon+=rec*(cbPct(c)/100);
+    g.dev.push({c, rec, aberto:cbDevido(c), etapa:(CB_ETAPAS[c.etapa]||{}).c||c.etapa});
+  });
+  return Object.values(G).sort((a,b)=>(b.rec-a.rec)||(b.dev.length-a.dev.length));
+}
+/* 5. Tarefas e prazos do Evaldo + cobranças judiciais. */
+function pEMeus(){
+  const eu=hjEu(); const h=isoDia();
+  const T=tfLista().filter(t=>!t.done && t.resp===eu).sort((a,b)=>String(a.data||a.dataComp||"9").localeCompare(String(b.data||b.dataComp||"9")));
+  const P=pzAll().map(pzN).filter(p=>!p.done && p.resp===eu).sort((a,b)=>String(a.data||"9").localeCompare(String(b.data||"9")));
+  const J=pEMinhas().filter(c=>cbJudicial(c));
+  return {T, P, J, h};
+}
+function pELinhaCb(c, txt, atr, extra){
+  return `<li>${atr?`<span class="hj-ponto"></span>`:`<span class="hj-h"></span>`}<span class="hj-x">${esc(pEIni(c.devedor))} <span class="hj-mu">· ${esc(pEIni(c.credor))}${txt?" · "+esc(txt):""}</span></span>${extra||""}<button class="hj-l" data-act="cbVer" data-id="${c.id}">Abrir</button></li>`;
+}
+function pEDurante(){
+  const C=pEContatos(), S2=pESobem(), A=pEConfirmar(), G=pEContas(), M=pEMeus();
+  const semDono=pEAtivas().filter(c=>!c.resp).length;
+  const mes=new Date().toLocaleDateString("pt-BR",{month:"long"});
+  const bloco=(n, sub, corpo)=>`<div class="hj-cd"><div class="hj-n">${n}<span class="hj-grow"></span><span>${sub||""}</span></div>${corpo}</div>`;
+  const b1 = bloco("1 · Contatos de hoje", C.length+" devedor"+(C.length===1?"":"es")+" · "+PE_REGUA_NOTA,
+    C.length ? `<ul class="hj-lista">${C.slice(0,12).map(x=>pELinhaCb(x.c, x.r.n+(x.atr?" · desde "+fmtIso(x.dt):""), x.atr, `<button class="hj-l" data-act="cbMsgRegua" data-id="${x.c.id}" data-k="${x.r.k}">Copiar mensagem</button>`)).join("")}</ul>${C.length>12?`<div class="hj-mu">+ ${C.length-12} · <button class="hj-l hj-sub" data-go="cobrancas">Abrir Cobranças</button></div>`:""}`
+    : `<div class="hj-mu">Nenhum devedor no dia de contato da régua. Para entrar aqui, a cobrança precisa estar em C4 · Régua com a data de início marcada.</div>`);
+  const b2 = bloco("2 · Vão subir", S2.length+" com 30 dias ou mais sem acordo · "+PE_REGUA_NOTA,
+    S2.length ? `<ul class="hj-lista">${S2.slice(0,10).map(x=>pELinhaCb(x.c, "há "+x.d+" dias na régua"+(x.d>=45?" · passou do dia 45":""), x.d>=45)).join("")}</ul>`
+    : `<div class="hj-mu">Ninguém chegou aos 30 dias de régua sem acordo.</div>`);
+  const b3 = bloco("3 · Acordos e pagamentos a confirmar", A.length+" para confirmar com o credor e com o devedor",
+    A.length ? `<ul class="hj-lista">${A.slice(0,12).map(x=>pELinhaCb(x.c, x.txt, x.atr)).join("")}</ul>`
+    : `<div class="hj-mu">Nenhuma parcela vencendo hoje nem acordo esperando conferência.</div>`);
+  const b4 = bloco("4 · Prestação de contas de "+mes, G.length+" credor"+(G.length===1?"":"es")+" · recebido no mês "+brl(G.reduce((s,g)=>s+g.rec,0))+" · honorários "+brl(G.reduce((s,g)=>s+g.hon,0)),
+    G.length ? G.slice(0,30).map(g=>`<details class="pE-cred"><summary><b>${esc(pEIni(g.credor))}</b><span class="hj-mu"> · ${g.dev.length} devedor${g.dev.length===1?"":"es"} · recebido ${brl(g.rec)}${g.hon?" · honorários "+brl(g.hon):""}</span></summary><ul class="hj-lista">${g.dev.map(d=>`<li><span class="hj-h"></span><span class="hj-x">${esc(pEIni(d.c.devedor))} <span class="hj-mu">· ${esc(d.etapa)} · em aberto ${brl(d.aberto)}${d.rec?" · recebido no mês "+brl(d.rec):""}</span></span><button class="hj-l" data-act="cbVer" data-id="${d.c.id}">Abrir</button></li>`).join("")}</ul></details>`).join("")+`<div class="hj-linha"><button class="hj-l" data-go="cobrancas">Abrir Cobranças</button><button class="hj-l" data-act="cbExport">Exportar planilha</button></div>`
+    : `<div class="hj-mu">Nenhuma cobrança cadastrada.</div>`);
+  const liPz=p=>`<li>${p.data&&p.data<M.h?`<span class="hj-ponto"></span>`:`<span class="hj-h">${p.data?esc(fmtIso(p.data)):""}</span>`}<span class="hj-x">${esc(p.texto||p.tipo||"prazo")}${p.processo?` <span class="hj-mu">· ${esc(p.processo)}</span>`:""}</span><button class="hj-l" data-act="pzEdit2" data-id="${p.id}">Abrir</button></li>`;
+  const b5 = bloco("5 · Tarefas e prazos do "+esc(hjEu()), M.T.length+" tarefa"+(M.T.length===1?"":"s")+" · "+M.P.length+" prazo"+(M.P.length===1?"":"s")+" · "+M.J.length+" cobrança"+(M.J.length===1?"":"s")+" judicia"+(M.J.length===1?"l":"is"),
+    `${M.T.length?`<ul class="hj-lista">${M.T.slice(0,8).map(t=>hjLinha(t)).join("")}</ul>`:`<div class="hj-mu">Nenhuma tarefa aberta no seu nome.</div>`}
+     ${M.P.length?`<div class="hj-n" style="margin-top:10px">Prazos</div><ul class="hj-lista" style="margin:0">${M.P.slice(0,8).map(liPz).join("")}</ul>`:""}
+     ${M.J.length?`<div class="hj-n" style="margin-top:10px">Cobranças judiciais</div><ul class="hj-lista" style="margin:0">${M.J.slice(0,8).map(c=>pELinhaCb(c, (CB_ETAPAS[c.etapa]||{}).n||c.etapa, false)).join("")}</ul>`:""}
+     <div class="hj-linha"><button class="hj-l" data-go="tarefas">Todas as tarefas</button><button class="hj-l" data-go="prazos">Prazos</button></div>`);
+  return `<div class="hj-wrap"><div class="hj-mu">${esc(hjDataLonga())}</div><h1 class="hj-h1">Sua mesa</h1><div class="hj-sub">A esteira de cobranças do Grupo M&amp;P, na ordem do dia: quem contatar, quem vai subir, o que confirmar, as contas do mês e o que está no seu nome.${semDono?` <span class="hj-mu">· ${semDono} cobrança${semDono>1?"s":""} sem responsável (aparece${semDono>1?"m":""} aqui até ganhar dono)</span>`:""}</div>
+    ${b1}${b2}${b3}${b4}${b5}</div>`;
+}
+/* A Hoje do Evaldo: Começar e Encerrar continuam os da mesa; só o Durante muda. */
+if(typeof hjView==="function"){
+  const pEViewBase = hjView;
+  hjView = function(){
+    if(!pEEvaldo()) return pEViewBase.apply(this, arguments);
+    if(!ui.hj.aba) ui.hj.aba=hjAbaPadrao();
+    if(ui.hj.aba!=="dia") return pEViewBase.apply(this, arguments);
+    return `<div class="hj hje hja hjv">${pEDurante()}</div>`;
+  };
+}
+/* Menu: "Atendimentos e casos" some para quem não tem acesso à área (só o item; nenhuma permissão muda). */
+function pEPodeCasos(){ try{ return (typeof areaPode!=="function") || areaPode("casos"); }catch(e){ return true; } }
+if(typeof p64Lado==="function"){
+  const pELadoBase = p64Lado;
+  p64Lado = function(){
+    const r = pELadoBase.apply(this, arguments);
+    try{ if(!pEPodeCasos()){ const A=$("#hjLado"); if(A) A.querySelectorAll('.hj-mi[data-go="casos"]').forEach(b=>b.remove()); } }catch(e){}
+    return r;
+  };
+}
+if(typeof hjMenu==="function"){
+  const pEMenuBase = hjMenu;
+  hjMenu = function(){
+    let h = pEMenuBase.apply(this, arguments);
+    if(!pEPodeCasos()) h = h.replace(/<button class="hj-mi[^"]*" data-go="casos">[^<]*<\/button>/g, "");
+    return h;
+  };
+}
+(function(){
+  if(document.getElementById("pE-css")) return;
+  const st=document.createElement("style"); st.id="pE-css";
+  st.textContent = ".pE-cred{border-top:1px solid var(--line);padding:6px 0}.pE-cred summary{cursor:pointer;font-size:13.5px;list-style:none;display:flex;gap:6px;flex-wrap:wrap;align-items:center}.pE-cred summary::-webkit-details-marker{display:none}.pE-cred summary:before{content:'›';display:inline-block;width:12px;color:var(--muted);transition:transform .15s}.pE-cred[open] summary:before{transform:rotate(90deg)}.pE-cred .hj-lista{margin:6px 0 0 18px}";
+  document.head.appendChild(st);
+})();
+/* ================= fim do Pacote E · HOJE DO EVALDO ================= */
 /* ================= INÍCIO ================= */
 render();
 updUndo();
