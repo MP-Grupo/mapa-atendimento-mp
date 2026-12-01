@@ -19958,6 +19958,64 @@ html[data-theme='dark'] .p78-wa-b{background:#005c4b;color:#e9edef}
 .p78-chips{margin-top:4px}
 `; document.head.appendChild(st); })();
 /* ================= fim do Pacote 78 · MENSAGENS PRONTAS ================= */
+/* ================= Pacote 79 · TAREFA MAIS CLARA: AS DUAS DATAS TAMBÉM NA HOJE, E AVISO A QUEM CRIOU EM QUALQUER CONCLUSÃO (Rodada E, item 6, 30/11/2026, modo teste) =================
+   O Pacote 69 já pôs as duas datas (compromisso → fatal, fatal em vermelho quando vence) no Quadro, na Lista e no Por cliente,
+   o chip "Atrasadas" e o aviso a quem criou quando outra pessoa conclui pela caixinha. Faltava:
+   1) as duas datas nas linhas de tarefa da Hoje (Agora, Minhas tarefas, blocos do dia, Caixa rápida), que mostravam uma só;
+   2) o aviso a quem criou também quando a conclusão vem pelo "Feito" da Hoje, por arrastar para Concluída no Quadro,
+      pela janela da tarefa ou pelo "Avisei" dos protocolos. Agora qualquer conclusão feita neste aparelho avisa quem criou
+      (recado verde), uma vez só por tarefa (marca "p79Avisado" na própria tarefa, que sobrevive ao recarregar).
+   Nada grava sozinho além do recado; nenhuma seção nova. */
+function p79Datas(t){
+  const c=t.dataComp||"", f=t.data||""; if(!c || !f || c===f) return "";
+  const venc=f<isoDia();
+  return `<span class="p79-dt" title="compromisso → data fatal"><span class="p79-c">${esc(fmtIso(c))}</span> → <span class="p79-f${venc?" venc":""}">${esc(fmtIso(f))}</span></span>`;
+}
+const p79LinhaBase = hjLinha;
+hjLinha = function(t, modo){
+  let h=p79LinhaBase.apply(this, arguments);
+  try{
+    const d=p79Datas(t); if(!d || /class="hj-cx"/.test(h)) return h;
+    const i=h.indexOf('<span class="hj-mu">'); if(i<0) return h;
+    const j=h.indexOf('</span>', i); if(j<0) return h;
+    h=h.slice(0,j)+" "+d+h.slice(j);
+  }catch(e){}
+  return h;
+};
+function p79Avisar(t){
+  const criador=t.quem; const eu=t.doneBy||ui.me||"?";
+  if(t.p79Avisado) return false;
+  if(!criador || criador==="?" || criador==="recorrente" || criador===eu || !TF_RESP.includes(criador)) return false;
+  if(pnAll().some(n=>n.p69Tarefa===t.id)){ t.p79Avisado=true; return false; }
+  const p=t.pessoa?psGet(t.pessoa):null; const nome=p ? String(p.nome||"").trim().split(/\s+/)[0] : "";
+  pnAll().push({id:uid(), t:Date.now(), quem:eu, pagina:"hoje", cliente:"", passo:"", para:criador, texto:"Tarefa concluída por "+eu+": "+(t.txt||"")+(nome?" · "+nome:""), cor:"verde", feito:false, feitoPor:"", feitoEm:0, pessoa:t.pessoa||"", lidoPor:[], solto:false, x:0, y:0, min:false, vis:[criador], caso:t.caso||"", p69Tarefa:t.id});
+  t.p79Avisado=true;
+  try{ logA("avisou "+criador+" que concluiu a tarefa “"+(t.txt||"")+"”"); }catch(e){}
+  return true;
+}
+ui.p79 = ui.p79 || {done:null};
+/* a cada gravação, procura tarefas que acabaram de ficar concluídas por quem está neste aparelho */
+function p79Varrer(){
+  const L=tfAll(); const antes=ui.p79.done; const agora=new Set(); let n=0; const eu=ui.me||"";
+  L.forEach(t=>{ if(!t.done) return; agora.add(t.id); if(antes && !antes.has(t.id) && t.doneBy===eu){ if(p79Avisar(t)) n++; } });
+  ui.p79.done=agora; return n;
+}
+const p79SaveBase = save;
+save = function(){
+  let n=0; try{ if(ui.me) n=p79Varrer(); }catch(e){ console.warn("p79", e); }
+  const r=p79SaveBase.apply(this, arguments);
+  if(n) toast(n===1 ? "Quem criou a tarefa recebeu um recado." : "Quem criou as tarefas recebeu um recado.");
+  return r;
+};
+const p79RenderBase = render;
+render = function(){ try{ if(ui.me && !ui.p79.done){ const s=new Set(); tfAll().forEach(t=>{ if(t.done) s.add(t.id); }); ui.p79.done=s; } }catch(e){} return p79RenderBase.apply(this, arguments); };
+/* ao concluir pela caixinha (69), marca a tarefa para não avisar duas vezes */
+if(ACT && ACT.tfDone2){ const p79DoneBase=ACT.tfDone2; ACT.tfDone2=PACT.tfDone2=function(el){ const t=tfAll().find(x=>x.id===el.dataset.id); const antes=t?!!t.done:null; const r=p79DoneBase.apply(this, arguments); try{ if(t && !antes && t.done) t.p79Avisado=true; }catch(e){} return r; }; }
+(function(){ const st=document.createElement("style"); st.id="p79css"; st.textContent=`
+.p79-dt{font-size:11.5px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
+.p79-f.venc{color:var(--danger);font-weight:600}
+`; document.head.appendChild(st); })();
+/* ================= fim do Pacote 79 · TAREFA MAIS CLARA ================= */
 /* ================= INÍCIO ================= */
 render();
 updUndo();
