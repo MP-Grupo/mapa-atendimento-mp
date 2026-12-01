@@ -20449,6 +20449,38 @@ if(typeof hjMenu==="function"){
   document.head.appendChild(st);
 })();
 /* ================= fim do Pacote E · HOJE DO EVALDO ================= */
+/* ================= Pacote G · ANOTAR (JANELINHA) NA FOLHA (Rodada F, 01/12/2026, modo teste) =================
+   A janela amarela do Anotar (index.html?modo=anotar) passa para a Folha: papel claro, cartões brancos, tinta normal,
+   petróleo no botão principal, mesma letra do Mapa. Só a aparência: tudo o que a janela lê e grava (linhas que viram
+   tarefas, lista colada, triagem, "já fiz") continua igual. No tema escuro, grafite. Nada grava. */
+(function(){
+  if(document.getElementById("pG-css")) return;
+  const L = {bg:"#f7f7f5", card:"#ffffff", ink:"#1f2328", mu:"#6b7075", line:"#e3e4e0", soft:"#eeefeb", acc:"#2f5d62", accSoft:"#e3ecec", warn:"#8a6a3a", bad:"#b4553f", ok:"#3f6b5a"};
+  const D = {bg:"#1c1d20", card:"#232428", ink:"#d9dadc", mu:"#9a9ca3", line:"#34363b", soft:"#2b2c30", acc:"#8db3b0", accSoft:"#26353a", warn:"#c9a97a", bad:"#d58c78", ok:"#8fb8a5"};
+  const r = (p)=>""
+  + `${p}.an-mini{background:var(--anbg)!important;color:var(--anink)!important;font-family:var(--f-body,"Geist",system-ui,-apple-system,"Segoe UI",sans-serif)!important}`
+  + `${p}.an-top{background:var(--ancard)!important;border-bottom:1px solid var(--anline)!important;padding:10px 12px!important}`
+  + `${p}.an-top b{color:var(--anink)!important;font-weight:600!important}${p}.an-quem{color:var(--anmu)!important;opacity:1!important}`
+  + `${p}.an-in,${p}#anLista,${p}.an-tri input,${p}.an-tri select,${p}.an-row select{background:var(--ancard)!important;border:1px solid var(--anline)!important;color:var(--anink)!important;border-radius:8px!important}`
+  + `${p}.an-in:focus{outline:2px solid var(--anacc)!important;outline-offset:0}`
+  + `${p}.an-mini .muted,${p}.an-prev.muted{color:var(--anmu)!important;opacity:1!important}`
+  + `${p}.an-chip{background:var(--ancard)!important;border:1px solid var(--anline)!important;color:var(--anmu)!important}${p}.an-chip.on{background:var(--anaccsoft)!important;color:var(--anacc)!important;border-color:var(--anacc)!important}`
+  + `${p}.an-msg.ok{color:var(--anok)!important}${p}.an-msg.warn{color:var(--anwarn)!important}`
+  + `${p}.an-tabs button{border:1px solid var(--anline)!important;color:var(--anmu)!important;background:transparent!important}${p}.an-tabs button.on{background:var(--ancard)!important;color:var(--anink)!important;font-weight:600!important}${p}.an-tabs button.an-tem:not(.on){border-color:var(--anline)!important;color:var(--anink)!important}`
+  + `${p}.an-it,${p}.an-pl{border-top:1px solid var(--anline)!important}`
+  + `${p}.an-ck{border:1.5px solid var(--anmu)!important}${p}.an-ck:hover{background:var(--anaccsoft)!important}`
+  + `${p}.an-velho{background:var(--ansoft)!important}${p}.an-velho small::after{color:var(--anwarn)!important}`
+  + `${p}.an-late,${p}.an-urg{color:var(--anink)!important}${p}.an-late:before,${p}.an-urg:before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--anbad);margin-right:5px;vertical-align:middle}${p}.an-hoje{color:var(--anink)!important}`
+  + `${p}.an-mini-b{border:1px solid var(--anline)!important;background:var(--ancard)!important;color:var(--anink)!important}${p}.an-mini-b:hover{background:var(--ansoft)!important}`
+  + `${p}.an-pri{background:var(--anacc)!important;border-color:var(--anacc)!important;color:#fff!important}${p}.an-pri:hover{filter:brightness(1.08)}`
+  + `${p}.an-lnk{color:var(--anacc)!important}`
+  + `${p}.an-help{background:var(--ancard)!important;border:1px solid var(--anline)!important}${p}.an-help code{background:var(--ansoft)!important}`
+  + `${p}.an-tag{background:var(--ansoft)!important;color:var(--anmu)!important}${p}.an-tag.ok{background:var(--anaccsoft)!important;color:var(--anacc)!important}${p}.an-tag.novo{background:var(--ansoft)!important;color:var(--anink)!important}`;
+  const vars = (t)=>`--anbg:${t.bg};--ancard:${t.card};--anink:${t.ink};--anmu:${t.mu};--anline:${t.line};--ansoft:${t.soft};--anacc:${t.acc};--anaccsoft:${t.accSoft};--anwarn:${t.warn};--anbad:${t.bad};--anok:${t.ok}`;
+  const css = `html .an-mini{${vars(L)}}html[data-theme="dark"] .an-mini{${vars(D)}}` + r("html ") + `html body.an-modo{background:${L.bg}}html[data-theme="dark"] body.an-modo{background:${D.bg}}`;
+  const st=document.createElement("style"); st.id="pG-css"; st.textContent=css; document.head.appendChild(st);
+})();
+/* ================= fim do Pacote G · ANOTAR NA FOLHA ================= */
 /* ================= INÍCIO ================= */
 render();
 updUndo();
