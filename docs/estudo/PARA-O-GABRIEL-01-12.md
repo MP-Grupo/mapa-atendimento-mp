@@ -1,5 +1,7 @@
 # Para o Gabriel ler em 01/12 (Rodada E, escrito em 30/11 à noite)
 
+**Atualização de 30/11, 21h20: os Pacotes 73 a 80 foram publicados com o seu "aprovado" (20h55 a 21h15), um por vez, site conferido e contagem igual depois de cada um. O que segue abaixo era a situação antes do seu ok. Falta de você: os três valores entre colchetes das mensagens (telefone fixo; valor, duração e sinal da consulta; chave e titular do Pix), que você preenche em Painel e dados › Biblioteca › Editar na Biblioteca; e um .xls real do eproc para eu conferir. Aviso à equipe no ESTADO.**
+
 Tudo da **Prioridade A** está pronto nos ramos de teste e esperando o seu "aprovado, publica". Nada foi publicado; nada foi gravado no banco (rev 1052 antes e depois). Detalhe de cada pacote: `docs/fichas/FICHA-31-RODADA-E-PACOTES-73-80.md`. Prints: `C:\Users\gabri\mapa-estudo\prints\p73-*` a `p80-*`.
 
 ## O que você perguntou
