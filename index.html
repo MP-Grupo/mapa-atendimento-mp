@@ -20115,6 +20115,60 @@ try{ if(typeof P65_NOVIDADES!=="undefined" && !P65_NOVIDADES.some(n=>n.id==="p80
   {id:"p73", pacote:73, data:"2026-12-01", para:"todos", telas:["dia"], titulo:"Visual claro em todas as telas", mudou:"O Mapa abre na Folha clara (papel claro, cartões brancos, verde M&P) em todas as telas, para todos. O escuro antigo (Vidro, com as araucárias) continua como escolha pessoal.", usar:"Quem preferir o escuro: ⋯ › Minha aparência › Vidro M&P (só para você). Tema claro/escuro continua no botão ⋯.", importa:"Uma cara só para o Mapa inteiro, legível em qualquer tela."}
 ); } }catch(e){}
 /* ================= fim do Pacote 80 · AUTONOMIA DA ELLEN ================= */
+/* ================= Pacote 91 · COBRANÇAS: REGISTRAR CONTATO COM O DEVEDOR EM 1 CLIQUE (Rodada E, item 18, 01/12/2026, modo teste) =================
+   Na cobrança aberta (agrupada por credor, uma cobrança por devedor), a seção "Contato e andamento" ganha os botões de um
+   clique: canal (WhatsApp · Ligação · E-mail · Presencial) e resultado (Sem resposta · Prometeu pagar · Negociando ·
+   Recusou · Pagou). Clicar num resultado registra o contato com a data de hoje, o canal escolhido e quem registrou
+   (campo novo "contatos" na cobrança) e também a linha de sempre no histórico. A lista dos últimos contatos aparece
+   logo abaixo, e o cartão do credor mostra a data do último contato de cada devedor. Nada grava sozinho. */
+const P91_CANAIS=[["whats","WhatsApp"],["lig","Ligação"],["email","E-mail"],["pres","Presencial"]];
+const P91_RES=[["sem","Sem resposta"],["prometeu","Prometeu pagar"],["negociando","Negociando"],["recusou","Recusou"],["pagou","Pagou"]];
+ui.p91 = ui.p91 || {canal:"whats"};
+function p91Nome(lista, k){ return (lista.find(x=>x[0]===k)||["",k])[1]; }
+function p91Contatos(c){ if(!Array.isArray(c.contatos)) c.contatos=[]; return c.contatos; }
+function p91Html(c){
+  const L=p91Contatos(c).slice().sort((a,b)=>(b.t||0)-(a.t||0)).slice(0,5);
+  return `<div class="p91-box" id="p91Box"><div class="muted" style="font-size:12px">Registrar contato em 1 clique: escolha o canal e clique no resultado.</div>
+    <div class="p91-row"><span class="muted">Canal</span>${P91_CANAIS.map(([k,n])=>`<button type="button" class="btn sm${ui.p91.canal===k?" primary":""}" data-p91="canal" data-k="${k}">${esc(n)}</button>`).join("")}</div>
+    <div class="p91-row"><span class="muted">Resultado</span>${P91_RES.map(([k,n])=>`<button type="button" class="btn sm" data-p91="res" data-id="${c.id}" data-k="${k}">${esc(n)}</button>`).join("")}</div>
+    ${L.length?`<ul class="p91-lista">${L.map(x=>`<li><span class="muted">${esc(fmtIso(x.data||""))}</span> ${esc(p91Nome(P91_CANAIS,x.canal))} · <b>${esc(p91Nome(P91_RES,x.resultado))}</b> <span class="muted">· ${esc(x.quem||"")}</span></li>`).join("")}</ul>`:""}</div>`;
+}
+const p91VerBase = cbVer;
+cbVer = function(id){
+  const r=p91VerBase.apply(this, arguments);
+  try{ const c=cbGet(id); const root=$("#modalRoot .modal"); if(!c || !root || root.querySelector("#p91Box")) return r; const h4=[...root.querySelectorAll("h4")].find(x=>/Contato e andamento/.test(x.textContent)); if(h4) h4.insertAdjacentHTML("afterend", p91Html(c)); }catch(e){ console.warn("p91", e); }
+  return r;
+};
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest("[data-p91]"); if(!b) return;
+  e.preventDefault(); e.stopPropagation();
+  if(b.dataset.p91==="canal"){ ui.p91.canal=b.dataset.k; const box=$("#p91Box"); if(box) box.querySelectorAll('[data-p91="canal"]').forEach(x=>x.classList.toggle("primary", x.dataset.k===ui.p91.canal)); return; }
+  if(b.dataset.p91==="res"){
+    const c=cbGet(b.dataset.id); if(!c) return; snap();
+    const k=b.dataset.k; const canal=ui.p91.canal||"whats";
+    p91Contatos(c).push({id:uid(), t:Date.now(), data:isoDia(), canal, resultado:k, quem:ui.me||"?"});
+    cbHist(c, "Contato por "+p91Nome(P91_CANAIS,canal)+": "+p91Nome(P91_RES,k));
+    logA("registrou contato com o devedor ("+p91Nome(P91_CANAIS,canal)+" · "+p91Nome(P91_RES,k)+") na cobrança de "+(c.credor||""));
+    save(); render(); try{ cbVer(c.id); }catch(x){}
+    toast("Contato registrado: "+p91Nome(P91_CANAIS,canal)+" · "+p91Nome(P91_RES,k)+".");
+  }
+}, true);
+/* cartão do credor: último contato por devedor */
+function p91Ultimo(c){ const L=p91Contatos(c); if(!L.length) return null; return L.slice().sort((a,b)=>(b.t||0)-(a.t||0))[0]; }
+const p91CliBase = viewCbClientes;
+viewCbClientes = function(){
+  let h=p91CliBase.apply(this, arguments);
+  try{
+    cbCredores().forEach(x=>{ const ult=x.L.map(p91Ultimo).filter(Boolean).sort((a,b)=>(b.t||0)-(a.t||0))[0]; if(!ult) return; const marca=`<span class="cb-t">${x.L.length} cobrança(s) no total</span>`; const idx=h.indexOf(`data-n="${esc(x.nome)}"`); if(idx<0) return; const j=h.indexOf(marca, idx); if(j<0) return; h=h.slice(0,j)+`<span class="cb-t">último contato ${esc(fmtIso(ult.data||""))} · ${esc(p91Nome(P91_RES,ult.resultado))}</span>`+h.slice(j); });
+  }catch(e){}
+  return h;
+};
+(function(){ const st=document.createElement("style"); st.id="p91css"; st.textContent=`
+.p91-box{margin:8px 0;padding:8px 10px;border:1px dashed var(--line);border-radius:8px;display:flex;flex-direction:column;gap:6px}
+.p91-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12.5px}
+.p91-lista{list-style:none;margin:4px 0 0;padding:0;font-size:12.5px;display:flex;flex-direction:column;gap:2px}
+`; document.head.appendChild(st); })();
+/* ================= fim do Pacote 91 · COBRANÇAS: CONTATO EM 1 CLIQUE ================= */
 /* ================= INÍCIO ================= */
 render();
 updUndo();
