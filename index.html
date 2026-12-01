@@ -20115,6 +20115,42 @@ try{ if(typeof P65_NOVIDADES!=="undefined" && !P65_NOVIDADES.some(n=>n.id==="p80
   {id:"p73", pacote:73, data:"2026-12-01", para:"todos", telas:["dia"], titulo:"Visual claro em todas as telas", mudou:"O Mapa abre na Folha clara (papel claro, cartões brancos, verde M&P) em todas as telas, para todos. O escuro antigo (Vidro, com as araucárias) continua como escolha pessoal.", usar:"Quem preferir o escuro: ⋯ › Minha aparência › Vidro M&P (só para você). Tema claro/escuro continua no botão ⋯.", importa:"Uma cara só para o Mapa inteiro, legível em qualquer tela."}
 ); } }catch(e){}
 /* ================= fim do Pacote 80 · AUTONOMIA DA ELLEN ================= */
+/* ================= Pacote 88 · STATUS AO CLIENTE: CASOS SEM STATUS HÁ 30 DIAS (Rodada E, item 15, 01/12/2026, modo teste) =================
+   Lista dos casos ativos sem nenhum registro visível ao cliente há 30 dias ou mais, com o Texto de status (Pacote 57) já
+   montado: cartão "Status ao cliente" na Hoje da Ellen (todos os casos; Hoje clássica e bloco 11h Lembretes) e na Hoje
+   do Gabriel e do Alan (só os casos que cada um conduz). Botões: Copiar status, WhatsApp (link com o texto; quem envia
+   é a pessoa) e "Enviei" (campo novo statusEm no caso + registro no histórico, que zera a contagem). Nada grava sozinho. */
+function p88Ultimo(c){ let t=0; (Array.isArray(c.registros)?c.registros:[]).forEach(r=>{ if(r && (!r.ve || r.ve==="todos") && Number(r.t)>t) t=Number(r.t); }); if(Number(c.statusEm)>t) t=Number(c.statusEm); return t || Number(c.movidoEm) || Number(c.t) || 0; }
+function p88Lista(so){ return csAll().filter(c=>!csFim(c) && !c.soWhats && (!so || c.respJur===so || c.resp===so || (c.passagem&&c.passagem.conduz===so))).map(c=>({c, dias:Math.floor((Date.now()-p88Ultimo(c))/864e5)})).filter(x=>x.dias>=30).sort((a,b)=>b.dias-a.dias); }
+function p88Texto(c){ try{ return p57Status(c); }catch(e){ return ""; } }
+function p88Html(so){
+  const L=p88Lista(so); if(!L.length) return "";
+  return `<div class="hj-cd" id="p88Card"><div class="hj-n">Status ao cliente · sem novidade há 30 dias<span class="hj-grow"></span><span>${L.length} caso${L.length>1?"s":""}</span></div><ul class="hj-lista" style="margin-top:4px">${L.slice(0,10).map(x=>{ const c=x.c; const tel=(typeof p78Tel==="function")?p78Tel(c):""; return `<li><span class="hj-h">${x.dias}d</span><span class="hj-x">${esc((typeof p60Titulo==="function")?p60Titulo(c,c.titulo):c.titulo)}${esNome(c)?` <span class="hj-mu">· ${esc(esPrimeiro(c))}</span>`:""} <span class="hj-mu">· ${esc(csColNome(c))}</span></span><span class="p36-acts"><button class="hj-l" data-p88="copiar" data-id="${c.id}">Copiar status</button>${tel?`<button class="hj-l" data-p88="wa" data-id="${c.id}">WhatsApp</button>`:""}<button class="hj-l" data-p88="enviei" data-id="${c.id}">Enviei</button><button class="hj-l" data-act="csAbrir" data-id="${c.id}">Abrir</button></span></li>`; }).join("")}</ul>${L.length>10?`<div class="hj-mu">+ ${L.length-10} casos</div>`:""}</div>`;
+}
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest("[data-p88]"); if(!b) return;
+  e.preventDefault(); e.stopPropagation();
+  const c=csGet(b.dataset.id); if(!c) return; const k=b.dataset.p88;
+  if(k==="copiar"){ const t=p88Texto(c); if(!t){ toast("Não consegui montar o status."); return; } copyText(t, "Status copiado."); logA("copiou o Texto de status de “"+(c.titulo||"")+"”"); save(); return; }
+  if(k==="wa"){ const t=p88Texto(c); const tel=(typeof p78Tel==="function")?p78Tel(c):""; if(!t||!tel){ toast("Sem telefone na ficha."); return; } const num=(typeof agWa==="function")?agWa(tel):(tel.length<=11?"55"+tel:tel); window.open("https://wa.me/"+num+"?text="+encodeURIComponent(t), "_blank", "noopener"); logA("abriu no WhatsApp o status de “"+(c.titulo||"")+"”"); save(); toast("WhatsApp aberto. Depois de enviar, clique em Enviei."); return; }
+  if(k==="enviei"){ snap(); c.statusEm=Date.now(); if(!Array.isArray(c.registros)) c.registros=[]; c.registros.push({id:uid(), t:Date.now(), quem:ui.me||"?", txt:"Status enviado ao cliente", tipoAnd:"andamento", data:isoDia(), link:"", ve:"todos"}); logA("enviou o status ao cliente de “"+(c.titulo||"")+"”"); save(); render(); toast("Registrado. A contagem dos 30 dias recomeça."); return; }
+}, true);
+if(typeof hjeDurante==="function"){
+  const p88HjeBase = hjeDurante;
+  hjeDurante = function(){ let h=p88HjeBase.apply(this, arguments); try{ const card=p88Html(""); const m=`<div class="hj-cd"><div class="hj-n">Agenda do Gabriel</div>`; if(card && h.indexOf(m)>=0 && h.indexOf('id="p88Card"')<0) h=h.replace(m, card+m); }catch(e){} return h; };
+}
+if(typeof p76Bloco==="function"){
+  const p88BlocoBase = p76Bloco;
+  p76Bloco = function(i, cards, T){ const el=p88BlocoBase.apply(this, arguments); try{ if(P76_BLOCOS[i] && P76_BLOCOS[i].id==="lembretes"){ const k=cards.findIndex(c=>c.id==="p88Card"); if(k>=0){ const card=cards.splice(k,1)[0]; card.classList.add("p76-mov"); el.querySelector(".p76-body").appendChild(card); } } }catch(e){} return el; };
+}
+/* Gabriel e Alan: só os casos que cada um conduz, no alto da Hoje */
+const p88RenderBase = render;
+render = function(){
+  const r=p88RenderBase.apply(this, arguments);
+  try{ if(ui.view==="dia" && ui.hj && (ui.hj.aba||"")==="dia" && (ui.me==="Gabriel" || ui.me==="Alan" || ui.me==="Evaldo") && !document.getElementById("p88Card")){ const h=p88Html(ui.me); if(h){ const ref=document.getElementById("p85Aud") || document.querySelector("#content .hj-wrap > .hj-sub, #content .hj-wrap .p60-cab.hj-sub"); if(ref) ref.insertAdjacentHTML("afterend", h); } } }catch(e){}
+  return r;
+};
+/* ================= fim do Pacote 88 · STATUS AO CLIENTE ================= */
 /* ================= INÍCIO ================= */
 render();
 updUndo();
