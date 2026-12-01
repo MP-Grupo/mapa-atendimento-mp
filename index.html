@@ -21238,6 +21238,130 @@ document.addEventListener("click", e=>{
   document.head.appendChild(st);
 })();
 /* ================= fim do Pacote K · JÁ FOI PROTOCOLADO ================= */
+/* ================= Pacote L · TRÊS CONSERTOS (Rodada G, 01/12/2026, modo teste) =================
+   1. Semana para quem não é master: continua só para leitura (já era assim), com um aviso claro de que é o
+      plano do Gabriel. Se a semana ainda não foi planejada, o item "Semana" some do menu dessa pessoa
+      (volta sozinho assim que o plano existir). Permissões e dados intactos.
+   2. Tela de entrada (login) na Folha clara desde o primeiro acesso: num aparelho que ainda não guardou
+      escolha de aparência nem de tema, o Mapa abre claro e em Folha, em vez da tela escura antiga.
+      Só o visual: o login em si (e-mail, senha, primeiro acesso, esqueci a senha) não muda.
+   3. Celular: a barra de cima deixa de cortar as abas (quebra em duas linhas e as abas rolam de lado),
+      a janela do caso cabe na tela e os textos longos da Hoje param de passar da borda.
+   Nenhuma seção nova, nenhum campo novo, nada gravado. */
+/* ---------- 1. Semana só para leitura, e fora do menu quando não há plano ---------- */
+function pLMaster(){ return (typeof smMaster==="function") ? smMaster() : (ui.papel==="master" && !ui.verComo); }
+function pLSemanaTem(){
+  try{
+    if(typeof smRec!=="function" || typeof smRefPadrao!=="function") return true;
+    const r=smRec(smRefPadrao());
+    return !!(r && (r.itens||[]).length);
+  }catch(e){ return true; }
+}
+function pLSemanaNoMenu(){ return pLMaster() || pLSemanaTem(); }
+if(typeof p28SemanaLeitura==="function"){
+  const pLLeituraBase = p28SemanaLeitura;
+  p28SemanaLeitura = function(){
+    let h=pLLeituraBase.apply(this, arguments);
+    const aviso=`<div class="pL-leitura">Esta é a semana planejada pelo Gabriel. Você vê para acompanhar; quem edita é ele. O que é seu também aparece em Tarefas e no Meu dia.</div>`;
+    if(h.indexOf('<div class="empty">')>=0) return h.replace('<div class="empty">A semana ainda não foi planejada.</div>', `<div class="empty">A semana ainda não foi planejada pelo Gabriel. Quando ela existir, aparece aqui e o item volta ao menu.</div>`);
+    return h.replace('</div></div>', '</div></div>'+aviso);
+  };
+  if(typeof viewSemana==="function"){
+    const pLSemanaBase = viewSemana;
+    viewSemana = function(){ return pLMaster() ? pLSemanaBase.apply(this, arguments) : p28SemanaLeitura(); };
+    if(typeof R2_VIEWS!=="undefined") R2_VIEWS.semana=viewSemana;
+  }
+}
+function pLTirarSemana(){
+  if(pLSemanaNoMenu()) return;
+  try{ const n=document.getElementById("nav-semana"); if(n) n.style.display="none"; }catch(e){}
+  try{ document.querySelectorAll('#hjLado .hj-mi[data-go="semana"]').forEach(b=>b.remove()); }catch(e){}
+}
+if(typeof p64Lado==="function"){
+  const pLLadoBase = p64Lado;
+  p64Lado = function(){ const r=pLLadoBase.apply(this, arguments); try{ pLTirarSemana(); }catch(e){} return r; };
+}
+if(typeof hjMenu==="function"){
+  const pLMenuBase = hjMenu;
+  hjMenu = function(){
+    let h=pLMenuBase.apply(this, arguments);
+    if(!pLSemanaNoMenu()) h=h.replace(/<button class="hj-mi[^"]*" data-go="semana">[\s\S]*?<\/button>/g, "");
+    return h;
+  };
+}
+if(typeof smRender==="function"){
+  const pLSmRenderBase = smRender;
+  smRender = function(){ pLSmRenderBase.apply(this, arguments); try{ pLTirarSemana(); }catch(e){} };
+}
+const pLRenderBase = render;
+render = function(){
+  const r = pLRenderBase.apply(this, arguments);
+  try{ pLTirarSemana(); }catch(e){ console.warn("pL", e); }
+  return r;
+};
+/* ---------- 2. Entrada na Folha clara desde o primeiro acesso ---------- */
+/* Enquanto a tela de entrada esta aberta (login, primeiro acesso, esqueci a senha), o Mapa usa a Folha clara.
+   Fechada a tela, a aparencia de sempre volta: nada e gravado e ninguem perde a aparencia que escolheu. */
+ui.pLent = ui.pLent || null;
+function pLEntradaClara(){
+  try{
+    if(ui.perfil || ui.pLent) return;
+    ui.pLent = {casa:document.documentElement.classList.contains("hj-casa"), tema:document.documentElement.getAttribute("data-theme")};
+    document.documentElement.classList.add("hj-casa");
+    document.documentElement.setAttribute("data-theme","light");
+    const tc=document.querySelector('meta[name="theme-color"]'); if(tc) tc.content="#f7f7f5";
+  }catch(e){}
+}
+function pLEntradaFim(){
+  try{
+    if(!ui.pLent) return;
+    if(!ui.pLent.casa) document.documentElement.classList.remove("hj-casa");
+    if(ui.pLent.tema) document.documentElement.setAttribute("data-theme", ui.pLent.tema);
+    ui.pLent=null;
+  }catch(e){}
+}
+if(typeof authBox==="function"){
+  const pLAuthBase = authBox;
+  authBox = function(html){ pLEntradaClara(); return pLAuthBase.apply(this, arguments); };
+}
+if(typeof authClose==="function"){
+  const pLFechaBase = authClose;
+  authClose = function(){ const r=pLFechaBase.apply(this, arguments); pLEntradaFim(); return r; };
+}
+/* ---------- 3. Celular ---------- */
+(function(){
+  if(document.getElementById("pL-css")) return;
+  const st=document.createElement("style"); st.id="pL-css";
+  st.textContent = ".pL-leitura{margin:14px 0 0;font-size:12.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:8px}"
+  /* a barra de cima quebra em duas linhas e as abas rolam de lado, em vez de ficarem cortadas */
+  + "@media (max-width:700px){"
+  + " body header.top,body.hj-shell header.top{flex-wrap:wrap!important;row-gap:6px!important;padding-left:10px!important;padding-right:10px!important}"
+  + " body header.top>span:first-child{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis}"
+  + " body header.top .hj-tabs,body.hj-shell header.top .hj-tabs{order:20;flex:1 0 100%!important;max-width:100%;overflow-x:auto;justify-content:flex-start;scrollbar-width:none;margin:0!important}"
+  + " body header.top .hj-tabs::-webkit-scrollbar{display:none}"
+  + " body.hj-shell header.top .search{flex:1 1 60px!important;min-width:0}"
+  + " body header.top .hj-pessoa,body header.top .hj-recw{flex:none}"
+  /* a janela do caso (e qualquer outra) cabe na tela */
+  + " body #modalRoot .modal{width:auto!important;min-width:0!important;max-width:calc(100vw - 14px)!important;box-sizing:border-box}"
+  + " #modalRoot .modal .cb-form{grid-template-columns:minmax(0,1fr)}"
+  + " #modalRoot .modal table{display:block;overflow-x:auto;max-width:100%}"
+  + " #modalRoot .modal *{min-width:0;max-width:100%;box-sizing:border-box}"
+  /* texto longo passa a quebrar em vez de passar da borda */
+  + " body.hj-shell #content,body #content{overflow-x:hidden}"
+  + " .hj-wrap,.hj-cd,.hj-x,.hj-tx,.hj-n,.hj-mu,.pJ-tx b,.pJ-p{overflow-wrap:anywhere;word-break:break-word}"
+  + " .hj-lista>li{flex-wrap:wrap}.hj-lista>li>.hj-x{flex:1 1 140px;min-width:0}"
+  + " .app,.app>*{min-width:0;max-width:100%}"
+  /* grades de duas colunas que viram uma só precisam de minmax(0,1fr): sem isso a coluna fica do tamanho do conteúdo e estoura */
+  + " .p76-2col,.p60-2col,.p60-3col{grid-template-columns:minmax(0,1fr)!important}"
+  + " .p76-bl,.p76-h,.p76-tl,.p76-tl *{min-width:0;max-width:100%}"
+  + " .p76-h{flex-wrap:wrap}"
+  + " .hj-acoes,.hj-linha,.pJ-linha,.pJ-links,.p64-head,.hj-n{flex-wrap:wrap}"
+  + " .hj-b,.hj-l,.btn{max-width:100%}"
+  + " .hj-mais,.hje-dica{max-width:100%;min-width:0}"
+  + "}";
+  document.head.appendChild(st);
+})();
+/* ================= fim do Pacote L · TRÊS CONSERTOS ================= */
 /* ================= INÍCIO ================= */
 render();
 updUndo();
