@@ -20115,6 +20115,65 @@ try{ if(typeof P65_NOVIDADES!=="undefined" && !P65_NOVIDADES.some(n=>n.id==="p80
   {id:"p73", pacote:73, data:"2026-12-01", para:"todos", telas:["dia"], titulo:"Visual claro em todas as telas", mudou:"O Mapa abre na Folha clara (papel claro, cartões brancos, verde M&P) em todas as telas, para todos. O escuro antigo (Vidro, com as araucárias) continua como escolha pessoal.", usar:"Quem preferir o escuro: ⋯ › Minha aparência › Vidro M&P (só para você). Tema claro/escuro continua no botão ⋯.", importa:"Uma cara só para o Mapa inteiro, legível em qualquer tela."}
 ); } }catch(e){}
 /* ================= fim do Pacote 80 · AUTONOMIA DA ELLEN ================= */
+/* ================= Pacote A · PALETA CALMA NO MIOLO DAS TELAS (Rodada F, 01/12/2026, modo teste) =================
+   Só CSS, só na Folha (body.hj-shell). O texto vermelho, os chips coloridos e pretos e os títulos de coluna laranja passam
+   para o padrão da Folha: tinta normal ou cinza, chips com borda fina, filtro ativo em petróleo claro. O vermelho fica
+   só para o que é atraso ou prazo de verdade, e como ponto pequeno ou borda fina, não como texto inteiro.
+   Nada grava; nenhuma seção, campo ou permissão. */
+(function(){
+  if(document.getElementById("pA-css")) return;
+  const dot = "content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--danger);margin-right:5px;vertical-align:middle;flex:none";
+  const css = ""
+  /* títulos de coluna do quadro (Tarefas, Casos, Roteiros, Ideias): sem cor, sem caixa alta */
+  + "body.hj-shell .kb-col header{text-transform:none!important;letter-spacing:0!important;font-size:13px!important;font-weight:600!important;color:var(--fg)!important}"
+  + "body.hj-shell .st-pendente,body.hj-shell .st-andamento,body.hj-shell .st-concluida{color:var(--fg)!important}"
+  + "body.hj-shell .kcol header .sn{display:none}"
+  /* datas vencidas e dias parado: tinta normal; o atraso vira ponto */
+  + "body.hj-shell .kb-dates .late,body.hj-shell .tf-d.late,body.hj-shell .kb-d.late,body.hj-shell .p79-f.venc{color:var(--fg)!important;font-weight:600!important}"
+  + "body.hj-shell .kb-dates .late:before{" + dot + "}"
+  /* etiquetas: todas com a mesma borda fina; a urgente e a 'sem contrato' ganham o ponto */
+  + "body.hj-shell .etq{color:var(--muted)!important;border-color:var(--line)!important;background:transparent!important;text-transform:none!important;letter-spacing:0!important;font-weight:500!important;font-size:11px!important}"
+  + "body.hj-shell .etq.u{color:var(--fg)!important}body.hj-shell .etq.u:before{" + dot + "}"
+  + "body.hj-shell .etq.p69-sc{color:var(--muted)!important}"
+  /* chip Atrasadas: pílula cinza; ligado, petróleo claro */
+  + "body.hj-shell .p69-chip b{background:var(--surface-2)!important;color:var(--fg)!important}"
+  + "body.hj-shell .p69-chip.on{border-color:var(--accent)!important;color:var(--accent)!important;background:var(--accent-soft)!important}"
+  + "body.hj-shell .p69-chip.on b{background:var(--accent)!important;color:var(--accent-fg,#fff)!important}"
+  /* contadores vermelhos e amarelos (Fluxos, Roteiros, Ideias, Atendimentos) */
+  + "body.hj-shell .count.r,body.hj-shell .count.w,body.hj-shell .fchip .count{background:var(--surface-2)!important;color:var(--muted)!important}"
+  /* chip preto do filtro ativo (Fluxos, Roteiros, Painel e dados, Ideias) */
+  + "body.hj-shell .fchip{font-weight:500!important;font-size:13px!important;padding:5px 12px!important}"
+  + "body.hj-shell .fchip.on{background:var(--accent-soft)!important;color:var(--accent)!important;border-color:var(--accent)!important}"
+  /* passos dos fluxos: número e tipo sem cor por tipo */
+  + "body.hj-shell .srow{--tc:var(--muted)}body.hj-shell .sn{background:var(--surface-2)!important;color:var(--fg)!important;border-color:var(--line)!important}"
+  + "body.hj-shell .skind{color:var(--muted)!important}"
+  /* botão roxo de ideia */
+  + "body.hj-shell .btn.idea{background:var(--accent)!important;border-color:var(--accent)!important;color:var(--accent-fg,#fff)!important}"
+  /* Prazos: 'vencido há N dias' em tinta normal com ponto; borda esquerda fina */
+  + "body.hj-shell .crit .pz-pill,body.hj-shell .crit .pz-when span,body.hj-shell .warn .pz-pill,body.hj-shell .warn .pz-when span{color:var(--fg)!important;font-weight:600!important}"
+  + "body.hj-shell .crit .pz-when span:before{" + dot + "}"
+  + "body.hj-shell .pz-row2{border-left-width:2px!important}"
+  /* Protocolo · confirmação de hoje: a lista 'Sem confirmação' em tinta normal, com ponto */
+  + "body.hj-shell .pc-sem{color:var(--fg)!important;font-weight:600!important}body.hj-shell .pc-sem:before{" + dot + "}"
+  + "body.hj-shell .pc-faixa.crit{border-left-color:var(--line)!important}"
+  /* Lembretes: atrasado em tinta normal com ponto; Excluir em cinza */
+  + "body.hj-shell .lm-row.atras .lm-tit{color:var(--fg)!important}body.hj-shell .lm-row.atras .lm-tit:before{" + dot + "}"
+  + "body.hj-shell .lnk.danger{color:var(--muted)!important}body.hj-shell .lnk.danger:hover{color:var(--danger)!important}"
+  /* Central e Equipe: números de atraso em tinta normal com ponto (as cores por pessoa saem no Pacote C) */
+  + "body.hj-shell .p49-ruim{color:var(--fg)!important;font-weight:600!important}body.hj-shell td.p49-ruim:before,body.hj-shell small.p49-ruim:before{" + dot + "}"
+  + "body.hj-shell .p44-late{color:var(--muted)!important;font-style:normal!important}"
+  + "body.hj-shell .hja-late{color:var(--fg)!important}"
+  /* Cobranças: 'Prescrição em até 90 dias' e etiquetas de alerta em tinta normal */
+  + "body.hj-shell .cb-t.r,body.hj-shell .cb-t.w{color:var(--fg)!important;background:var(--surface-2)!important;border-color:var(--line)!important}body.hj-shell .cb-t.r:before{" + dot + "}"
+  /* Painel e dados: Fecharam / Não fecharam sem verde e vermelho */
+  + "body.hj-shell .ind.al b{color:var(--fg)!important}"
+  /* Agenda: pontinhos vermelhos nos dias e etiqueta 'prazo' em tom calmo */
+  + "body.hj-shell .cal-fat{background:var(--muted)!important}"
+  /* aviso tracejado amarelo (WhatsApp 9955) */
+  + "body.hj-shell .p28-sig{border-color:var(--line)!important;background:var(--surface-2)!important;color:var(--muted)!important}";
+  const st=document.createElement("style"); st.id="pA-css"; st.textContent=css; document.head.appendChild(st);
+})();
+/* ================= fim do Pacote A · PALETA CALMA ================= */
 /* ================= INÍCIO ================= */
 render();
 updUndo();
