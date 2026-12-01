@@ -20115,6 +20115,67 @@ try{ if(typeof P65_NOVIDADES!=="undefined" && !P65_NOVIDADES.some(n=>n.id==="p80
   {id:"p73", pacote:73, data:"2026-12-01", para:"todos", telas:["dia"], titulo:"Visual claro em todas as telas", mudou:"O Mapa abre na Folha clara (papel claro, cartões brancos, verde M&P) em todas as telas, para todos. O escuro antigo (Vidro, com as araucárias) continua como escolha pessoal.", usar:"Quem preferir o escuro: ⋯ › Minha aparência › Vidro M&P (só para você). Tema claro/escuro continua no botão ⋯.", importa:"Uma cara só para o Mapa inteiro, legível em qualquer tela."}
 ); } }catch(e){}
 /* ================= fim do Pacote 80 · AUTONOMIA DA ELLEN ================= */
+/* ================= Pacote 90 · ENCERRAMENTO DO CASO: LISTA DE CONFERÊNCIA E PEDIDO DE INDICAÇÃO (Rodada E, item 17, 01/12/2026, modo teste) =================
+   Quando o caso está numa etapa final (Concluído ou Não fechou) ou é movido para ela, o caso aberto mostra a "Lista de
+   encerramento": honorários finais acertados · valores repassados ao cliente · originais devolvidos · pasta arquivada ·
+   prazos zerados (esta última conferida pelo Mapa: nenhum prazo aberto ligado ao caso). Cada item marcado grava quem e
+   quando (campo novo "encerramento" no caso). Ao marcar o último, nasce a tarefa para a Ellen "Pedir indicação, avaliação
+   ou feedback" (+10 dias úteis) e aparece o campo "Feedback do cliente": o que ela registrar vai para o histórico do
+   cliente (ficha da pessoa, Pacote 28) e para o caso, e conclui a tarefa. Nada grava sozinho fora desses cliques. */
+const P90_ITENS=[["honorarios","Honorários finais acertados"],["repasse","Valores repassados ao cliente (ou nada a repassar)"],["originais","Documentos originais devolvidos"],["pasta","Pasta arquivada (05 Encerrado)"],["prazos","Prazos zerados (nenhum prazo aberto ligado ao caso)"]];
+function p90Final(c){ try{ if(csFim(c)) return true; const col=esColDe(c); return !!(col && (col.fim || /conclu|não fechou|nao fechou/i.test(col.nome||""))); }catch(e){ return false; } }
+function p90PrazosAbertos(c){ return pzAll().filter(p=>!p.done && (p.casoId===c.id)); }
+function p90Enc(c){ if(!c.encerramento || typeof c.encerramento!=="object") c.encerramento={itens:{}}; if(!c.encerramento.itens) c.encerramento.itens={}; return c.encerramento; }
+function p90Completo(c){ const E=p90Enc(c); return P90_ITENS.every(([k])=>k==="prazos" ? (!!E.itens.prazos || !p90PrazosAbertos(c).length) : !!E.itens[k]); }
+function p90Html(c){
+  const E=p90Enc(c); const ab=p90PrazosAbertos(c); const completo=p90Completo(c); const fb=(E.feedback||null);
+  return `<div class="cb-sec p90-sec" id="p90Sec"><h4 style="margin:0 0 6px">Lista de encerramento ${completo?`<span class="p90-ok">completa${E.em?" · "+esc(fmtIso(E.em)):""}</span>`:`<span class="muted" style="font-weight:400">· confira os 5 itens antes de arquivar</span>`}</h4>
+    <ul class="p90-lista">${P90_ITENS.map(([k,n])=>{ const v=E.itens[k]; const auto=(k==="prazos" && !ab.length); return `<li><label class="check"><input type="checkbox" data-p90="item" data-id="${c.id}" data-k="${k}" ${v||auto?"checked":""} ${auto?"disabled":""}> ${esc(n)}</label>${v?`<small class="muted">${esc(v.quem||"")} · ${esc(fmtIso(v.em||""))}</small>`:auto?`<small class="muted">conferido pelo Mapa</small>`:(k==="prazos"?`<small class="p90-aviso">${ab.length} prazo${ab.length>1?"s":""} aberto${ab.length>1?"s":""} ligado${ab.length>1?"s":""} ao caso</small>`:"")}</li>`; }).join("")}</ul>
+    ${completo?`<div class="p90-fb"><b>Feedback do cliente</b>${fb?`<div class="muted" style="margin-top:4px">${esc(fb.txt||"")} <small>· ${esc(fb.quem||"")} ${esc(fmtIso(fb.em||""))}</small></div>`:`<div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"><input class="inp" id="p90Fb" placeholder="Indicação, avaliação ou feedback que o cliente deu" style="flex:1 1 240px"><button class="btn sm primary" data-p90="fb" data-id="${c.id}">Registrar no histórico do cliente</button></div><div class="muted" style="font-size:12px;margin-top:4px">A tarefa "Pedir indicação, avaliação ou feedback" foi criada para a Ellen (+10 dias úteis).</div>`}</div>`:""}</div>`;
+}
+function p90Montar(c){
+  const root=$("#modalRoot .modal"); if(!root || root.querySelector("#p90Sec") || !p90Final(c)) return;
+  const ref=root.querySelector("#p57Sec") || root.querySelector(".cb-form"); if(!ref) return;
+  ref.insertAdjacentHTML("beforebegin", p90Html(c));
+}
+const p90ModalBase = csModal;
+csModal = function(c, pre){ p90ModalBase.apply(this, arguments); try{ if(c && c.id) p90Montar(csGet(c.id)||c); }catch(e){ console.warn("p90", e); } };
+document.addEventListener("change", e=>{
+  const t=e.target; if(!t || !t.matches || !t.matches('input[data-p90="item"]')) return;
+  const c=csGet(t.dataset.id); if(!c) return; const k=t.dataset.k; snap(); const E=p90Enc(c);
+  if(t.checked) E.itens[k]={quem:ui.me||"?", em:isoDia()}; else delete E.itens[k];
+  logA((t.checked?"marcou":"desmarcou")+" “"+(P90_ITENS.find(x=>x[0]===k)||["",""])[1]+"” no encerramento de “"+(c.titulo||"")+"”");
+  if(p90Completo(c) && !E.em){
+    E.em=isoDia(); E.quem=ui.me||"?";
+    if(!tfAll().some(x=>x.caso===c.id && x.origem==="p90-feedback")) tfAll().push({id:uid(), t:Date.now(), quem:ui.me||"?", txt:"Pedir indicação, avaliação ou feedback ao cliente: "+(c.titulo||""), area:c.area||"", resp:"Ellen", prio:"", dataComp:isoDia(), data:(typeof agUteis==="function")?agUteis(isoDia(),10):isoDia(), pessoa:c.pessoa||"", caso:c.id, status:"pendente", done:false, obs:"Criada ao completar a lista de encerramento. Registre a resposta no caso (Feedback do cliente).", origem:"p90-feedback"});
+    if(!Array.isArray(c.registros)) c.registros=[];
+    c.registros.push({id:uid(), t:Date.now(), quem:ui.me||"?", txt:"Lista de encerramento completa (honorários, repasse, originais, pasta, prazos)", tipoAnd:"andamento", data:isoDia(), link:"", ve:"todos"});
+    toast("Encerramento conferido. Tarefa criada para a Ellen pedir indicação, avaliação ou feedback.");
+  }
+  save(); try{ closeModal(); csModalEs(c); }catch(x){ render(); }
+});
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest('[data-p90="fb"]'); if(!b) return;
+  e.preventDefault(); e.stopPropagation();
+  const c=csGet(b.dataset.id); if(!c) return; const txt=(($("#p90Fb")||{}).value||"").trim(); if(!txt){ toast("Escreva o que o cliente disse."); return; }
+  snap(); const E=p90Enc(c); E.feedback={txt, quem:ui.me||"?", em:isoDia()};
+  const p=c.pessoa?psGet(c.pessoa):null; if(p){ if(!Array.isArray(p.hist)) p.hist=[]; p.hist.push({id:uid(), t:Date.now(), quem:ui.me||"?", data:isoDia(), tipo:"Feedback", txt:"Encerramento de “"+(c.titulo||"")+"”: "+txt}); }
+  if(!Array.isArray(c.registros)) c.registros=[];
+  c.registros.push({id:uid(), t:Date.now(), quem:ui.me||"?", txt:"Feedback do cliente registrado: "+txt, tipoAnd:"andamento", data:isoDia(), link:"", ve:"todos"});
+  tfAll().filter(x=>x.caso===c.id && x.origem==="p90-feedback" && !x.done).forEach(x=>{ x.done=true; x.status="concluida"; x.doneEm=Date.now(); x.doneBy=ui.me||"?"; });
+  logA("registrou o feedback do cliente no encerramento de “"+(c.titulo||"")+"”");
+  save(); try{ closeModal(); csModalEs(c); }catch(x){ render(); }
+  toast("Registrado no histórico do cliente e no caso.");
+}, true);
+/* ao mover para a etapa final: lembrete da lista */
+const p90MoverBase = esMover;
+esMover = function(c, destId){ const antes=c&&c.coluna; const r=p90MoverBase.apply(this, arguments); try{ const c2=csGet(c.id)||c; if(c2 && c2.coluna!==antes && p90Final(c2) && !p90Completo(c2)) toast("Caso na etapa final: abra o caso e confira a lista de encerramento (5 itens)."); }catch(e){} return r; };
+(function(){ const st=document.createElement("style"); st.id="p90css"; st.textContent=`
+.p90-lista{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}.p90-lista li{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.p90-ok{font-size:12px;font-weight:500;color:var(--accent)}.p90-aviso{color:var(--danger)}
+.p90-fb{margin-top:10px;padding:8px 10px;border:1px dashed var(--line);border-radius:8px;font-size:13px}
+`; document.head.appendChild(st); })();
+/* ================= fim do Pacote 90 · ENCERRAMENTO DO CASO ================= */
 /* ================= INÍCIO ================= */
 render();
 updUndo();
