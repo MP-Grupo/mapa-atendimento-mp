@@ -20016,6 +20016,105 @@ if(ACT && ACT.tfDone2){ const p79DoneBase=ACT.tfDone2; ACT.tfDone2=PACT.tfDone2=
 .p79-f.venc{color:var(--danger);font-weight:600}
 `; document.head.appendChild(st); })();
 /* ================= fim do Pacote 79 · TAREFA MAIS CLARA ================= */
+/* ================= Pacote 80 · COMO TRABALHAMOS · PÁGINA "AUTONOMIA DA ELLEN" (Rodada E, item 7, 30/11/2026, modo teste) =================
+   Página nova em Manuais e método › Autonomia da Ellen (e botão em Como trabalhamos), em três colunas:
+   faz sozinha com supervisão · prepara e o Gabriel aprova · nunca. Cada item diz onde isso acontece no Mapa.
+   Embaixo, "Registrado pela Ellen": o que ela fez sozinha fica no histórico de cada caso e no Histórico do Painel; a página
+   mostra os últimos registros dela, para o Gabriel acompanhar (a Ellen também vê a própria lista). O texto é do código
+   (como as etapas do Como trabalhamos); muda com ficha. Nada grava; nenhuma seção nova, nenhuma permissão. */
+const P80_COLS = [
+  {k:"sozinha", t:"Faz sozinha, com supervisão", s:"Tudo fica registrado no caso; o Gabriel acompanha pela Central, pelo histórico do caso e pelo Fechar o dia.", itens:[
+    ["Cadastrar cliente e caso novo", "Cliente novo do WhatsApp ou + Criar"],
+    ["Criar a pasta padrão do cliente no Drive e anotar o link no caso", "caso › Pasta"],
+    ["Agendar a consulta, confirmar na véspera e cobrar o sinal", "Agenda e mensagens prontas (Sinal com Pix)"],
+    ["Pedir a lista de documentos da área e cobrar em 3, 5 e 10 dias", "Hoje › 13h30 Documentos"],
+    ["Marcar “Todos os documentos recebidos” quando o último chegar", "caso › Viabilidade (dispara o prazo do retorno)"],
+    ["Registrar andamento no caso e mandar o Texto de status ao cliente", "caso › Andamento e Texto de status"],
+    ["Enviar as mensagens prontas aprovadas pelo WhatsApp", "caso › Mensagens prontas (o envio fica registrado)"],
+    ["Preparar contrato, procuração e boleto pelo modelo, com o valor que o Gabriel definiu", "Hoje › 15h Contratos"],
+    ["Montar o pacote de passagem ao jurídico (9 itens) e passar quando estiver completo", "caso › Passar ao jurídico"],
+    ["Avisar o cliente depois de cada protocolo", "Hoje › 8h45 Prazos (Avisar clientes dos protocolos)"],
+    ["Avisar o Alan sobre prazo sem baixa e conferir os prazos do dia às 17h", "prazo › Avisar o Alan; Hoje › 17h Conferência"],
+    ["Lembrar clientes de consultas, retornos e audiências com 3 dias ou mais", "Hoje › 11h Lembretes"],
+    ["Registrar contato com devedor nas cobranças do Grupo", "Cobranças › registrar no histórico"],
+    ["Fechar o dia: feito, pendente, travado e amanhã", "Hoje › Encerrar o dia (vai ao Gabriel como recado)"]
+  ]},
+  {k:"aprova", t:"Prepara, e o Gabriel aprova", s:"Ela deixa pronto e pergunta pelo Mapa (Perguntar ao Gabriel, no caso); nada sai antes do ok.", itens:[
+    ["Valor de honorários, consulta, desconto ou parcelamento do sinal", "caso › Perguntar ao Gabriel"],
+    ["Passar ao jurídico com item faltando", "só o Gabriel libera, escrevendo o motivo"],
+    ["Resposta a dúvida jurídica do cliente", "sobe para quem conduz o caso; ela responde com o status pronto"],
+    ["Encerrar um caso ou mover para Não fechou", "caso › etapa, com o ok do Gabriel"],
+    ["Acordo ou proposta em cobrança fora do limite do credor", "Cobranças › alçada por credor"],
+    ["Texto novo ou mudança nas mensagens prontas e nas sequências de tarefas", "Biblioteca e Modelos (o Gabriel aprova o conteúdo)"],
+    ["Compromisso na agenda do Gabriel fora do padrão (horário, local, duração)", "Agenda › confirmar com ele"],
+    ["Documento ou informação do cliente pedida por terceiro", "perguntar antes; nunca por mensagem"]
+  ]},
+  {k:"nunca", t:"Nunca", s:"Mesmo com pedido do cliente, pressa ou ausência do Gabriel.", itens:[
+    ["Protocolar ou dar baixa em prazo no eproc", "só o responsável do prazo"],
+    ["Dar parecer, chance de êxito, valor ou prazo ao cliente", "regra de todas as etapas"],
+    ["Excluir caso, pessoa, prazo ou tarefa de outra pessoa", "papel equipe não exclui"],
+    ["Validar ou mandar peça sem revisão de quem conduz", "produção é do Alan, do Evaldo ou do Gabriel"],
+    ["Enviar mensagem automática ou fora das mensagens aprovadas", "toda mensagem passa pela pessoa"],
+    ["Pedir, anotar ou guardar senha, código do eProc ou dados de cartão", "regra do Mapa"],
+    ["Mudar permissões, aparência da equipe ou os dados do Painel e dados", "só o Gabriel"],
+    ["Prometer resultado, data de decisão ou devolução de valores", "quem conduz fala com o cliente nesses momentos"]
+  ]}
+];
+function p80Registros(){
+  const out=[];
+  try{ csAll().forEach(c=>(Array.isArray(c.registros)?c.registros:[]).forEach(r=>{ if(r && r.quem==="Ellen") out.push({t:r.t||0, data:r.data||"", txt:String(r.txt||r.relato||""), caso:c}); })); }catch(e){}
+  return out.sort((a,b)=>(b.t||0)-(a.t||0)).slice(0,15);
+}
+function p80Titulo(c){ try{ return (typeof p60Titulo==="function") ? p60Titulo(c, c.titulo) : (c.titulo||""); }catch(e){ return c.titulo||""; } }
+function p80View(){
+  const master=(typeof souMasterReal==="function") ? souMasterReal() : ui.papel==="master";
+  const eu=ui.me||"";
+  const cols=P80_COLS.map(col=>`<section class="p80-col p80-${col.k}"><h2>${esc(col.t)}</h2><p class="muted">${esc(col.s)}</p><ol>${col.itens.map(([a,b])=>`<li><b>${esc(a)}</b><small>${esc(b)}</small></li>`).join("")}</ol></section>`).join("");
+  let reg="";
+  if(master || eu==="Ellen"){
+    const R=p80Registros(); const h=isoDia(); const hoje=R.filter(r=>r.data===h).length;
+    reg=`<section class="p80-reg"><div class="pf-bh"><h3>Registrado pela Ellen</h3><span class="muted">${hoje} hoje · últimos ${R.length}</span></div>
+      ${R.length?`<ul class="hj-lista">${R.map(r=>`<li><span class="hj-h">${esc(fmtIso(r.data)||"")}</span><span class="hj-x">${esc(r.txt.slice(0,140))} <span class="hj-mu">· ${esc(p80Titulo(r.caso).slice(0,40))}</span></span><button class="hj-l" data-act="csAbrir" data-id="${r.caso.id}">Abrir</button></li>`).join("")}</ul>`:`<div class="muted">Nenhum registro da Ellen nos casos ainda.</div>`}
+      <p class="muted" style="font-size:12.5px;margin:8px 0 0">Tudo o que ela faz sozinha entra no histórico do caso (visível a todos) e no Painel e dados › Histórico. A Central de controle mostra a semana dela.</p></section>`;
+  }
+  return `<div class="phead"><div><div class="crumb">Como trabalhamos › Autonomia da Ellen</div><h1>Autonomia da Ellen</h1><p>O que a Ellen faz sozinha, o que prepara para o Gabriel aprovar e o que nunca faz. Vale a partir de 07/12/2026, quando ela passa a trabalhar o dia inteiro no Mapa.</p></div><div class="row" style="gap:8px"><button class="btn" data-go="comotrab">Como trabalhamos</button>${master?`<button class="btn" data-go="controle">Central de controle</button>`:""}</div></div>
+    <div class="p80-grid">${cols}</div>${reg}`;
+}
+try{ Object.assign(P64_CRUMB, {autonomia:"Como trabalhamos › Autonomia da Ellen"}); const p80TelasBase=p64Telas; p64Telas=function(){ return p80TelasBase().concat(["autonomia"]); }; }catch(e){}
+try{ const g=HJ_MENU.find(x=>x[0]==="Manuais e método"); if(g && !g[1].some(i=>i[2]==="autonomia")){ const i=g[1].findIndex(x=>x[2]==="comotrab"); g[1].splice(i<0?0:i+1, 0, ["Autonomia da Ellen","go","autonomia"]); } }catch(e){}
+if(typeof R2_VIEWS!=="undefined") R2_VIEWS.autonomia=p80View;
+const p80RenderBase = render;
+render = function(){
+  const r=p80RenderBase.apply(this, arguments);
+  try{
+    if(ui.view==="autonomia"){ const c=$("#content"); if(c && !c.querySelector(".p80-grid")){ c.innerHTML=p80View(); if(typeof p64Montar==="function") p64Montar("autonomia"); } const te=$("#hjTela"); if(te) te.textContent="Autonomia da Ellen"; }
+    if(ui.view==="comotrab"){ const h=$("#content .p64-head .p64-sec, #content .phead .row"); if(h && !h.querySelector('[data-go="autonomia"]')) h.insertAdjacentHTML("afterbegin", `<button class="btn" data-go="autonomia">Autonomia da Ellen</button>`); }
+  }catch(e){ console.warn("p80", e); }
+  return r;
+};
+(function(){ const st=document.createElement("style"); st.id="p80css"; st.textContent=`
+.p80-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:8px}
+.p80-col{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:14px 16px}
+.p80-col h2{font-size:16px;margin:0 0 4px}.p80-col > p{margin:0 0 10px;font-size:13px}
+.p80-col ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px}
+.p80-col li b{display:block;font-weight:500;font-size:14px;line-height:1.3}.p80-col li small{display:block;color:var(--muted);font-size:12px}
+.p80-sozinha{border-top:3px solid var(--accent)}.p80-aprova{border-top:3px solid var(--warn,#c9a227)}.p80-nunca{border-top:3px solid var(--danger)}
+.p80-reg{margin-top:16px;border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:14px 16px}
+.p80-reg .hj-lista{margin:0}
+@media (max-width:1000px){.p80-grid{grid-template-columns:1fr}}
+`; document.head.appendChild(st); })();
+/* O que mudou (Pacote 65): as novidades da Rodada E, uma por pacote */
+try{ if(typeof P65_NOVIDADES!=="undefined" && !P65_NOVIDADES.some(n=>n.id==="p80")){ P65_NOVIDADES.unshift(
+  {id:"p80", pacote:80, data:"2026-12-01", para:"todos", telas:["comotrab","autonomia"], titulo:"Como trabalhamos · Autonomia da Ellen", mudou:"Página nova em Manuais e método: o que a Ellen faz sozinha (com supervisão), o que prepara para o Gabriel aprovar e o que nunca faz, com o lugar de cada coisa no Mapa, e a lista do que ela registrou nos casos.", usar:"Manuais e método › Autonomia da Ellen, ou o botão em Como trabalhamos.", importa:"A partir de 07/12 a Ellen trabalha o dia inteiro no Mapa; a página é o combinado por escrito."},
+  {id:"p79", pacote:79, data:"2026-12-01", para:"todos", telas:["dia","tarefas"], titulo:"Tarefa mais clara", mudou:"As duas datas (compromisso → fatal, fatal em vermelho quando vence) também nas linhas da Hoje; quem criou a tarefa recebe um recado quando outra pessoa conclui, por qualquer caminho (Feito da Hoje, arrastar, janela, Avisei).", usar:"Nada a fazer; o chip Atrasadas continua em Tarefas.", importa:"Ninguém mais conclui tarefa dos outros sem a pessoa saber."},
+  {id:"p78", pacote:78, data:"2026-12-01", para:"todos", telas:["gestao","casos"], titulo:"Mensagens prontas: campos automáticos, prévia e 3 versões", mudou:"Oito mensagens novas (andamento, posso falar com o Dr. Gabriel, não é golpe, valor da consulta, lista de documentos, ficha de triagem, sinal com Pix, o jurídico vai conduzir); campos {{cliente}}, {{data}}, {{hora}}, {{local}}, {{processo}}, {{documentos}} e {{responsavel}}; prévia do WhatsApp; aviso de campo escrito errado; até 3 versões que se alternam.", usar:"No caso aberto: Mensagens prontas para este caso › Ver, Copiar ou WhatsApp (o envio é seu e fica registrado). Na Biblioteca: Prévia, Versões e os campos.", importa:"Mensagem certa, com os dados do caso, sem digitar; as com valor a definir ficam só com o Gabriel até ele preencher."},
+  {id:"p77", pacote:77, data:"2026-12-01", para:"todos", telas:["casos","dia"], titulo:"Perguntar ao Gabriel dentro do caso", mudou:"Seção nova no caso: escreva a dúvida e até três opções; vira DE1, DE2… nas Decisões de hoje do Gabriel. A resposta volta ao caso e você recebe um recado.", usar:"Caso aberto › Perguntar ao Gabriel › Enviar. O Gabriel responde na Hoje dele ou dentro do caso.", importa:"Dúvida registrada no lugar certo, com resposta rastreável, sem WhatsApp."},
+  {id:"p76", pacote:76, data:"2026-12-01", para:["Ellen"], telas:["dia"], titulo:"Hoje da Ellen em blocos do dia", mudou:"A aba Durante o dia virou uma linha do tempo: 8h30 Abrir, 8h45 Prazos, 9h30 WhatsApp, 11h Lembretes, 13h30 Documentos, 15h Contratos, 15h30 Grupo M&P, 16h30 Dúvidas e passagem, 17h Conferência de prazos, 17h30 Fechar o dia. Cada bloco traz os cartões, as tarefas e as réguas que caem nele, com o contador de feitos.", usar:"O bloco da hora fica aberto; clique no cabeçalho para abrir os outros. Visual clássico volta ao formato antigo só no seu aparelho.", importa:"O dia inteiro no Mapa, na ordem em que você trabalha."},
+  {id:"p75", pacote:75, data:"2026-12-01", para:"todos", telas:["prazos"], titulo:"Avisar o Alan no prazo e Importar o mês em .xls", mudou:"Botão Avisar o Alan no cartão da semana, no card completo e na janela do prazo (recado + registro no prazo e no caso). Importar a semana ou o mês aceita a planilha .xls do painel do eproc, com prévia e Confirmar.", usar:"Prazos › Protocolo da semana › Avisar o Alan; Importar › arraste o .xls › Ver a prévia › Confirmar.", importa:"Cobrança registrada no lugar certo; o mês inteiro entra de uma vez, sem digitar."},
+  {id:"p74", pacote:74, data:"2026-12-01", para:"todos", telas:["dia"], titulo:"Menu lateral igual em todas as telas", mudou:"A lateral nova vale em toda tela e em qualquer aparência; os itens não mudam mais de lugar ao entrar numa função.", usar:"Nada a fazer.", importa:"Era a queixa nº 1 da Ellen."},
+  {id:"p73", pacote:73, data:"2026-12-01", para:"todos", telas:["dia"], titulo:"Visual claro em todas as telas", mudou:"O Mapa abre na Folha clara (papel claro, cartões brancos, verde M&P) em todas as telas, para todos. O escuro antigo (Vidro, com as araucárias) continua como escolha pessoal.", usar:"Quem preferir o escuro: ⋯ › Minha aparência › Vidro M&P (só para você). Tema claro/escuro continua no botão ⋯.", importa:"Uma cara só para o Mapa inteiro, legível em qualquer tela."}
+); } }catch(e){}
+/* ================= fim do Pacote 80 · AUTONOMIA DA ELLEN ================= */
 /* ================= INÍCIO ================= */
 render();
 updUndo();
