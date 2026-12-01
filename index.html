@@ -20713,6 +20713,373 @@ render = function(){
   new MutationObserver(()=>{ clearTimeout(tm); tm=setTimeout(()=>{ try{ pIAumentar(document.body); }catch(e){} }, 40); }).observe(document.body, {childList:true, subtree:true});
 })();
 /* ================= fim do Pacote I · EDITAR E + NOTA NA TAREFA ================= */
+/* ================= Pacote J · FILA ÚNICA DO DIA E PAINEL AO LADO (Rodada G, 01/12/2026, modo teste) =================
+   A aba "Durante o dia" da Hoje do Gabriel deixa de repetir o mesmo item em vários quadros. Os dois quadros
+   "O que precisa de você hoje" e "Decisões de hoje" viram uma fila só, na ordem de urgência: prazo fatal,
+   decisão, tarefa vencida, caso parado. Clicar num item abre um painel ao lado para resolver ali mesmo:
+   o que é, desde quando, pasta, cartão do caso, eproc, a análise ou a minuta ligada e as opções da decisão.
+   Resolvido um, o próximo abre sozinho, com o contador "3 de 12 resolvidos hoje".
+   A Agenda do dia passa a mostrar só o que tem horário e não repete prazo. Os quadros antigos continuam
+   inteiros dentro de "Ver as listas completas", nada some. Nenhuma seção nova e nenhum campo novo:
+   tudo grava pelos caminhos que já existem (decisão no fechamento, tarefa, prazo, andamento do caso). */
+ui.pJ = ui.pJ || {aberto:"", dia:"", feitos:0, total:0, listas:false, ver:12, filtrando:false, ev:false};
+const PJ_MAX_TF = 10, PJ_MAX_PAR = 10;
+function pJHoje(){ return isoDia(); }
+function pJEu(){ return (typeof hjEu==="function") ? hjEu() : (ui.me||""); }
+function pJGabriel(){ return (typeof p60Gabriel==="function") ? p60Gabriel() : (ui.papel==="master"); }
+function pJNomes(s){ return (typeof p60Nomes==="function") ? p60Nomes(s) : String(s||""); }
+function pJTitulo(c, t){ return (typeof p60Titulo==="function") ? p60Titulo(c, t) : String(t||""); }
+function pJIni(n){ return (typeof p47Ini==="function") ? p47Ini(n) : String(n||"").split(/\s+/).slice(0,2).map(w=>w[0]?w[0].toUpperCase()+".":"").join(" "); }
+function pJPartes(s){ return (typeof p40Partes==="function") ? p40Partes(s) : pJIni(String(s||"").split(/\s[x×]\s/)[0]); }
+function pJDiaNovo(){ const h=pJHoje(); if(ui.pJ.dia!==h){ ui.pJ.dia=h; ui.pJ.feitos=0; ui.pJ.total=0; ui.pJ.ver=12; } }
+/* O total do dia é fechado na primeira conta: resolver um item não aumenta a meta do dia. */
+function pJTotal(F){ pJDiaNovo(); const n=F.length+ui.pJ.feitos; if(!ui.pJ.total || ui.pJ.total<ui.pJ.feitos) ui.pJ.total=n; return ui.pJ.total; }
+/* Uma data escrita no texto da decisão ("fatal 30/11", "até 26/11") vira AAAA-MM-DD para saber se já venceu. */
+function pJDataNoTexto(txt){
+  const m=String(txt||"").match(/\b(\d{2})\/(\d{2})(?:\/(\d{2,4}))?\b/);
+  if(!m) return "";
+  let a = m[3] ? Number(m[3]) : new Date().getFullYear();
+  if(a<100) a+=2000;
+  const mes=Number(m[2]), dia=Number(m[1]);
+  if(mes<1 || mes>12 || dia<1 || dia>31) return "";
+  return a+"-"+m[2]+"-"+m[1];
+}
+function pJVenceu(d){ const iso=pJDataNoTexto(d && d.texto); return (iso && iso < pJHoje()) ? iso : ""; }
+/* Sim/Não só quando a decisão é mesmo uma pergunta de sim ou não. "Validar", "parecer", "definir" e afins pedem abrir antes. */
+function pJSimNao(d){
+  const t=String((d&&d.texto)||"");
+  if(!/\?/.test(t)) return false;
+  return !/(valid\w+|parecer|defin\w+|limite|honor\w+|escolh\w+|qual\b|quanto\b|quais\b|como\b)/i.test(t);
+}
+function pJFila(){
+  const H=pJHoje(), me=pJEu(); const L=[];
+  let PZ=[]; try{ PZ=pzAll().map(pzN); }catch(e){}
+  PZ.filter(p=>!p.done && p.data && p.data<=H && (!p.resp || p.resp===me)).sort((a,b)=>a.data.localeCompare(b.data))
+    .forEach(p=>L.push({id:"pz:"+p.id, k:"pz", obj:p}));
+  const D=(typeof p36Lista==="function") ? p36Lista() : [];
+  D.forEach(d=>L.push({id:"dec:"+d.id, k:"dec", obj:d}));
+  let TF=[]; try{ TF=tfLista().filter(t=>!t.done && t.resp===me && (t.data||t.dataComp) && (t.data||t.dataComp)<H).sort((a,b)=>String(a.data||a.dataComp).localeCompare(String(b.data||b.dataComp))); }catch(e){}
+  TF.slice(0, PJ_MAX_TF).forEach(t=>L.push({id:"tf:"+t.id, k:"tf", obj:t}));
+  let PA=[]; try{ PA=(typeof p55Lista==="function") ? p55Lista() : []; }catch(e){}
+  PA.slice(0, PJ_MAX_PAR).forEach(c=>L.push({id:"par:"+c.id, k:"par", obj:c}));
+  L.sobraTf = Math.max(0, TF.length-PJ_MAX_TF);
+  L.sobraPar = Math.max(0, PA.length-PJ_MAX_PAR);
+  try{ L.outros = PZ.filter(p=>!p.done && p.data && p.data<=H && p.resp && p.resp!==me).length; }catch(e){ L.outros=0; }
+  return L;
+}
+function pJAchar(id){ return pJFila().find(x=>x.id===id) || null; }
+function pJCasoDe(x){
+  if(!x) return null;
+  if(x.k==="dec") return (typeof p36Caso==="function") ? p36Caso(x.obj) : null;
+  if(x.k==="tf") return x.obj.caso ? (csGet(x.obj.caso)||null) : null;
+  if(x.k==="par") return x.obj;
+  if(x.k==="pz") return (typeof p35CasoDe==="function") ? (p35CasoDe(x.obj)||null) : null;
+  return null;
+}
+function pJPasta(x, c){
+  if(x.k==="dec"){ const a=(typeof p53Acao==="function")?p53Acao(x.obj):null; const p=(c&&c.pastaUrl) || (a && typeof p53Pasta==="function" ? p53Pasta(a.link) : ""); if(p) return p; }
+  if(x.k==="pz"){ const u=(typeof protUrl==="function") ? protUrl((x.obj.prot||{}).pasta) : ""; if(u) return u; }
+  try{ if(c && typeof esPastaDe==="function") return esPastaDe(c)||""; }catch(e){}
+  return (c&&c.pastaUrl)||"";
+}
+function pJEproc(x, c){
+  try{
+    if(x.k==="pz") return protEprocUrl(x.obj)||"";
+    if(c && c.processo && typeof protEprocUrl==="function") return protEprocUrl({processo:c.processo, prot:{}})||"";
+  }catch(e){}
+  return "";
+}
+function pJRotulo(x){
+  const o=x.obj;
+  if(x.k==="pz"){
+    const P=o.prot||{}; const venc = o.data<pJHoje();
+    return {tag:"prazo fatal", tit:(P.cod?P.cod+" · ":"")+pJPartes(o.partes), sub:(venc?"venceu "+fmtIso(o.data):"vence hoje")+(o.resp?" · "+o.resp:"")};
+  }
+  if(x.k==="dec"){
+    const c=pJCasoDe(x); const v=pJVenceu(o);
+    return {tag:"decisão", tit:(o.codigo||"D?")+" · "+pJTitulo(c, String(o.texto||"")), sub:(v?"venceu "+fmtIso(v)+" · ":"")+(o.dia?"desde "+fmtIso(o.dia):"")};
+  }
+  if(x.k==="tf"){
+    const dt=o.data||o.dataComp; const p=o.pessoa?psGet(o.pessoa):null;
+    return {tag:"tarefa vencida", tit:pJNomes(String(o.txt||"")), sub:"venceu "+fmtIso(dt)+(p?" · "+pJIni(p.nome):"")};
+  }
+  const d=(typeof p55Dias==="function") ? p55Dias(o) : 0;
+  return {tag:"caso parado", tit:pJIni(esNome(o)||o.rotulo||"?")+" · "+pJTitulo(o, String(o.titulo||"")), sub:"parado há "+d+" dias"};
+}
+function pJCard(){
+  pJDiaNovo();
+  const F=pJFila(); const V=F.slice(0, ui.pJ.ver); const tot=pJTotal(F);
+  const linha=(x)=>{
+    const r=pJRotulo(x);
+    return `<li class="pJ-li k-${x.k}${ui.pJ.aberto===x.id?" on":""}" data-pj="abrir" data-i="${esc(x.id)}" tabindex="0" role="button"><span class="pJ-tag">${esc(r.tag)}</span><span class="pJ-tx"><b>${esc(r.tit)}</b><small>${esc(r.sub)}</small></span><span class="pJ-ir">resolver ›</span></li>`;
+  };
+  const rodape=[
+    F.sobraTf?`mais ${F.sobraTf} tarefa${F.sobraTf>1?"s":""} atrasada${F.sobraTf>1?"s":""} na Faxina`:"",
+    F.sobraPar?`mais ${F.sobraPar} caso${F.sobraPar>1?"s":""} parado${F.sobraPar>1?"s":""} na lista completa`:"",
+    F.outros?`${F.outros} prazo${F.outros>1?"s":""} de outra pessoa vencido${F.outros>1?"s":""} (Protocolo da semana)`:""
+  ].filter(Boolean).join(" · ");
+  return `<div class="hj-cd pJ-cd" id="pJFila"><div class="hj-n">Sua fila de hoje<span class="hj-grow"></span><span>${ui.pJ.feitos} de ${tot} resolvidos hoje</span></div>
+    <div class="pJ-mu">Prazo fatal, decisão, tarefa vencida, caso parado. Clique para resolver no painel ao lado.</div>
+    <ol class="pJ-ol">${V.map(linha).join("")||`<li class="pJ-vazio">Fila limpa. Nada esperando você agora.</li>`}</ol>
+    ${F.length>V.length?`<div class="pJ-rod"><button class="hj-l" data-pj="mais">Mostrar mais ${Math.min(12, F.length-V.length)}</button> <span class="pJ-mu">${V.length} de ${F.length} na fila</span></div>`:""}
+    ${rodape?`<div class="pJ-mu pJ-rod2">${esc(rodape)}</div>`:""}</div>`;
+}
+/* ---------- Painel ao lado ---------- */
+function pJLinks(x, c){
+  const pasta=pJPasta(x, c), ep=pJEproc(x, c);
+  const a=(x.k==="dec" && typeof p53Acao==="function") ? p53Acao(x.obj) : null;
+  const arq=(a && typeof p53EhArquivo==="function" && p53EhArquivo(a.link)) ? p53Url(a.link) : "";
+  const min=(c && c.minutaAgente && c.minutaAgente.url) ? c.minutaAgente.url : ((x.k==="pz" && typeof protUrl==="function") ? protUrl((x.obj.prot||{}).minuta) : "");
+  const principal = /valid\w+ a minuta|minuta/i.test(String((x.obj&&x.obj.texto)||"")) && min ? "min" : (arq ? "arq" : "");
+  const b=[];
+  if(min) b.push(`<a class="pJ-b${principal==="min"?" pri":""}" href="${esc(min)}" target="_blank" rel="noopener">Abrir a minuta</a>`);
+  if(arq) b.push(`<a class="pJ-b${principal==="arq"?" pri":""}" href="${esc(arq)}" target="_blank" rel="noopener">Abrir a análise</a>`);
+  if(pasta) b.push(`<a class="pJ-b" href="${esc(pasta)}" target="_blank" rel="noopener">Abrir a pasta</a>`);
+  if(ep) b.push(`<a class="pJ-b" href="${esc(ep)}" target="_blank" rel="noopener">Abrir no eproc</a>`);
+  if(c) b.push(`<button class="pJ-b${(!min&&!arq&&!principal)?" pri":""}" data-act="csAbrir" data-id="${c.id}">Abrir o cartão do caso</button>`);
+  return b.length ? `<div class="pJ-links">${b.join("")}</div>` : `<div class="pJ-mu">Sem pasta, caso ou link guardado neste item.</div>`;
+}
+function pJCorpoDec(x, c){
+  const d=x.obj; const a=(typeof p53Acao==="function") ? p53Acao(d) : null; const v=pJVenceu(d);
+  const ops = (a && a.opcoes.length) ? `<div class="pJ-sec"><div class="pJ-l">As opções da decisão</div><div class="pJ-ops">${a.opcoes.map(o=>`<button class="pJ-b" data-pj="opt" data-i="${esc(x.id)}" data-o="${esc(o.id)}">${esc(o.id)}) ${esc(o.txt)}</button>`).join("")}<input class="hj-in pJ-obs" id="p53Obs-${d.id}" placeholder="obs (ex.: 20%)"></div></div>` : "";
+  const venceu = v ? `<div class="pJ-venceu"><b>Venceu ${esc(fmtIso(v))} · ainda vale?</b><div class="pJ-mu">Nada é apagado sozinho. Encerrar grava no fechamento que não vale mais; Nova data adia a pergunta.</div><div class="pJ-linha"><button class="pJ-b" data-pj="encerrar" data-i="${esc(x.id)}">Encerrar</button><input class="hj-in pJ-data" type="date" id="p36Data-${d.id}" value="${esc((typeof p36ProxUtil==="function")?p36ProxUtil():pJHoje())}"><button class="pJ-b" data-pj="data" data-i="${esc(x.id)}">Nova data</button></div></div>` : "";
+  const sn = pJSimNao(d) ? `<button class="pJ-b pri" data-pj="sim" data-i="${esc(x.id)}">Sim</button><button class="pJ-b" data-pj="nao" data-i="${esc(x.id)}">Não</button>` : `<span class="pJ-mu">Esta não é pergunta de sim ou não: abra a análise ou a minuta e grave a frase.</span>`;
+  return `${venceu}
+    <div class="pJ-sec"><div class="pJ-l">O que é</div><p class="pJ-p">${esc(String(d.texto||""))}</p>
+      <div class="pJ-mu">${d.dia?"No fechamento desde "+esc(fmtIso(d.dia)):""}${d.caso_titulo?" · "+esc(pJTitulo(c, String(d.caso_titulo))):""}</div></div>
+    ${a&&a.resumo?`<div class="pJ-sec"><div class="pJ-l">Análise do agente</div><p class="pJ-p pJ-res">${esc(a.resumo)}</p></div>`:""}
+    <div class="pJ-sec"><div class="pJ-l">Onde olhar</div>${pJLinks(x, c)}</div>
+    ${ops}
+    <div class="pJ-sec"><div class="pJ-l">Decidir</div>
+      <input class="hj-in" id="p36Txt-${d.id}" placeholder="A decisão numa frase (vai para o fechamento)">
+      <div class="pJ-linha">${sn}<button class="pJ-b" data-pj="gravar" data-i="${esc(x.id)}">Gravar a frase</button></div></div>
+    <div class="pJ-sec"><div class="pJ-l">Delegar</div>
+      <div class="pJ-linha"><select class="hj-sel" id="p36Para-${d.id}">${(typeof P36_DONOS!=="undefined"?P36_DONOS:["Alan","Ellen","Evaldo"]).map(n=>`<option>${n}</option>`).join("")}</select><button class="pJ-b" data-pj="delegar" data-i="${esc(x.id)}">Delegar e criar a tarefa</button><span class="pJ-mu">a frase acima vira o recado</span></div></div>
+    ${v?"":`<div class="pJ-sec"><div class="pJ-l">Nova data</div><div class="pJ-linha"><input class="hj-in pJ-data" type="date" id="p36Data-${d.id}" value="${esc((typeof p36ProxUtil==="function")?p36ProxUtil():pJHoje())}"><button class="pJ-b" data-pj="data" data-i="${esc(x.id)}">Voltar a perguntar nesse dia</button></div></div>`}`;
+}
+function pJCorpoTf(x, c){
+  const t=x.obj; const dt=t.data||t.dataComp; const p=t.pessoa?psGet(t.pessoa):null;
+  const notas=(typeof pINotas==="function") ? pINotas(t) : [];
+  return `<div class="pJ-sec"><div class="pJ-l">O que é</div><p class="pJ-p">${esc(String(t.txt||""))}</p>
+      <div class="pJ-mu">Venceu ${esc(fmtIso(dt))}${p?" · "+esc(pJIni(p.nome)):""}${t.quem&&t.quem!==pJEu()?" · de "+esc(t.quem):""}${t.obs?" · "+esc(String(t.obs).slice(0,120)):""}</div></div>
+    ${notas.length?`<div class="pJ-sec"><div class="pJ-l">Notas (${notas.length})</div><ul class="pJ-notas">${notas.slice().reverse().map(n=>`<li>${esc(n.texto||"")}<small>${esc(n.quem||"?")} · ${esc(fmtT(n.t||0))}</small></li>`).join("")}</ul></div>`:""}
+    <div class="pJ-sec"><div class="pJ-l">Onde olhar</div>${pJLinks(x, c)}</div>
+    <div class="pJ-sec"><div class="pJ-l">Resolver</div><div class="pJ-linha">
+      <button class="pJ-b pri" data-pj="feito" data-i="${esc(x.id)}">Feito</button>
+      <button class="pJ-b" data-pj="editar" data-i="${esc(x.id)}">Editar</button>
+      <button class="pJ-b" data-pj="nota" data-i="${esc(x.id)}">+ Nota</button></div></div>
+    <div class="pJ-sec"><div class="pJ-l">Nova data</div><div class="pJ-linha"><input class="hj-in pJ-data" type="date" id="pJData" value="${esc((typeof p36ProxUtil==="function")?p36ProxUtil():pJHoje())}"><button class="pJ-b" data-pj="tfdata" data-i="${esc(x.id)}">Salvar a data</button></div></div>
+    <div class="pJ-sec"><div class="pJ-l">Delegar</div><div class="pJ-linha"><select class="hj-sel" id="pJPara">${(typeof P36_DONOS!=="undefined"?P36_DONOS:["Alan","Ellen","Evaldo"]).map(n=>`<option>${n}</option>`).join("")}</select><button class="pJ-b" data-pj="tfdelegar" data-i="${esc(x.id)}">Passar para a pessoa</button></div></div>`;
+}
+function pJCorpoPz(x, c){
+  const p=x.obj, P=p.prot||{};
+  return `<div class="pJ-sec"><div class="pJ-l">O que é</div><p class="pJ-p">${esc([P.cod, p.processo, pJPartes(p.partes)].filter(Boolean).join(" · "))}</p>
+      <div class="pJ-mu">Vence ${esc(fmtIso(p.data))}${p.resp?" · "+esc(p.resp):""}${P.classe?" · "+esc(P.classe):""}${P.prazo?" · prazo "+esc(P.prazo):""}</div>
+      ${P.fazer?`<p class="pJ-p">${esc(P.fazer)}</p>`:""}${p.texto?`<p class="pJ-p">${esc(String(p.texto).slice(0,300))}</p>`:""}</div>
+    <div class="pJ-sec"><div class="pJ-l">Onde olhar</div>${pJLinks(x, c)}</div>
+    <div class="pJ-sec"><div class="pJ-l">Protocolei</div>
+      <div class="pJ-linha"><input class="hj-in" id="pJEv" placeholder="Nº do evento (opcional)" inputmode="numeric"><button class="pJ-b pri" data-pj="protok" data-i="${esc(x.id)}">Marcar como protocolado</button></div>
+      <div class="pJ-mu">Grava do mesmo jeito do botão Protocolar do Protocolo da semana, no seu nome.</div></div>`;
+}
+function pJCorpoPar(x, c){
+  const o=x.obj; const d=(typeof p55Dias==="function")?p55Dias(o):0;
+  let ult=null; try{ (o.registros||[]).forEach(r=>{ if(!ult || (r.t||0)>(ult.t||0)) ult=r; }); }catch(e){}
+  return `<div class="pJ-sec"><div class="pJ-l">O que é</div><p class="pJ-p">${esc(pJTitulo(o, String(o.titulo||"")))}</p>
+      <div class="pJ-mu">Parado há ${d} dias${o.area?" · "+esc(o.area):""}${o.resp?" · "+esc(o.resp):""}</div>
+      ${ult?`<p class="pJ-p pJ-res">Último andamento (${esc(fmtT(ult.t||0))}): ${esc(String(ult.txt||ult.relato||"").slice(0,300))}</p>`:`<p class="pJ-mu">Sem andamento registrado.</p>`}</div>
+    <div class="pJ-sec"><div class="pJ-l">Onde olhar</div>${pJLinks(x, c)}</div>
+    <div class="pJ-sec"><div class="pJ-l">Destravar</div>
+      <input class="hj-in" id="pJAnd" placeholder="Escreva o andamento (vai para o histórico do caso)">
+      <div class="pJ-linha"><button class="pJ-b pri" data-pj="andamento" data-i="${esc(x.id)}">Gravar o andamento</button><button class="pJ-b" data-pj="tarefa" data-i="${esc(x.id)}">Virar tarefa para hoje</button></div></div>`;
+}
+function pJPainelHTML(x){
+  const F=pJFila(); const i=F.findIndex(y=>y.id===x.id); const c=pJCasoDe(x); const r=pJRotulo(x);
+  const corpo = x.k==="dec" ? pJCorpoDec(x, c) : x.k==="tf" ? pJCorpoTf(x, c) : x.k==="pz" ? pJCorpoPz(x, c) : pJCorpoPar(x, c);
+  return `<div class="pJ-bg" id="pJBg" data-pj="fechar"></div><aside class="pJ-lado k-${x.k}" id="pJLado" role="dialog" aria-label="Resolver: ${esc(r.tit)}">
+    <header class="pJ-h"><span class="pJ-tag">${esc(r.tag)}</span><span class="pJ-grow"></span>
+      <span class="pJ-cont">${ui.pJ.feitos} de ${pJTotal(F)} resolvidos hoje${i>=0?" · "+(i+1)+"º da fila":""}</span>
+      <button class="pJ-x" data-pj="fechar" aria-label="Fechar">✕</button></header>
+    <h2 class="pJ-tit">${esc(r.tit)}</h2><div class="pJ-sub">${esc(r.sub)}</div>
+    <div class="pJ-corpo">${corpo}</div>
+    <footer class="pJ-f"><button class="hj-l" data-pj="pular" data-i="${esc(x.id)}">Deixar para depois e abrir o próximo</button></footer></aside>`;
+}
+function pJDesenhar(){
+  const a=document.getElementById("pJLado"), bg=document.getElementById("pJBg");
+  if(a) a.remove(); if(bg) bg.remove();
+  if(!ui.pJ.aberto) return;
+  const x=pJAchar(ui.pJ.aberto); if(!x){ ui.pJ.aberto=""; return; }
+  document.body.insertAdjacentHTML("beforeend", pJPainelHTML(x));
+  document.querySelectorAll(".pJ-li").forEach(li=>li.classList.toggle("on", li.dataset.i===ui.pJ.aberto));
+}
+function pJProximo(doId){
+  const F=pJFila();
+  if(!F.length){ ui.pJ.aberto=""; pJDesenhar(); toast("Fila limpa por hoje."); return; }
+  let i=0;
+  if(doId){ const j=F.findIndex(y=>y.id===doId); i = j>=0 ? j : 0; }
+  ui.pJ.aberto=F[Math.min(i, F.length-1)].id;
+  pJDesenhar();
+}
+function pJResolvido(doId){ ui.pJ.feitos++; setTimeout(()=>{ try{ render(); }catch(e){} pJProximo(doId); }, 90); }
+/* ---------- Encaixe no visual da Hoje (Pacote 60) ---------- */
+function pJMover(root, el, destino){ if(el && destino) destino.appendChild(el); }
+function pJAjustar(){
+  const root=document.querySelector(".p60-root"); if(!root || root.dataset.pj) return;
+  root.dataset.pj="1";
+  const pm=root.querySelector(".p60-pm"); if(!pm) return;
+  pm.insertAdjacentHTML("beforebegin", pJCard());
+  pm.remove();
+  const dec=root.querySelector("#p36Dec"), par=root.querySelector("#p55Card"), aud=[...root.querySelectorAll(".hj-cd")].find(c=>/^Suas audiências/.test((c.querySelector(".hj-n")||{}).textContent||""));
+  const fila=root.querySelector("#pJFila");
+  if(fila && (dec||par||aud)){
+    fila.insertAdjacentHTML("afterend", `<details class="pJ-det"${ui.pJ.listas?" open":""}><summary>Ver as listas completas (decisões, parados no seu nome, audiências)</summary><div class="pJ-detin"></div></details>`);
+    const cx=root.querySelector(".pJ-detin");
+    pJMover(root, dec, cx); pJMover(root, par, cx); pJMover(root, aud, cx);
+  }
+}
+/* A Agenda do dia mostra só o que tem horário e não repete prazo. O calendário do mês continua mostrando tudo. */
+if(typeof p60ItensDia==="function"){
+  const pJItensBase = p60ItensDia;
+  p60ItensDia = function(k, D){
+    const L=pJItensBase.apply(this, arguments);
+    if(!ui.pJ.filtrando) return L;
+    return L.filter(x=>x.h && x.k!=="pz");
+  };
+}
+if(typeof p60ListaDia==="function"){
+  const pJListaBase = p60ListaDia;
+  p60ListaDia = function(D){
+    ui.pJ.filtrando=true;
+    let h="";
+    try{ h=pJListaBase.apply(this, arguments); }finally{ ui.pJ.filtrando=false; }
+    return h.replace(">nada marcado<", ">nada com horário<").replace(/(<div class="hj-mu">)Nada marcado neste dia\./, "$1Nada com horário neste dia. Os prazos estão na sua fila e no Protocolo da semana.");
+  };
+}
+const pJRenderBase = render;
+render = function(){
+  const r = pJRenderBase.apply(this, arguments);
+  try{ if(pJGabriel()) pJAjustar(); }catch(e){ console.warn("pJ", e); }
+  try{ pJDesenhar(); }catch(e){ console.warn("pJ lado", e); }
+  return r;
+};
+document.addEventListener("keydown", e=>{ if(e.key==="Escape" && ui.pJ.aberto){ ui.pJ.aberto=""; pJDesenhar(); } });
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest("[data-pj]"); if(!b) return;
+  const a=b.dataset.pj;
+  if(a==="abrir" && e.target.closest("a,button") && e.target.closest("a,button")!==b) return;
+  e.preventDefault();
+  const id=b.dataset.i||"";
+  const x=id?pJAchar(id):null;
+  if(a==="fechar"){ ui.pJ.aberto=""; pJDesenhar(); return; }
+  if(a==="mais"){ ui.pJ.ver+=12; render(); return; }
+  if(a==="abrir"){ ui.pJ.aberto=id; pJDesenhar(); return; }
+  if(a==="pular"){ const F=pJFila(); const i=F.findIndex(y=>y.id===id); pJProximo(F[i+1]?F[i+1].id:(F[0]||{}).id); return; }
+  if(!x){ toast("Esse item saiu da fila."); ui.pJ.aberto=""; pJDesenhar(); return; }
+  const prox=()=>{ const F=pJFila(); const i=F.findIndex(y=>y.id===id); return F[i+1] ? F[i+1].id : ""; };
+  if(x.k==="dec"){
+    const d=x.obj; const alvo=prox();
+    if(a==="sim"||a==="nao"||a==="gravar"){ p36Decidir(d, a==="sim"?true:a==="nao"?false:null); pJResolvido(alvo); return; }
+    if(a==="delegar"){ p36Delegar(d); pJResolvido(alvo); return; }
+    if(a==="data"){ p36NovaData(d); pJResolvido(alvo); return; }
+    if(a==="opt"){ p53Responder(d, b.dataset.o); pJResolvido(alvo); return; }
+    if(a==="encerrar"){
+      const patch={status:"decidido", obs:p36Obs(d, "venceu e não vale mais: encerrada por "+pJEu()), decidido_por:p36Eu(), decidido_em:new Date().toISOString()};
+      p36Gravar(d.id, patch, ()=>{ logA("encerrou a decisão vencida "+(d.codigo||"D?")); save(); toast("Decisão "+(d.codigo||"")+" encerrada no fechamento. Nada foi apagado."); });
+      pJResolvido(alvo); return;
+    }
+  }
+  if(x.k==="tf"){
+    const t=x.obj; const alvo=prox();
+    if(a==="feito"){ if(typeof cxFeito==="function") cxFeito(t.id); pJResolvido(alvo); return; }
+    if(a==="editar"){ ui.pJ.aberto=""; pJDesenhar(); if(typeof tfModal2==="function") tfModal2(typeof tfN==="function"?tfN(t):t); return; }
+    if(a==="nota"){ ui.pJ.aberto=""; pJDesenhar(); if(typeof pINotaModal==="function") pINotaModal(t, false); else toast("As notas entram pela janela da tarefa."); return; }
+    if(a==="tfdata"){
+      const i=document.getElementById("pJData"); if(!i||!i.value){ if(i) i.focus(); return; }
+      snap(); if(t.dataComp || !t.data) t.dataComp=i.value; else t.data=i.value;
+      logA("deu nova data ("+fmtIso(i.value)+") na fila de hoje: “"+(t.txt||"")+"”");
+      save(); render(); toast("Nova data: "+fmtIso(i.value)+".", ()=>{ undo(); render(); });
+      pJResolvido(alvo); return;
+    }
+    if(a==="tfdelegar"){
+      const s=document.getElementById("pJPara"); const para=s?s.value:"Alan";
+      snap(); t.resp=para; t.enc={de:pJEu(), em:Date.now()};
+      logA("passou a tarefa “"+(t.txt||"")+"” para "+para);
+      save(); render(); toast("Passou para "+para+".", ()=>{ undo(); render(); });
+      pJResolvido(alvo); return;
+    }
+  }
+  if(x.k==="pz" && a==="protok"){
+    const i=document.getElementById("pJEv"); const v=i?String(i.value||"").trim():"";
+    const alvo=prox();
+    if(typeof protConfirmar==="function") protConfirmar(x.obj, v);
+    pJResolvido(alvo); return;
+  }
+  if(x.k==="par"){
+    const c=x.obj; const alvo=prox();
+    if(a==="andamento"){
+      const i=document.getElementById("pJAnd"); const v=i?String(i.value||"").trim():"";
+      if(!v){ if(i) i.focus(); toast("Escreva o andamento."); return; }
+      snap(); if(!Array.isArray(c.registros)) c.registros=[];
+      c.registros.push({id:uid(), t:Date.now(), quem:pJEu(), txt:v, tipoAnd:"andamento", data:isoDia(), link:"", ve:"todos"});
+      logA("destravou o caso “"+(c.titulo||"")+"”: "+v);
+      save(); render(); toast("Andamento gravado no caso.", ()=>{ undo(); render(); });
+      pJResolvido(alvo); return;
+    }
+    if(a==="tarefa"){
+      const i=document.getElementById("pJAnd"); const v=i?String(i.value||"").trim():"";
+      snap();
+      const t={id:uid(), t:Date.now(), quem:pJEu(), area:c.area||"", txt:v||("Destravar: "+String(c.titulo||"").slice(0,120)), resp:pJEu(), data:"", dataComp:isoDia(), done:false, status:"pendente", obs:"", pessoa:c.pessoa||"", caso:c.id, prio:"", origem:"fila"};
+      tfAll().push(t);
+      logA("criou tarefa de hoje para destravar “"+(c.titulo||"")+"”");
+      save(); render(); toast("Tarefa criada para hoje.", ()=>{ undo(); render(); });
+      pJResolvido(alvo); return;
+    }
+  }
+}, true);
+document.addEventListener("keydown", e=>{
+  const li=e.target && e.target.closest ? e.target.closest(".pJ-li") : null;
+  if(li && (e.key==="Enter"||e.key===" ")){ e.preventDefault(); ui.pJ.aberto=li.dataset.i; pJDesenhar(); }
+});
+(function(){
+  if(document.getElementById("pJ-css")) return;
+  const st=document.createElement("style"); st.id="pJ-css";
+  st.textContent = ".pJ-cd .pJ-mu{color:var(--hm);font-size:12.5px;margin:2px 0 8px;overflow-wrap:anywhere}"
+  + ".pJ-ol{list-style:none;margin:0;padding:0}"
+  + ".pJ-li{display:flex;gap:10px;align-items:flex-start;padding:9px 6px;border-top:1px solid var(--hl);cursor:pointer;border-radius:8px}"
+  + ".pJ-li:first-child{border-top:0}.pJ-li:hover{background:var(--hs)}.pJ-li.on{background:var(--hs);box-shadow:inset 2px 0 0 var(--hac,#41716f)}"
+  + ".pJ-tag{font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;border:1px solid var(--hl);border-radius:99px;padding:1px 8px;color:var(--hm);white-space:nowrap;flex:none;margin-top:2px}"
+  + ".pJ-li.k-pz .pJ-tag{color:var(--ht);border-color:var(--hm)}"
+  + ".pJ-tx{flex:1 1 auto;min-width:0;display:block}.pJ-tx b{display:block;font-weight:500;font-size:13.5px;line-height:1.35;overflow-wrap:anywhere}"
+  + ".pJ-tx small{display:block;color:var(--hm);font-size:11.5px;margin-top:2px;overflow-wrap:anywhere}"
+  + ".pJ-ir{color:var(--hm);font-size:12px;flex:none;align-self:center;opacity:0}.pJ-li:hover .pJ-ir,.pJ-li.on .pJ-ir{opacity:1}"
+  + ".pJ-vazio{color:var(--hm);font-size:13px;padding:8px 0}.pJ-rod{margin-top:8px}.pJ-rod2{margin:6px 0 0}"
+  + ".pJ-det{margin:0 0 12px;border:1px solid var(--hl);border-radius:12px;background:var(--hc)}"
+  + ".pJ-det>summary{cursor:pointer;padding:10px 12px;font-size:13px;color:var(--hm)}.pJ-detin{padding:0 10px 2px}"
+  + ".pJ-det .hj-cd{margin:0 0 10px}"
+  + ".pJ-bg{position:fixed;inset:0;background:rgba(0,0,0,.28);z-index:60}"
+  + ".pJ-lado{position:fixed;top:0;right:0;bottom:0;width:min(470px,96vw);z-index:61;background:var(--hc,#fff);color:var(--ht);border-left:1px solid var(--hl);box-shadow:-12px 0 40px rgba(0,0,0,.18);display:flex;flex-direction:column;padding:14px 16px 10px;overflow-y:auto;overflow-x:hidden}"
+  + ".pJ-h{display:flex;align-items:center;gap:8px}.pJ-grow{flex:1}.pJ-cont{font-size:11.5px;color:var(--hm)}"
+  + ".pJ-x{border:none;background:none;color:var(--hm);font-size:16px;cursor:pointer;padding:2px 4px}"
+  + ".pJ-tit{font-size:19px;font-weight:600;letter-spacing:-.01em;margin:10px 0 2px;line-height:1.3;overflow-wrap:anywhere}"
+  + ".pJ-sub{color:var(--hm);font-size:12.5px;overflow-wrap:anywhere}"
+  + ".pJ-corpo{margin-top:10px;flex:1}.pJ-sec{margin:0 0 14px}"
+  + ".pJ-l{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--hm);margin:0 0 5px}"
+  + ".pJ-p{margin:0 0 4px;font-size:13.5px;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}"
+  + ".pJ-res{color:var(--hm)}"
+  + ".pJ-links,.pJ-linha,.pJ-ops{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px}"
+  + ".pJ-b{border:1px solid var(--hl);background:var(--hs);color:var(--ht);border-radius:9px;font:inherit;font-size:12.5px;padding:7px 11px;cursor:pointer;text-decoration:none;display:inline-block;white-space:normal;text-align:left}"
+  + ".pJ-b:hover{border-color:var(--hm)}.pJ-b.pri{background:var(--hac,#41716f);border-color:var(--hac,#41716f);color:#fff}"
+  + ".pJ-lado .hj-in,.pJ-lado .hj-sel{width:100%;box-sizing:border-box}.pJ-lado .pJ-data,.pJ-lado .pJ-obs,.pJ-lado .hj-sel{width:auto;max-width:100%}"
+  + ".pJ-venceu{border:1px solid var(--hl);border-radius:10px;padding:10px 12px;margin:0 0 14px;background:var(--hs)}"
+  + ".pJ-venceu b{display:block;font-size:13.5px;margin-bottom:2px}"
+  + ".pJ-notas{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}"
+  + ".pJ-notas li{border-left:2px solid var(--hl);padding:2px 0 2px 8px;font-size:13px;overflow-wrap:anywhere}.pJ-notas li small{display:block;color:var(--hm);font-size:11.5px}"
+  + ".pJ-f{border-top:1px solid var(--hl);padding-top:8px;margin-top:6px}"
+  /* nada de texto cortado nem rolagem para o lado nesta tela */
+  + ".p60-root .hj-cd{overflow-x:visible}.p60-root .hj-x,.p60-root .hj-cd b,.p60-root .p60-ol li{overflow-wrap:anywhere}"
+  + "@media (max-width:760px){ .pJ-lado{top:auto;width:100vw;max-height:88vh;border-left:0;border-top:1px solid var(--hl);border-radius:16px 16px 0 0} }";
+  document.head.appendChild(st);
+})();
+/* ================= fim do Pacote J · FILA ÚNICA DO DIA ================= */
 /* ================= INÍCIO ================= */
 render();
 updUndo();
