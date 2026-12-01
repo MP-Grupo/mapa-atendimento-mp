@@ -20697,12 +20697,13 @@ document.addEventListener("click", e=>{
 const pIRenderBase = render;
 render = function(){
   const r = pIRenderBase.apply(this, arguments);
-  try{ pIAumentar(document.getElementById("content")); }catch(e){ console.warn("pI", e); }
+  try{ pIAumentar(document.body); }catch(e){ console.warn("pI", e); }
   return r;
 };
+/* Varre a página inteira (inclui a recepção da Vera, os painéis e as janelas), com a marca data-pi para não repetir. */
 (function(){
   let tm=null;
-  new MutationObserver(()=>{ clearTimeout(tm); tm=setTimeout(()=>{ try{ pIAumentar(document.getElementById("content")); pIAumentar(document.getElementById("modalRoot")); }catch(e){} }, 40); }).observe(document.body, {childList:true, subtree:true});
+  new MutationObserver(()=>{ clearTimeout(tm); tm=setTimeout(()=>{ try{ pIAumentar(document.body); }catch(e){} }, 40); }).observe(document.body, {childList:true, subtree:true});
 })();
 /* ================= fim do Pacote I · EDITAR E + NOTA NA TAREFA ================= */
 /* ================= INÍCIO ================= */
