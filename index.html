@@ -20606,6 +20606,105 @@ render = function(){
   new MutationObserver(()=>{ clearTimeout(tm); tm=setTimeout(()=>{ try{ pHFrase(); }catch(e){} }, 60); }).observe(document.getElementById("modalRoot")||document.body, {childList:true, subtree:true});
 })();
 /* ================= fim do Pacote H · IDEIAS DO CUMPRA-SE ================= */
+/* ================= Pacote I · EDITAR E + NOTA NA TAREFA, EM TODO LUGAR (Rodada F, 01/12/2026, modo teste) =================
+   Onde uma tarefa aparece (Hoje, recepção da Vera, Tarefas em lista e quadro, cartão do caso, ficha da pessoa, Agenda,
+   Meu dia), ela ganha dois botões: Editar (abre a janela da tarefa: texto, datas, responsável, pessoa e caso, com Salvar
+   e Cancelar) e + Nota (acrescenta uma linha com data e autor, sem apagar o original; se a tarefa está ligada a um caso,
+   a nota entra também no histórico do caso). A janela da tarefa mostra as notas. A Ellen edita e põe nota, mas não
+   exclui (o botão Excluir some para o papel equipe).
+   Campo novo aprovado pelo Gabriel em 01/12: tarefas[].notas = [{t, quem, texto}]. Tarefas antigas sem o campo
+   continuam iguais. Nenhuma seção nova. */
+(function(){
+  if(document.getElementById("pI-css")) return;
+  const st=document.createElement("style"); st.id="pI-css";
+  st.textContent = ".pI-acts{display:inline-flex;gap:4px;margin-left:6px;vertical-align:middle;flex:none}.pI-acts button{border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:6px;font:inherit;font-size:11.5px;line-height:1;padding:3px 7px;cursor:pointer;white-space:nowrap}.pI-acts button:hover{color:var(--fg);border-color:var(--muted)}"
+  + ".kb-card .pI-acts{display:flex;margin:6px 0 0}.tf-li2 .pI-acts{margin-left:4px}.p61-it+.pI-acts{margin:2px 0 4px 26px;display:flex}"
+  + ".pI-sec{margin-top:4px}.pI-notas{list-style:none;margin:0 0 6px;padding:0;display:flex;flex-direction:column;gap:4px}.pI-notas li{border-left:2px solid var(--line);padding:2px 0 2px 8px;font-size:13px}.pI-notas li small{display:block;color:var(--muted);font-size:11.5px}"
+  + ".hj-lista .pI-acts button{border:none;background:none;color:var(--hm,var(--muted));font-size:13px;padding:6px}";
+  document.head.appendChild(st);
+})();
+function pINotas(t){ return (t && Array.isArray(t.notas)) ? t.notas : []; }
+function pITarefa(id){ return tfAll().find(x=>x.id===id) || null; }
+function pIBotoes(t, cls){
+  const n=pINotas(t).length;
+  return `<span class="pI-acts${cls?" "+cls:""}"><button type="button" data-pi="editar" data-id="${t.id}" title="Editar texto, datas, responsável, pessoa e caso">Editar</button><button type="button" data-pi="nota" data-id="${t.id}" title="Acrescenta uma nota com data e autor, sem apagar o original">+ Nota${n?" ("+n+")":""}</button></span>`;
+}
+function pIAumentar(root){
+  if(!root) return;
+  root.querySelectorAll('[data-act="tfEdit2"][data-id]').forEach(el=>{
+    if(el.dataset.pi) return; el.dataset.pi="1";
+    const t=pITarefa(el.dataset.id); if(!t) return;
+    if(el.classList.contains("kb-card")) el.insertAdjacentHTML("beforeend", pIBotoes(t, "pI-card"));
+    else el.insertAdjacentHTML("afterend", pIBotoes(t));
+  });
+}
+/* Hoje e Encerrar o dia: as linhas da Caixa rápida ganham Editar e + Nota (o lápis antigo sai; Editar abre a janela inteira). */
+if(typeof hjLinha==="function"){
+  const pILinhaBase = hjLinha;
+  hjLinha = function(t, modo){
+    let h = pILinhaBase.apply(this, arguments);
+    if(!t || !t.id || /class="hj-cx"/.test(h)) return h;
+    h = h.replace(/<button class="hj-l" data-cx="editar"[^>]*>✎<\/button>/, "");
+    const n=pINotas(t).length;
+    return h.replace(/<\/li>\s*$/, `<button class="hj-l" data-pi="editar" data-id="${t.id}" title="Editar">Editar</button><button class="hj-l" data-pi="nota" data-id="${t.id}" title="+ Nota">+ Nota${n?" ("+n+")":""}</button></li>`);
+  };
+}
+/* Nota: janela própria. */
+function pINotaModal(t, deJanela){
+  const L=pINotas(t).slice().reverse();
+  const lista=L.length?`<ul class="pI-notas">${L.map(n=>`<li>${esc(n.texto||"")}<small>${esc(n.quem||"?")} · ${esc(fmtT(n.t||0))}</small></li>`).join("")}</ul>`:`<p class="muted" style="font-size:12.5px;margin:0 0 6px">Nenhuma nota ainda.</p>`;
+  modal("Nota na tarefa", `<p class="muted" style="margin:0 0 8px;font-size:13px">${esc(t.txt||"")}${t.pessoa&&psGet(t.pessoa)?" · "+esc(psGet(t.pessoa).nome):""}</p>
+    <div class="cb-form"><div class="df cb-span"><label>Nova nota</label><textarea class="inp" id="pITxt" style="min-height:80px" placeholder="O que aconteceu, o que foi combinado, o que falta…"></textarea></div>
+    <div class="df cb-span"><label>Notas anteriores</label>${lista}</div></div>`,
+    [{label:"Cancelar", fn:()=>{ if(deJanela) setTimeout(()=>tfModal2(tfN(t)),0); }},
+     {label:"Salvar nota", cls:"primary", fn:()=>{
+       const v=($("#pITxt").value||"").trim(); if(!v){ $("#pITxt").focus(); return false; }
+       snap();
+       if(!Array.isArray(t.notas)) t.notas=[];
+       const eu=ui.me||"?";
+       t.notas.push({t:Date.now(), quem:eu, texto:v});
+       try{ if(t.caso){ const c=csGet(t.caso); if(c){ if(!Array.isArray(c.registros)) c.registros=[]; c.registros.push({id:uid(), t:Date.now(), quem:eu, txt:"Nota na tarefa “"+(t.txt||"")+"”: "+v, tipoAnd:"andamento", data:isoDia(), link:"", ve:"todos"}); } } }catch(e){ console.warn("pI caso", e); }
+       logA("anotou na tarefa “"+(t.txt||"")+"”");
+       save(); render();
+       toast("Nota guardada"+(t.caso?" na tarefa e no histórico do caso":" na tarefa")+".", ()=>{ undo(); render(); });
+       if(deJanela) setTimeout(()=>tfModal2(tfN(t)),0);
+     }}]);
+  setTimeout(()=>{ const x=$("#pITxt"); if(x) x.focus(); }, 40);
+}
+/* Janela da tarefa: mostra as notas, botão + Nota; sem Excluir para o papel equipe. */
+if(typeof tfModal2==="function"){
+  const pIModalBase = tfModal2;
+  tfModal2 = function(t, pre){
+    pIModalBase.apply(this, arguments);
+    try{
+      if(!t || !t.id) return;
+      const root=$("#modalRoot .modal"); if(!root) return;
+      const f=root.querySelector(".cb-form"); if(f && !f.querySelector(".pI-sec")){
+        const L=pINotas(t).slice().reverse();
+        f.insertAdjacentHTML("beforeend", `<div class="df cb-span pI-sec"><label>Notas (${L.length})</label>${L.length?`<ul class="pI-notas">${L.map(n=>`<li>${esc(n.texto||"")}<small>${esc(n.quem||"?")} · ${esc(fmtT(n.t||0))}</small></li>`).join("")}</ul>`:`<p class="muted" style="font-size:12.5px;margin:0 0 6px">Nenhuma nota ainda.</p>`}<div><button type="button" class="btn sm" data-pi="nota" data-id="${t.id}" data-de="janela">+ Nota</button></div></div>`);
+      }
+      if(ui.papel==="equipe") root.querySelectorAll(".mfoot .btn").forEach(b=>{ if(b.textContent.trim()==="Excluir") b.remove(); });
+    }catch(e){ console.warn("pI modal", e); }
+  };
+}
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest("[data-pi]"); if(!b) return;
+  e.preventDefault(); e.stopPropagation();
+  const t=pITarefa(b.dataset.id); if(!t){ toast("Não achei a tarefa."); return; }
+  if(b.dataset.pi==="editar"){ closeModal(); tfModal2(tfN(t)); return; }
+  if(b.dataset.pi==="nota"){ pINotaModal(t, b.dataset.de==="janela"); return; }
+}, true);
+const pIRenderBase = render;
+render = function(){
+  const r = pIRenderBase.apply(this, arguments);
+  try{ pIAumentar(document.getElementById("content")); }catch(e){ console.warn("pI", e); }
+  return r;
+};
+(function(){
+  let tm=null;
+  new MutationObserver(()=>{ clearTimeout(tm); tm=setTimeout(()=>{ try{ pIAumentar(document.getElementById("content")); pIAumentar(document.getElementById("modalRoot")); }catch(e){} }, 40); }).observe(document.body, {childList:true, subtree:true});
+})();
+/* ================= fim do Pacote I · EDITAR E + NOTA NA TAREFA ================= */
 /* ================= INÍCIO ================= */
 render();
 updUndo();
