@@ -20618,7 +20618,9 @@ render = function(){
   if(document.getElementById("pI-css")) return;
   const st=document.createElement("style"); st.id="pI-css";
   st.textContent = ".pI-acts{display:inline-flex;gap:4px;margin-left:6px;vertical-align:middle;flex:none}.pI-acts button{border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:6px;font:inherit;font-size:11.5px;line-height:1;padding:3px 7px;cursor:pointer;white-space:nowrap}.pI-acts button:hover{color:var(--fg);border-color:var(--muted)}"
-  + ".kb-card .pI-acts{display:flex;margin:6px 0 0}.tf-li2 .pI-acts{margin-left:4px}.p61-it+.pI-acts{margin:2px 0 4px 26px;display:flex}"
+  + ".kb-card .pI-acts{display:flex;margin:6px 0 0}.p61-it+.pI-acts{margin:2px 0 4px 26px;display:flex}"
+  /* a linha de tarefa é uma grade de 4 colunas: os botões entram como 5ª coluna estreita, sem apertar o texto */
+  + ".tf-li2{grid-template-columns:20px minmax(0,1fr) auto auto 50px!important}.tf-li2 .pI-acts{margin:0;justify-self:start}.tf-li2 .pI-acts button{padding:2px 6px;font-size:11px}@media (max-width:640px){ .tf-li2{grid-template-columns:20px minmax(0,1fr) auto!important} .tf-li2 .pI-acts{grid-column:2;justify-self:start} }"
   + ".pI-sec{margin-top:4px}.pI-notas{list-style:none;margin:0 0 6px;padding:0;display:flex;flex-direction:column;gap:4px}.pI-notas li{border-left:2px solid var(--line);padding:2px 0 2px 8px;font-size:13px}.pI-notas li small{display:block;color:var(--muted);font-size:11.5px}"
   + ".hj-lista .pI-acts button{border:none;background:none;color:var(--hm,var(--muted));font-size:13px;padding:6px}";
   document.head.appendChild(st);
