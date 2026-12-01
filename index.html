@@ -20481,6 +20481,131 @@ if(typeof hjMenu==="function"){
   const st=document.createElement("style"); st.id="pG-css"; st.textContent=css; document.head.appendChild(st);
 })();
 /* ================= fim do Pacote G · ANOTAR NA FOLHA ================= */
+/* ================= Pacote H · IDEIAS DO CUMPRA-SE (Rodada F, 01/12/2026, modo teste) =================
+   1. Aviso de prazo em dois momentos: 3 dias antes e 1 dia útil antes. Um cartão "Avisos de prazo" aparece na Hoje
+      (de quem é o prazo; o Gabriel vê todos) e em Prazos, com Abrir e "Avisar no WhatsApp" (abre o WhatsApp com o
+      texto pronto; o envio é da pessoa). Lê os prazos que já existem; nada grava.
+   2. Selo "a conferir" em tudo que o agente gera (Análise do agente e Minuta do agente no caso), até uma pessoa clicar
+      "Conferi". Grava só quando a pessoa clica: {quem, em} dentro do registro da análise e dentro de casos[].minutaAgente
+      (objetos que já existem). Nenhuma seção nova.
+   3. A frase "Nada sai sem a sua revisão." perto dos botões de enviar ao cliente (mensagens prontas do caso, WhatsApp
+      da cobrança, link do WhatsApp das fichas).
+   4. Nas mensagens prontas do caso, ao ver a prévia: campo para ajustar o texto, Copiar e WhatsApp com o ajustado, e
+      "Salvar esta correção como modelo" (vira uma versão da mensagem na Biblioteca, campo versoes que já existe). */
+(function(){
+  if(document.getElementById("pH-css")) return;
+  const st=document.createElement("style"); st.id="pH-css";
+  st.textContent = ".pH-selo{display:inline-block;font-size:11px;font-weight:600;border:1px solid var(--warn,#8a6a3a);color:var(--warn,#8a6a3a);border-radius:99px;padding:0 8px;line-height:18px;margin-left:6px;vertical-align:middle}.pH-selo.ok{border-color:var(--ok,#3f6b5a);color:var(--ok,#3f6b5a)}"
+  + ".pH-rev{font-size:12px;color:var(--muted);margin:6px 0 0;display:flex;align-items:center;gap:6px}.pH-rev:before{content:'';width:6px;height:6px;border-radius:50%;background:var(--accent);display:inline-block}"
+  + ".pH-edit{margin-top:8px}.pH-edit textarea{width:100%;box-sizing:border-box;min-height:90px;font:inherit;font-size:13.5px}.pH-edit .row{gap:6px;flex-wrap:wrap;margin-top:6px;align-items:center}"
+  + ".pH-av{margin:0 0 12px}.pH-av .hj-n{margin-bottom:4px}.pH-card{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:12px 14px;margin:0 0 12px}.pH-card h3{margin:0 0 6px;font-size:14px;font-weight:600}";
+  document.head.appendChild(st);
+})();
+/* ---- 1. Avisos de prazo (3 dias e 1 dia útil antes) ---- */
+function pHMaster(){ return (typeof souMasterReal==="function") ? souMasterReal() : ui.papel==="master"; }
+function pHResp(p){ return (typeof pcResp==="function") ? pcResp(p) : (p.resp||"Alan"); }
+function pHAvisos(todosOs){
+  const h=isoDia(); const d3=isoAdd(h,3); const d1=diasUteisMais(h,1); const eu=hjEu();
+  const L=pzAll().map(pzN).filter(p=>!p.done && p.data && (p.data===d3 || p.data===d1) && (todosOs || pHMaster() || pHResp(p)===eu));
+  return L.map(p=>({p, k:p.data===d1?"1 dia útil antes":"3 dias antes"})).sort((a,b)=>a.p.data.localeCompare(b.p.data));
+}
+function pHTexto(x){ const p=x.p; return (x.k==="1 dia útil antes"?"Amanhã é o último dia útil":"Faltam 3 dias")+" para o prazo "+(p.prot&&p.prot.cod?p.prot.cod+" · ":"")+(p.processo||"")+(p.partes?" ("+((typeof p40Partes==="function")?p40Partes(p.partes):p.partes)+")":"")+" · "+fmtIso(p.data)+(p.texto?" · "+p.texto:""); }
+function pHLista(L){
+  return `<ul class="hj-lista" style="margin:0">${L.map(x=>`<li><span class="hj-h">${esc(fmtIso(x.p.data))}</span><span class="hj-x">${esc(x.k)} <span class="hj-mu">· ${esc((x.p.prot&&x.p.prot.cod?x.p.prot.cod+" · ":"")+(x.p.processo||""))}${x.p.texto?" · "+esc(String(x.p.texto).slice(0,70)):""} · ${esc(pHResp(x.p))}</span></span><button class="hj-l" data-act="pzEdit2" data-id="${x.p.id}">Abrir</button><button class="hj-l" data-ph="wa" data-id="${x.p.id}">Avisar no WhatsApp</button></li>`).join("")}</ul>`;
+}
+function pHMontar(){
+  const c=$("#content"); if(!c) return;
+  const old=c.querySelector(".pH-av"); if(old) old.remove();
+  if(ui.view==="dia"){
+    const L=pHAvisos(false); if(!L.length) return;
+    const w=c.querySelector(".hj-wrap"); if(!w) return;
+    const ref=w.querySelector(".hj-sub") || w.querySelector("h1");
+    const html=`<div class="hj-cd pH-av"><div class="hj-n">Avisos de prazo<span class="hj-grow"></span><span>3 dias antes e 1 dia útil antes</span></div>${pHLista(L)}</div>`;
+    if(ref) ref.insertAdjacentHTML("afterend", html); else w.insertAdjacentHTML("afterbegin", html);
+  } else if(ui.view==="prazos"){
+    const L=pHAvisos(true); if(!L.length) return;
+    const head=c.querySelector(".p64-head");
+    const html=`<div class="pH-card pH-av"><h3>Avisos de prazo <span class="muted" style="font-weight:400">· 3 dias antes e 1 dia útil antes</span></h3>${pHLista(L)}</div>`;
+    if(head) head.insertAdjacentHTML("afterend", html); else c.insertAdjacentHTML("afterbegin", html);
+  }
+}
+/* ---- 2. Selo "a conferir" ---- */
+function pHQuando(x){ const d=new Date(x.em||0); return String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0"); }
+function pHSelo(conf, botao){ return conf ? `<span class="pH-selo ok" title="Conferido por ${esc(conf.quem||"?")} em ${esc(pHQuando(conf))}">conferido · ${esc(conf.quem||"?")} ${esc(pHQuando(conf))}</span>` : `<span class="pH-selo">a conferir</span>${botao}`; }
+if(typeof p54Montar==="function"){
+  const pH54Base = p54Montar;
+  p54Montar = function(c){
+    pH54Base.apply(this, arguments);
+    try{
+      const root=$("#modalRoot .modal"); const h4=root && root.querySelector("#p54Sec h4"); if(!h4 || h4.querySelector(".pH-selo")) return;
+      const r=p54Registro(c); if(!r) return; const i=(c.registros||[]).indexOf(r);
+      const est=h4.querySelector("#p54Estado");
+      const html=pHSelo(r.conferido, `<button type="button" class="btn sm" data-ph="conferi" data-c="${c.id}" data-i="${i}" style="margin-left:6px">Conferi</button>`);
+      if(est) est.insertAdjacentHTML("afterend", html); else h4.insertAdjacentHTML("beforeend", html);
+    }catch(e){ console.warn("pH 54", e); }
+  };
+}
+if(typeof esSecHTML==="function"){
+  const pHSecBase = esSecHTML;
+  esSecHTML = function(c){
+    let h=pHSecBase.apply(this, arguments);
+    try{
+      const mk='<div class="p51-box"><h4 style="margin:0 0 4px">Minuta do agente';
+      if(h.indexOf(mk)<0 || !c.minutaAgente || !c.minutaAgente.url) return h;
+      const m=c.minutaAgente;
+      h=h.replace(mk, mk+" "+pHSelo(m.conferido, `<button type="button" class="btn sm" data-ph="conferiMin" data-c="${c.id}" style="margin-left:6px">Conferi</button>`));
+    }catch(e){}
+    return h;
+  };
+}
+/* ---- 3. "Nada sai sem a sua revisão." ---- */
+function pHFrase(){
+  const sec=$("#modalRoot #p78Sec"); if(sec && !sec.querySelector(".pH-rev")){ const l=sec.querySelector(".p78-lista"); if(l) l.insertAdjacentHTML("afterend", `<p class="pH-rev">Nada sai sem a sua revisão: leia a prévia antes de copiar ou abrir o WhatsApp.</p>`); }
+  document.querySelectorAll('#modalRoot a[href*="wa.me"], #content a[href*="wa.me"]').forEach(a=>{ const box=a.closest(".row")||a.parentElement; if(!box || box.querySelector(".pH-rev")) return; box.insertAdjacentHTML("beforeend", `<span class="pH-rev" style="margin:0 0 0 8px">Nada sai sem a sua revisão.</span>`); });
+}
+/* ---- 4. Ajustar a mensagem pronta e salvar a correção como modelo ---- */
+function pHEditor(m, c){
+  const u=p78Usar(m,false); const txt=p78Preencher(u.txt, p78Ctx(c));
+  return `<div class="pH-edit" id="pHEdit"><label class="muted" style="font-size:12px">Ajuste antes de enviar (só este envio, a não ser que salve como modelo)</label><textarea class="inp" id="pHTxt">${esc(txt)}</textarea>
+    <div class="row"><button type="button" class="btn sm" data-ph="copiarAj">Copiar o ajustado</button><button type="button" class="btn sm" data-ph="waAj" data-c="${c.id}">WhatsApp com o ajustado</button><button type="button" class="btn sm" data-ph="modelo" data-id="${esc(m.id)}" data-c="${c.id}">Salvar esta correção como modelo</button><span class="pH-rev" style="margin:0">Nada sai sem a sua revisão.</span></div></div>`;
+}
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest('[data-p78="ver"]'); if(!b) return;
+  setTimeout(()=>{ try{ const box=$("#p78PrevCaso"); if(!box || !box.innerHTML || box.querySelector("#pHEdit")) return; const m=p78Por(b.dataset.id), c=csGet(b.dataset.c); if(m && c) box.insertAdjacentHTML("beforeend", pHEditor(m, c)); }catch(x){ console.warn("pH ver", x); } }, 30);
+}, true);
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest("[data-ph]"); if(!b) return;
+  e.preventDefault(); e.stopPropagation();
+  const k=b.dataset.ph;
+  if(k==="wa"){ const p=pzAll().map(pzN).find(x=>x.id===b.dataset.id); if(!p) return; const x={p, k:p.data===diasUteisMais(isoDia(),1)?"1 dia útil antes":"3 dias antes"}; window.open("https://api.whatsapp.com/send?text="+encodeURIComponent(pHTexto(x)+"\n(aviso do Mapa; o envio é seu)"), "_blank", "noopener"); try{ logA("abriu o WhatsApp com o aviso de prazo "+(p.processo||"")); }catch(z){} return; }
+  if(k==="conferi"){ const c=csGet(b.dataset.c); const r=c && (c.registros||[])[+b.dataset.i]; if(!r){ toast("Não achei a análise."); return; } snap(); r.conferido={quem:ui.me||"?", em:Date.now()}; logA("conferiu a análise do agente no caso “"+(c.titulo||"")+"”"); save(); const h4=b.closest("h4"); if(h4){ const s=h4.querySelector(".pH-selo"); if(s) s.outerHTML=pHSelo(r.conferido, ""); b.remove(); } toast("Análise marcada como conferida."); return; }
+  if(k==="conferiMin"){ const c=csGet(b.dataset.c); if(!c || !c.minutaAgente){ toast("Não achei a minuta."); return; } snap(); c.minutaAgente.conferido={quem:ui.me||"?", em:Date.now()}; logA("conferiu a minuta do agente no caso “"+(c.titulo||"")+"”"); save(); const h4=b.closest("h4"); if(h4){ const s=h4.querySelector(".pH-selo"); if(s) s.outerHTML=pHSelo(c.minutaAgente.conferido, ""); b.remove(); } toast("Minuta marcada como conferida."); return; }
+  if(k==="copiarAj"){ const t=($("#pHTxt")||{}).value||""; if(!t.trim()){ toast("O texto está vazio."); return; } copyText(t, "Mensagem ajustada copiada."); return; }
+  if(k==="waAj"){ const t=($("#pHTxt")||{}).value||""; const c=csGet(b.dataset.c); const tel=c?p78Tel(c):""; if(!t.trim()){ toast("O texto está vazio."); return; } if(!tel){ toast("A pessoa não tem telefone na ficha."); return; } const num=(typeof agWa==="function")?agWa(tel):(tel.length<=11?"55"+tel:tel); window.open("https://wa.me/"+num+"?text="+encodeURIComponent(t), "_blank", "noopener"); try{ logA("abriu o WhatsApp com mensagem ajustada no caso “"+(c.titulo||"")+"”"); }catch(z){} return; }
+  if(k==="modelo"){
+    const t=($("#pHTxt")||{}).value||""; if(!t.trim()){ toast("O texto está vazio."); return; }
+    let m=p78Por(b.dataset.id); if(!m){ toast("Não achei a mensagem."); return; }
+    snap(); if(m.virtual) m=p78Gravar(m);
+    if(!Array.isArray(m.versoes)) m.versoes=[];
+    const vazio=m.versoes.findIndex(v=>!String(v||"").trim());
+    if(vazio>=0) m.versoes[vazio]=t; else m.versoes.push(t);
+    logA("salvou uma correção como modelo da mensagem “"+(m.titulo||"")+"”"); save();
+    toast("Correção salva como versão da mensagem na Biblioteca. Atenção: dados do caso que ficaram no texto viram parte do modelo; troque por {{cliente}}, {{data}} etc. na Biblioteca se quiser.");
+    return;
+  }
+}, true);
+/* ---- montagem ---- */
+const pHRenderBase = render;
+render = function(){
+  const r = pHRenderBase.apply(this, arguments);
+  try{ pHMontar(); pHFrase(); }catch(e){ console.warn("pH", e); }
+  return r;
+};
+(function(){
+  let tm=null;
+  new MutationObserver(()=>{ clearTimeout(tm); tm=setTimeout(()=>{ try{ pHFrase(); }catch(e){} }, 60); }).observe(document.getElementById("modalRoot")||document.body, {childList:true, subtree:true});
+})();
+/* ================= fim do Pacote H · IDEIAS DO CUMPRA-SE ================= */
 /* ================= INÍCIO ================= */
 render();
 updUndo();
