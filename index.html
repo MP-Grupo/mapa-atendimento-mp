@@ -20293,6 +20293,40 @@ render = function(){
   return r;
 };
 /* ================= fim do Pacote B · AGENDA E SEMANA ================= */
+/* ================= Pacote C · PESSOAS EM CINZA NEUTRO; ATRASO DA EQUIPE SÓ PARA OS SÓCIOS (Rodada F, 01/12/2026, modo teste) =================
+   Equipe e Central: as iniciais de cada pessoa ficam em cinza neutro (sem a cor própria de cada um), a borda colorida
+   dos cartões sai. O atraso dos outros (tarefas atrasadas, prazos vencidos) só aparece para Gabriel, Alan e Evaldo;
+   cada pessoa continua vendo os próprios atrasos (a Ellen vê os dela). Só exibição: nenhuma permissão, nenhum dado. */
+function pCSocio(){ return ui.papel==="master" || ui.papel==="socio"; }
+(function(){
+  if(document.getElementById("pC-css")) return;
+  const css = ""
+  + "body.hj-shell .p44-p{border-left:1px solid var(--line)!important}"
+  + "body.hj-shell .p44-av{background:var(--surface-2)!important;color:var(--fg)!important;font-weight:600!important}"
+  + "body.hj-shell .p44-dot,body.hj-shell .p49-dot{background:var(--muted)!important;opacity:.7}"
+  + "body.hj-shell .p47-pd{border-left:1px solid var(--line)!important}"
+  + "body.hj-shell .p44-aav{background:var(--surface-2)!important;color:var(--muted)!important}";
+  const st=document.createElement("style"); st.id="pC-css"; st.textContent=css; document.head.appendChild(st);
+})();
+/* Cartão da pessoa: quem não é sócio só vê o próprio atraso. */
+if(typeof p44CardPessoa==="function"){
+  const pCCardBase = p44CardPessoa;
+  p44CardPessoa = function(p){
+    let h = pCCardBase.apply(this, arguments);
+    if(!pCSocio() && p && p.n!==ui.me) h = h.replace(/ · <i class="p44-late">[^<]*<\/i>/, "");
+    return h;
+  };
+}
+/* "Esperando alguém": quem não é sócio vê só o que espera a própria pessoa. */
+if(typeof p44Pendentes==="function"){
+  const pCPendBase = p44Pendentes;
+  p44Pendentes = function(){
+    const L = pCPendBase.apply(this, arguments) || [];
+    if(pCSocio()) return L;
+    return L.filter(x=>!x.quem || x.quem===ui.me);
+  };
+}
+/* ================= fim do Pacote C · PESSOAS EM CINZA ================= */
 /* ================= INÍCIO ================= */
 render();
 updUndo();
