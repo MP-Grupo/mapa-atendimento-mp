@@ -21080,6 +21080,164 @@ document.addEventListener("keydown", e=>{
   document.head.appendChild(st);
 })();
 /* ================= fim do Pacote J · FILA ÚNICA DO DIA ================= */
+/* ================= Pacote K · "JÁ FOI PROTOCOLADO" EM PRAZOS › PROTOCOLO DA SEMANA (Rodada G, 01/12/2026, modo teste) =================
+   Em cada cartão da semana, os sócios (Gabriel, Alan e Evaldo) ganham o botão "Já foi protocolado": abre uma
+   janelinha com a data (hoje por padrão), o evento ou número do protocolo e uma observação, os dois últimos
+   opcionais. Confirmado, o cartão fica verde com "Protocolado · confirmado por Fulano em DD/MM", sai da faixa
+   vermelha e do "Cobrar Alan no WhatsApp" e conta no "X de 16". Cada cartão tem uma caixinha e, no alto,
+   "Marcar selecionados como protocolados". No cartão verde há "Desfazer confirmação".
+   Grava pelo mesmo caminho do "Protocolei" de sempre (prazos[].done, doneBy, prot.protEm, prot.protEv), mais o
+   nome de quem confirmou, e registra no histórico do caso e no log. A Ellen (equipe) não vê o botão; o Alan
+   continua com o Protocolar dele. Campos novos só dentro de prazos[].prot, objeto que já existe:
+   confPor, confEm e confObs. Nenhuma seção nova. */
+ui.pK = ui.pK || {sel:{}};
+function pKSocio(){ return ui.papel==="master" || ui.papel==="socio"; }
+function pKEu(){ return ui.me || "?"; }
+function pKHoje(){ return isoDia(); }
+function pKMarcados(){
+  const L=[]; try{ pzAll().forEach(p=>{ if(ui.pK.sel[p.id] && !p.done && p.prot) L.push(p); }); }catch(e){}
+  return L;
+}
+function pKRegistrar(p, txt){
+  try{
+    const c=(typeof p35CasoDe==="function") ? p35CasoDe(p) : null;
+    if(!c) return;
+    if(!Array.isArray(c.registros)) c.registros=[];
+    c.registros.push({id:uid(), t:Date.now(), quem:pKEu(), txt, tipoAnd:"andamento", data:isoDia(), link:"", ve:"todos"});
+  }catch(e){ console.warn("pK caso", e); }
+}
+function pKConfirmar(p, dados){
+  const P=p.prot; if(!P) return;
+  const quem=pKEu(), hoje=pKHoje();
+  P.protEm = dados.data || hoje;
+  if(dados.ev) P.protEv = dados.ev;
+  P.peca = true;
+  if(P.intN) P.intV = P.intN;
+  P.confPor = quem; P.confEm = hoje;
+  if(dados.obs) P.confObs = dados.obs; else delete P.confObs;
+  p.done=true; p.doneEm=Date.now(); p.doneBy=quem;
+  delete ui.pK.sel[p.id];
+  const rot=[(P.cod||""), p.processo, dados.ev?"evento "+dados.ev:"", "protocolado em "+fmtIso(P.protEm)].filter(Boolean).join(" · ");
+  pKRegistrar(p, "Protocolo confirmado por "+quem+" em "+fmtIso(hoje)+": "+rot+(dados.obs?" · "+dados.obs:""));
+  logA("confirmou o protocolo de "+(P.cod||"")+" ("+p.processo+")"+(dados.ev?" · evento "+dados.ev:"")+(dados.obs?" · "+dados.obs:""));
+}
+function pKDesfazer(p){
+  const P=p.prot; if(!P) return;
+  const quem=pKEu();
+  const antes=P.confPor||p.doneBy||"";
+  p.done=false; p.doneEm=0; p.doneBy="";
+  delete P.protEm; delete P.protEv; delete P.confPor; delete P.confEm; delete P.confObs;
+  pKRegistrar(p, "Confirmação de protocolo desfeita por "+quem+" em "+fmtIso(pKHoje())+(antes?" (tinha sido confirmada por "+antes+")":"")+": "+[(P.cod||""), p.processo].filter(Boolean).join(" · "));
+  logA("desfez a confirmação de protocolo de "+(P.cod||"")+" ("+p.processo+")");
+}
+function pKModal(L){
+  if(!L.length){ toast("Marque pelo menos um cartão."); return; }
+  const um = L.length===1 ? L[0] : null;
+  const lista = L.map(p=>`<li>${esc((p.prot.cod||"")+" · "+p.processo)} <span class="muted">· vence ${esc(fmtIso(p.data))}${p.resp?" · "+esc(p.resp):""}</span></li>`).join("");
+  modal(um?"Já foi protocolado":"Marcar "+L.length+" como protocolados",
+    `<p class="muted" style="margin:0 0 8px">Confirma que ${um?"esta peça já foi protocolada":"estas "+L.length+" peças já foram protocoladas"}. Fica no seu nome, sai da faixa vermelha e entra na conta da semana.</p>
+     <ul class="pK-lista">${lista}</ul>
+     <div class="cb-form">
+       <div class="df"><label>Data do protocolo</label><input class="inp" type="date" id="pKData" value="${esc(pKHoje())}"></div>
+       <div class="df"><label>Evento ou nº do protocolo (opcional)</label><input class="inp" id="pKEv" placeholder="ex.: 64" inputmode="numeric"></div>
+       <div class="df cb-span"><label>Observação (opcional)</label><input class="inp" id="pKObs" placeholder="ex.: protocolado pelo Alan no eproc, confirmado por telefone"></div>
+     </div>`,
+    [{label:"Cancelar"},
+     {label:um?"Confirmar":"Confirmar os "+L.length, cls:"primary", fn:()=>{
+       const data=(($("#pKData")||{}).value||"").trim() || pKHoje();
+       const ev=(($("#pKEv")||{}).value||"").trim();
+       const obs=(($("#pKObs")||{}).value||"").trim();
+       snap();
+       L.forEach(p=>pKConfirmar(p, {data, ev:(L.length===1?ev:""), obs}));
+       save(); render();
+       toast(L.length===1 ? "Protocolado, confirmado por "+pKEu()+"." : L.length+" marcados como protocolados.", ()=>{ undo(); render(); });
+     }}]);
+}
+/* A linha verde do cartão confirmado, montada do zero: quem confirmou, quando, evento e observação. */
+function pKLinhaVerde(p, cls){
+  const P=p.prot||{};
+  const partes=["✓ Protocolado", "confirmado por "+esc(P.confPor||p.doneBy||"?")+" em "+esc(fmtIso(P.confEm||P.protEm||""))];
+  if(P.protEv) partes.push("evento "+esc(P.protEv));
+  if(P.protEm && P.protEm!==P.confEm) partes.push("protocolado em "+esc(fmtIso(P.protEm)));
+  if(P.confObs) partes.push(esc(P.confObs));
+  const undo = pKSocio() ? '<button class="lnk pK-undo" data-pk="desfaz" data-id="'+p.id+'">Desfazer confirmação</button>' : "";
+  return '<div class="'+cls+'">'+partes.join(" · ")+" "+undo+'</div>';
+}
+/* ---------- Cartão da semana ---------- */
+if(typeof protCard==="function"){
+  const pKCardBase = protCard;
+  protCard = function(p){
+    let h=pKCardBase.apply(this, arguments);
+    const P=p.prot||{};
+    if(p.done){
+      if(P.confPor) h=h.replace(/<div class="pt-feito">[\s\S]*?<\/div>/, pKLinhaVerde(p, "pt-feito pK-conf"));
+      return h;
+    }
+    if(!pKSocio()) return h;
+    const ck=`<label class="pK-ck" title="Marcar para confirmar em lote"><input type="checkbox" data-pk="sel" data-id="${p.id}" ${ui.pK.sel[p.id]?"checked":""}></label>`;
+    h=h.replace('<div class="pt-h">', '<div class="pt-h">'+ck);
+    h=h.replace(/(<button class="btn sm primary pt-prot" data-pt="prot" data-id="[^"]+">Protocolar<\/button>)/, '$1<button class="btn sm pK-ja" data-pk="ja" data-id="'+p.id+'">Já foi protocolado</button>');
+    return h;
+  };
+}
+/* ---------- Barra do alto: marcar selecionados ---------- */
+if(typeof protView==="function"){
+  const pKViewBase = protView;
+  protView = function(){
+    let h=pKViewBase.apply(this, arguments);
+    if(!pKSocio()) return h;
+    const n=pKMarcados().length;
+    const bt=`<button class="btn sm${n?" primary":""} pK-lote" data-pk="lote"${n?"":" disabled"}>Marcar selecionados como protocolados${n?" ("+n+")":""}</button>`;
+    const aviso=`<div class="pK-dica">Marque a caixinha dos cartões que já foram protocolados e confirme de uma vez. Fica no seu nome, com data, evento e observação.</div>`;
+    if(h.indexOf('<div class="pt-kpis">')>=0) h=h.replace('<div class="pt-kpis">', bt+aviso+'<div class="pt-kpis">');
+    return h;
+  };
+}
+/* ---------- Painel do cartão completo ---------- */
+if(typeof protDetHTML==="function"){
+  const pKDetBase = protDetHTML;
+  protDetHTML = function(p){
+    let h=pKDetBase.apply(this, arguments);
+    const P=p.prot||{};
+    if(p.done && P.confPor) return h.replace(/<div class="pt-feito pd-feito">[\s\S]*?<\/div>/, pKLinhaVerde(p, "pt-feito pd-feito pK-conf"));
+    if(!p.done && pKSocio()) h=h.replace('<footer class="pd-f">', '<footer class="pd-f"><button class="btn sm pK-ja" data-pk="ja" data-id="'+p.id+'">Já foi protocolado</button>');
+    return h;
+  };
+}
+document.addEventListener("change", e=>{
+  const el=e.target; if(!el || !el.dataset || el.dataset.pk!=="sel") return;
+  ui.pK.sel[el.dataset.id]=!!el.checked;
+  const b=document.querySelector('[data-pk="lote"]');
+  if(b){ const n=pKMarcados().length; b.textContent="Marcar selecionados como protocolados"+(n?" ("+n+")":""); b.disabled=!n; b.classList.toggle("primary", !!n); }
+});
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest("[data-pk]"); if(!b || b.tagName==="INPUT") return;
+  const a=b.dataset.pk;
+  if(a==="sel") return;
+  e.preventDefault(); e.stopPropagation();
+  if(!pKSocio()){ toast("Quem confirma o protocolo é um sócio."); return; }
+  if(a==="lote"){ pKModal(pKMarcados()); return; }
+  const p=pzAll().find(x=>x.id===b.dataset.id); if(!p){ toast("Não achei o prazo."); return; }
+  if(a==="ja"){ pKModal([p]); return; }
+  if(a==="desfaz"){
+    snap(); pKDesfazer(p); save(); render();
+    toast("Confirmação desfeita. O cartão volta para a fila da semana.", ()=>{ undo(); render(); });
+    return;
+  }
+}, true);
+(function(){
+  if(document.getElementById("pK-css")) return;
+  const st=document.createElement("style"); st.id="pK-css";
+  st.textContent = ".pK-ck{flex:none;display:inline-flex;align-items:center;margin:0 4px 0 0}.pK-ck input{transform:scale(1.15);cursor:pointer}"
+  + ".pK-ja{margin-left:6px}"
+  + ".pK-lote{margin:0 0 6px}.pK-lote[disabled]{opacity:.55;cursor:default}"
+  + ".pK-dica{font-size:12px;color:var(--muted);margin:0 0 8px;overflow-wrap:anywhere}"
+  + ".pK-conf{overflow-wrap:anywhere}"
+  + ".pK-undo{margin-left:6px;white-space:nowrap}"
+  + ".pK-lista{margin:0 0 10px;padding-left:18px;font-size:13px;max-height:180px;overflow:auto}.pK-lista li{margin:2px 0}";
+  document.head.appendChild(st);
+})();
+/* ================= fim do Pacote K · JÁ FOI PROTOCOLADO ================= */
 /* ================= INÍCIO ================= */
 render();
 updUndo();
