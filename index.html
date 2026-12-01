@@ -20115,6 +20115,78 @@ try{ if(typeof P65_NOVIDADES!=="undefined" && !P65_NOVIDADES.some(n=>n.id==="p80
   {id:"p73", pacote:73, data:"2026-12-01", para:"todos", telas:["dia"], titulo:"Visual claro em todas as telas", mudou:"O Mapa abre na Folha clara (papel claro, cartões brancos, verde M&P) em todas as telas, para todos. O escuro antigo (Vidro, com as araucárias) continua como escolha pessoal.", usar:"Quem preferir o escuro: ⋯ › Minha aparência › Vidro M&P (só para você). Tema claro/escuro continua no botão ⋯.", importa:"Uma cara só para o Mapa inteiro, legível em qualquer tela."}
 ); } }catch(e){}
 /* ================= fim do Pacote 80 · AUTONOMIA DA ELLEN ================= */
+/* ================= Pacote 87 · PASSAR AO JURÍDICO: LIBERAÇÃO POR DECISÃO, CONFIRMAÇÃO EM VERMELHO E MENSAGEM PRONTA (Rodada E, item 14, 01/12/2026, modo teste) =================
+   1) A Ellen aperta "Passar ao jurídico" com item faltando: em vez de só o aviso "só o Gabriel libera", o Mapa cria a
+      decisão DP# nas Decisões de hoje do Gabriel ("liberar mesmo assim?": a) liberar, escrevendo o motivo na obs;
+      b) esperar completar). Se ele responde "liberar", o Mapa faz a passagem na hora, com o motivo dele registrado
+      (regra do Pacote 50: só o Gabriel libera, com motivo), avisa quem recebe e a Ellen.
+   2) Quem recebe confirma que assumiu em até 1 dia útil (Pacote 50); sem confirmação, o alerta aparece em vermelho na
+      Central de controle.
+   3) A mensagem "O jurídico vai conduzir o seu caso" (Pacote 78) fica pronta para a Ellen: cartão "Avisar o cliente da
+      passagem" na Hoje dela (clássica e bloco 16h30), com Copiar, WhatsApp e "Avisei" (campo novo avisouCliente em
+      passagem). Nada grava sozinho fora da resposta do Gabriel. */
+const p87PassarBase = p41Passar;
+p41Passar = function(c){
+  c=csGet(c.id)||c;
+  try{
+    const falta=p41Falta(c); const master=(typeof p50Master==="function")?p50Master():false;
+    if(falta.length && !master && typeof p77Lista==="function"){
+      if((c.perguntas||[]).some(q=>q.tipo==="passagem" && q.status==="pendente")){ toast("O pedido de liberação já está com o Gabriel."); return false; }
+      snap(); const eu=ui.me||"?"; const agora=Date.now();
+      const q={id:uid(), t:agora, dia:isoDia(), de:eu, para:"Gabriel", codigo:p77Codigo("Passagem"), texto:"Passar ao jurídico com item faltando ("+falta.join(", ")+")? Liberar mesmo assim?", opcoes:[{id:"a",txt:"liberar mesmo assim (escreva o motivo na obs)"},{id:"b",txt:"esperar completar o pacote"}], status:"pendente", resposta:"", respPor:"", respEm:0, tipo:"passagem", conduz:(typeof p41Conduz==="function")?p41Conduz(c):""};
+      p77Lista(c).push(q);
+      if(!Array.isArray(c.registros)) c.registros=[];
+      c.registros.push({id:uid(), t:agora, quem:eu, txt:q.codigo+" · pedido de liberação da passagem ao jurídico: "+q.texto, tipoAnd:"andamento", data:isoDia(), link:"", ve:"todos"});
+      pnAll().push({id:uid(), t:agora, quem:eu, pagina:"hoje", cliente:"", passo:"", para:"Gabriel", texto:q.codigo+" · "+String(c.titulo||"").slice(0,50)+"\n"+q.texto, cor:"azul", feito:false, feitoPor:"", feitoEm:0, pessoa:c.pessoa||"", lidoPor:[], solto:false, x:0, y:0, min:false, vis:["Gabriel"], caso:c.id});
+      logA("pediu ao Gabriel a liberação "+q.codigo+" da passagem ao jurídico de “"+(c.titulo||"")+"”");
+      save(); render(); try{ closeModal(); csModalEs(c); }catch(e){}
+      toast("Pedido de liberação enviado ao Gabriel ("+q.codigo+"). Quando ele liberar, a passagem é feita e você recebe um recado.");
+      return false;
+    }
+  }catch(e){ console.warn("p87", e); }
+  return p87PassarBase.apply(this, arguments);
+};
+/* a resposta do Gabriel "liberar" faz a passagem com o motivo dele */
+if(typeof p77Responder==="function"){
+  const p87RespBase = p77Responder;
+  p77Responder = function(c, q, resposta, modo){
+    const r=p87RespBase.apply(this, arguments);
+    try{
+      if(q && q.tipo==="passagem" && modo!=="adiada" && /^opção a/i.test(String(resposta||""))){
+        const motivo=(String(resposta).split("· obs:")[1]||"liberado pelo Gabriel pela decisão "+q.codigo).trim();
+        const tmp=document.createElement("input"); tmp.type="hidden"; tmp.id="p50Motivo"; tmp.value=motivo; document.body.appendChild(tmp);
+        let ok=false; try{ ok=p41Passar(c)!==false; } finally { tmp.remove(); }
+        if(ok && q.de){ pnAll().push({id:uid(), t:Date.now(), quem:ui.me||"Gabriel", pagina:"hoje", cliente:"", passo:"", para:q.de, texto:q.codigo+" · passagem ao jurídico liberada e feita: "+String(c.titulo||"").slice(0,50)+"\nMotivo: "+motivo, cor:"verde", feito:false, feitoPor:"", feitoEm:0, pessoa:c.pessoa||"", lidoPor:[], solto:false, x:0, y:0, min:false, vis:[q.de], caso:c.id}); save(); render(); toast("Passagem liberada e feita; "+q.de+" foi avisada."); }
+      }
+    }catch(e){ console.warn("p87 resp", e); }
+    return r;
+  };
+}
+/* Central: caso recebido e não confirmado em vermelho */
+if(typeof p49Alertas==="function"){
+  const p87AlBase = p49Alertas;
+  p49Alertas = function(){ let h=p87AlBase.apply(this, arguments); try{ h=h.split("Caso recebido e não confirmado").join('<span class="p87-vermelho">Caso recebido e não confirmado</span>'); }catch(e){} return h; };
+}
+/* mensagem pronta para a Ellen: avisar o cliente da passagem */
+function p87Pendentes(){ return csAll().filter(c=>c.passagem && c.passagem.em && !(c.passagem.avisouCliente) && !csFim(c)).sort((a,b)=>String(b.passagem.em).localeCompare(String(a.passagem.em))); }
+function p87MsgId(){ try{ const m=p78Todas().find(x=>/jur[ií]dico vai conduzir/i.test(x.titulo||"")); return m?m.id:""; }catch(e){ return ""; } }
+function p87Html(){
+  const L=p87Pendentes(); const mid=p87MsgId(); if(!L.length) return "";
+  return `<div class="hj-cd" id="p87Card"><div class="hj-n">Avisar o cliente: o jurídico vai conduzir<span class="hj-grow"></span><span>${L.length} para avisar</span></div><ul class="hj-lista" style="margin-top:4px">${L.slice(0,8).map(c=>{ const tel=(typeof p78Tel==="function")?p78Tel(c):""; const quem=(c.passagem&&c.passagem.conduz)||c.respJur||""; return `<li><span class="hj-h">${esc(fmtIso(c.passagem.em))}</span><span class="hj-x">${esc((typeof p60Titulo==="function")?p60Titulo(c,c.titulo):c.titulo)}${esNome(c)?` <span class="hj-mu">· ${esc(esPrimeiro(c))}</span>`:""}${quem?` <span class="hj-mu">· conduz: ${esc(quem)}</span>`:""}</span><span class="p36-acts">${mid?`<button class="hj-l" data-p78="copiar" data-id="${esc(mid)}" data-c="${c.id}">Copiar</button>${tel?`<button class="hj-l" data-p78="wa" data-id="${esc(mid)}" data-c="${c.id}">WhatsApp</button>`:""}`:""}<button class="hj-l" data-p87="avisei" data-id="${c.id}">Avisei</button><button class="hj-l" data-act="csAbrir" data-id="${c.id}">Abrir</button></span></li>`; }).join("")}</ul></div>`;
+}
+document.addEventListener("click", e=>{ const b=e.target.closest && e.target.closest('[data-p87="avisei"]'); if(!b) return; e.preventDefault(); e.stopPropagation(); const c=csGet(b.dataset.id); if(!c || !c.passagem) return; snap(); c.passagem.avisouCliente={em:isoDia(), quem:ui.me||"?"}; if(!Array.isArray(c.registros)) c.registros=[]; c.registros.push({id:uid(), t:Date.now(), quem:ui.me||"?", txt:"Cliente avisado de que o jurídico vai conduzir o caso", tipoAnd:"andamento", data:isoDia(), link:"", ve:"todos"}); logA("avisou o cliente da passagem ao jurídico em “"+(c.titulo||"")+"”"); save(); render(); toast("Marcado como avisado."); }, true);
+if(typeof hjeDurante==="function"){
+  const p87HjeBase = hjeDurante;
+  hjeDurante = function(){ let h=p87HjeBase.apply(this, arguments); try{ const card=p87Html(); const m=`<div class="hj-cd"><div class="hj-n">Agenda do Gabriel</div>`; if(card && h.indexOf(m)>=0 && h.indexOf('id="p87Card"')<0) h=h.replace(m, card+m); }catch(e){} return h; };
+}
+if(typeof p76Bloco==="function"){
+  const p87BlocoBase = p76Bloco;
+  p76Bloco = function(i, cards, T){ const el=p87BlocoBase.apply(this, arguments); try{ if(P76_BLOCOS[i] && P76_BLOCOS[i].id==="passagem"){ const k=cards.findIndex(c=>c.id==="p87Card"); if(k>=0){ const card=cards.splice(k,1)[0]; card.classList.add("p76-mov"); el.querySelector(".p76-body").insertAdjacentElement("afterbegin", card); } } }catch(e){} return el; };
+}
+(function(){ const st=document.createElement("style"); st.id="p87css"; st.textContent=`
+.p87-vermelho{color:var(--danger);font-weight:600}
+`; document.head.appendChild(st); })();
+/* ================= fim do Pacote 87 · PASSAR AO JURÍDICO ================= */
 /* ================= INÍCIO ================= */
 render();
 updUndo();
