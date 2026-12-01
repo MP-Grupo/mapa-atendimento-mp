@@ -20242,6 +20242,57 @@ render = function(){
   return r;
 };
 /* ================= fim do Pacote D · UMA FAIXA SÓ ================= */
+/* ================= Pacote B · AGENDA E SEMANA NA FOLHA (Rodada F, 01/12/2026, modo teste) =================
+   Agenda: o título passa a ser "Agenda" (o menu já dizia isso), caminho "Dia a dia › Agenda"; a legenda de 8 cores vira
+   4 tons calmos (Compromisso, Tarefa, Prazo, Lembrete) + "Outros"; os pontinhos vermelhos dos dias ficam cinza; os
+   filtros (pessoa, concluídas, fins de semana) ficam numa linha só, discreta.
+   Semana: as colunas da "Agenda da semana" não quebram mais uma palavra por linha (a hora vai em cima do texto e as
+   colunas têm largura mínima; em tela estreita viram 2 ou 1 coluna). Nada grava. */
+try{ P64_CRUMB.calendario = "Dia a dia › Agenda"; }catch(e){}
+try{ P71_TITULO.calendario = "Agenda"; }catch(e){}
+(function(){
+  if(document.getElementById("pB-css")) return;
+  const css = ""
+  /* Agenda */
+  + "body.hj-shell .cal-leg{gap:4px 12px!important;margin-top:12px!important;font-size:12px!important;color:var(--muted)}"
+  + "body.hj-shell .cal-leg span{color:var(--muted)!important}body.hj-shell .cal-leg span:before{width:7px!important;height:7px!important;border-radius:50%!important;opacity:.8}"
+  + "body.hj-shell .cal-leg .k-cb,body.hj-shell .cal-leg .k-adm,body.hj-shell .cal-leg .k-sala,body.hj-shell .cal-leg .k-aniv{display:none!important}"
+  + "body.hj-shell .cal-leg .k-outros{--k:var(--muted)}"
+  + "body.hj-shell .cal-fat{background:var(--muted)!important;opacity:.6}"
+  + "body.hj-shell .cal-c.hj .cal-n{background:var(--accent)!important;color:var(--accent-fg,#fff)!important;border-radius:50%!important}"
+  + "body.hj-shell .ag-fil{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:12.5px;color:var(--muted);margin:6px 0 10px}"
+  + "body.hj-shell .ag-fil select.inp{height:28px!important;font-size:12.5px!important;padding:0 8px!important;width:auto!important}"
+  + "body.hj-shell .ag-fil label.check{font-size:12.5px!important}"
+  + "body.hj-shell .ag-tipos{gap:4px!important}body.hj-shell .ag-tp{border:1px solid var(--line)!important;background:transparent!important;color:var(--muted)!important;font-weight:500!important;font-size:12px!important;padding:2px 9px!important;border-radius:99px!important}"
+  + "body.hj-shell .ag-tp:before{opacity:.7;width:6px!important;height:6px!important}body.hj-shell .ag-tp.off{opacity:.45}"
+  /* Semana · Agenda da semana */
+  + "body.hj-shell .sm-g{grid-template-columns:repeat(auto-fit,minmax(168px,1fr))!important;gap:8px!important}"
+  + "body.hj-shell .sm-g .sm-d{min-width:0;padding:8px 9px!important;border-radius:10px!important;background:var(--surface)!important}"
+  + "body.hj-shell .sm-g .cal-it{display:block!important;grid-template-columns:none!important;padding:5px 6px 5px 8px!important;margin:0 0 4px!important;border-left:2px solid var(--k)!important;border-radius:0!important;border-top:0!important}"
+  + "body.hj-shell .sm-g .cal-it .cal-h{display:block;font-size:11px;color:var(--muted);line-height:1.2;margin-bottom:1px}"
+  + "body.hj-shell .sm-g .cal-it .cal-t{display:block;min-width:0}body.hj-shell .sm-g .cal-it .cal-t b{display:block;font-size:12.5px;font-weight:500;line-height:1.3;overflow-wrap:anywhere}"
+  + "body.hj-shell .sm-g .cal-it .cal-t small{display:block;font-size:11px;color:var(--muted);overflow-wrap:anywhere}"
+  + "body.hj-shell .sm-g .cal-it .av,body.hj-shell .sm-g .cal-it .av-r,body.hj-shell .sm-g .cal-it>span:last-child:not(.cal-t){display:inline-block;margin-top:2px}"
+  + "body.hj-shell .sm-g .sm-mini{overflow-wrap:anywhere;font-size:12.5px}"
+  + "@media (max-width:640px){ body.hj-shell .sm-g{grid-template-columns:1fr!important} }";
+  const st=document.createElement("style"); st.id="pB-css"; st.textContent=css; document.head.appendChild(st);
+})();
+/* A legenda ganha "Outros" (cobrança, administrativo, sala, aniversário continuam no calendário, só saem da legenda). */
+function pBAgenda(){
+  if(ui.view!=="calendario") return;
+  const c=$("#content"); if(!c) return;
+  const leg=c.querySelector(".cal-leg"); if(leg && !leg.querySelector(".k-outros")) leg.insertAdjacentHTML("beforeend", `<span class="k-outros" title="Cobrança, administrativo, sala e aniversário">Outros</span>`);
+  const h=c.querySelector(".p64-head h1, .phead h1"); if(h && /^Calend/.test(h.textContent.trim())) h.textContent="Agenda";
+  const t=$("#hjTela"); if(t && /^Calend/.test(t.textContent.trim())) t.textContent="Agenda";
+  const cr=c.querySelector(".p64-crumb"); if(cr) cr.textContent="Dia a dia › Agenda";
+}
+const pBRenderBase = render;
+render = function(){
+  const r = pBRenderBase.apply(this, arguments);
+  try{ pBAgenda(); }catch(e){ console.warn("pB", e); }
+  return r;
+};
+/* ================= fim do Pacote B · AGENDA E SEMANA ================= */
 /* ================= INÍCIO ================= */
 render();
 updUndo();
