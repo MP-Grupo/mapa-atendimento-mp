@@ -20622,7 +20622,9 @@ render = function(){
   /* a linha de tarefa é uma grade de 4 colunas: os botões entram como 5ª coluna estreita, sem apertar o texto */
   + ".tf-li2{grid-template-columns:20px minmax(0,1fr) auto auto 50px!important}.tf-li2 .pI-acts{margin:0;justify-self:start}.tf-li2 .pI-acts button{padding:2px 6px;font-size:11px}@media (max-width:640px){ .tf-li2{grid-template-columns:20px minmax(0,1fr) auto!important} .tf-li2 .pI-acts{grid-column:2;justify-self:start} }"
   + ".pI-sec{margin-top:4px}.pI-notas{list-style:none;margin:0 0 6px;padding:0;display:flex;flex-direction:column;gap:4px}.pI-notas li{border-left:2px solid var(--line);padding:2px 0 2px 8px;font-size:13px}.pI-notas li small{display:block;color:var(--muted);font-size:11.5px}"
-  + ".hj-lista .pI-acts button{border:none;background:none;color:var(--hm,var(--muted));font-size:13px;padding:6px}";
+  + ".hj-lista .pI-acts button{border:none;background:none;color:var(--hm,var(--muted));font-size:13px;padding:6px}"
+  /* Tarefas › Por cliente: os botões vão para a linha de baixo, o texto fica inteiro */
+  + ".tc-it{flex-wrap:wrap}.tc-it .tc-tx{flex:1 1 140px}.tc-it .pI-acts{flex:0 0 100%;margin:2px 0 0 26px}";
   document.head.appendChild(st);
 })();
 function pINotas(t){ return (t && Array.isArray(t.notas)) ? t.notas : []; }
@@ -20637,8 +20639,11 @@ function pIAumentar(root){
     if(el.dataset.pi) return; el.dataset.pi="1";
     const t=pITarefa(el.dataset.id); if(!t) return;
     if(el.classList.contains("kb-card")) el.insertAdjacentHTML("beforeend", pIBotoes(t, "pI-card"));
+    else if(el.classList.contains("tc-tx")){ const row=el.closest(".tc-it"); (row||el).insertAdjacentHTML("beforeend", pIBotoes(t)); }
     else el.insertAdjacentHTML("afterend", pIBotoes(t));
   });
+  /* papel equipe não exclui: o ✕ da lista Por cliente some (a janela da tarefa já perde o Excluir) */
+  if(ui.papel==="equipe") root.querySelectorAll(".tc-del").forEach(b=>b.remove());
 }
 /* Hoje e Encerrar o dia: as linhas da Caixa rápida ganham Editar e + Nota (o lápis antigo sai; Editar abre a janela inteira). */
 if(typeof hjLinha==="function"){
