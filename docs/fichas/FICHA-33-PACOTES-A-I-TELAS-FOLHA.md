@@ -39,7 +39,7 @@ A tarefa hoje tem: `txt`, `dataComp`, `data` (fatal), `resp`, `pessoa`, `caso`, 
 
 ## Resultado (01/12/2026, 15h20)
 
-Ramo `pacote-rodada-f-telas` (sai do `main` `a963bd0`), só `index.html`, um commit por pacote na ordem A → D → B → C → E → G → H → I (+ um ajuste no I). Blocos-fonte em `C:\Users\gabri\mapa-estudo\fontes\pacoteA.js` … `pacoteI.js`. Prints de antes e depois em `C:\Users\gabri\mapa-estudo\prints\rev0112-pA-*` … `rev0112-pI-*` e `rev0112-cel-*` (celular).
+Ramo `pacote-rodada-f-telas` (sai do `main` `a963bd0`), só `index.html`, um commit por pacote na ordem A → D → B → C → E → G → H → I (+ três ajustes pequenos no I: varredura da página inteira, coluna própria dos botões na lista, linha de baixo em Tarefas › Por cliente e ✕ de excluir fora para o papel equipe). Blocos-fonte em `C:\Users\gabri\mapa-estudo\fontes\pacoteA.js` … `pacoteI.js`. Prints de antes e depois em `C:\Users\gabri\mapa-estudo\prints\rev0112-pA-*` … `rev0112-pI-*` e `rev0112-cel-*` (celular).
 
 | # | Ficou pronto? | O que entrou | Travou / a conferir no site |
 |---|---|---|---|
