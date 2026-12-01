@@ -20174,6 +20174,74 @@ try{ if(typeof P65_NOVIDADES!=="undefined" && !P65_NOVIDADES.some(n=>n.id==="p80
   const st=document.createElement("style"); st.id="pA-css"; st.textContent=css; document.head.appendChild(st);
 })();
 /* ================= fim do Pacote A · PALETA CALMA ================= */
+/* ================= Pacote D · UMA FAIXA SÓ NO TOPO (Rodada F, 01/12/2026, modo teste) =================
+   As duas faixas que apareciam em cima de quase todas as telas ("1 post-it novo para você" e "Novidade") viram uma só,
+   discreta, numa linha: post-its novos à esquerda, a novidade à direita, com o mesmo Ver, Ver em O que mudou e ×.
+   A faixa "Protocolo pendente" (de quem tem protocolo sem confirmação) passa a aparecer só na Hoje e em Prazos,
+   num cartão neutro. Nada grava; o "já li" da novidade continua gravando onde gravava (prefs[pessoa].novidades). */
+(function(){
+  if(document.getElementById("pD-css")) return;
+  const css = ""
+  + ".pD-faixa{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;margin:0 0 12px;padding:7px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:13px;color:var(--fg)}"
+  + ".pD-faixa .pD-seg{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}"
+  + ".pD-faixa .pD-ponto{width:6px;height:6px;border-radius:50%;background:var(--danger);display:inline-block;flex:none}"
+  + ".pD-faixa .pD-tag{font-size:11px;font-weight:600;color:var(--accent);border:1px solid var(--accent);border-radius:99px;padding:0 7px;line-height:18px}"
+  + ".pD-faixa .btn.sm{height:26px;padding:0 10px;font-size:12.5px}"
+  + ".pD-faixa .pD-x{border:0;background:transparent;color:var(--muted);font-size:16px;line-height:1;cursor:pointer;padding:0 4px}.pD-faixa .pD-x:hover{color:var(--fg)}"
+  + ".pD-faixa .pD-sep{width:1px;height:16px;background:var(--line);display:inline-block}"
+  + "body.hj-shell .pc2-faixa{background:var(--surface)!important;border:1px solid var(--line)!important;color:var(--fg)!important;position:static!important}"
+  + "body.hj-shell .pc2-faixa>b:before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--danger);margin-right:6px;vertical-align:middle}";
+  const st=document.createElement("style"); st.id="pD-css"; st.textContent=css; document.head.appendChild(st);
+})();
+/* Junta as duas faixas numa só, depois de todo mundo desenhar. */
+function pDJuntar(){
+  const c=$("#content"); if(!c) return;
+  const old=c.querySelector(".pD-faixa"); if(old) old.remove();
+  const pn=c.querySelector("#pnWrap .pn-banner");
+  const nv=c.querySelector(".p65-faixa");
+  if(!pn && !nv) return;
+  let segs=[];
+  if(pn){
+    const b=pn.querySelector("b"); const txt=b ? b.textContent.trim() : "post-it novo";
+    segs.push(`<span class="pD-seg"><span class="pD-ponto"></span><b>${esc(txt)}</b> para você <button class="btn sm" data-go="postits">Ver</button></span>`);
+    pn.remove();
+    const w=c.querySelector("#pnWrap"); if(w && !w.children.length) w.remove();
+  }
+  if(nv){
+    const ft=nv.querySelector(".p65-ft"); const x=nv.querySelector(".p65-x");
+    const titulo = ft && ft.querySelector("b") ? ft.querySelector("b").textContent.replace(/\.$/,"") : "Novidade";
+    const mais = ft && ft.querySelector("i") ? " "+ft.querySelector("i").textContent : "";
+    segs.push(`<span class="pD-seg"><span class="pD-tag">Novidade</span><span>${esc(titulo)}${esc(mais)}</span><button class="btn sm" data-go="novidades">Ver em O que mudou</button>${x?`<button class="pD-x" data-pd="fechar" data-id="${esc(x.dataset.id||"")}" title="Fechar esta novidade">×</button>`:""}</span>`);
+    nv.remove();
+  }
+  const html=`<div class="pD-faixa">${segs.join('<span class="pD-sep"></span>')}</div>`;
+  const head=c.querySelector(".p64-head");
+  if(head) head.insertAdjacentHTML("beforebegin", html);
+  else { const w=c.querySelector(".hj-wrap"); (w||c).insertAdjacentHTML("afterbegin", html); }
+}
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest('[data-pd="fechar"]'); if(!b) return;
+  e.preventDefault(); e.stopPropagation();
+  try{ if(typeof p65Fechar==="function") p65Fechar(b.dataset.id); }catch(x){}
+  const f=b.closest(".pD-faixa"); const seg=b.closest(".pD-seg"); if(seg) seg.remove();
+  if(f && !f.querySelector(".pD-seg")) f.remove(); else if(f){ const s=f.querySelector(".pD-sep"); if(s) s.remove(); }
+  try{ if(typeof hjCasaArrumar==="function") hjCasaArrumar(); }catch(x){}
+}, true);
+/* "Protocolo pendente": só na Hoje e em Prazos. */
+if(typeof pc2Faixa==="function"){
+  const pDPc2Base = pc2Faixa;
+  pc2Faixa = function(){
+    if(ui.view!=="dia" && ui.view!=="prazos"){ const o=$("#pc2Faixa"); if(o) o.remove(); return; }
+    return pDPc2Base.apply(this, arguments);
+  };
+}
+const pDRenderBase = render;
+render = function(){
+  const r = pDRenderBase.apply(this, arguments);
+  try{ pDJuntar(); }catch(e){ console.warn("pD", e); }
+  return r;
+};
+/* ================= fim do Pacote D · UMA FAIXA SÓ ================= */
 /* ================= INÍCIO ================= */
 render();
 updUndo();
