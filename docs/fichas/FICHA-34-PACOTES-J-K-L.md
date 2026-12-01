@@ -49,7 +49,7 @@ documentos 1→6, lembretes 3→4, prazos iguais com aviso novo, log, prefs, atu
 
 ## Desfazer em 1 passo
 
-O `main` antes da publicação está em **`1ff313d`**. Depois do merge, para voltar tudo ao que era:
+O `main` antes da publicação está em **`fa780e6`**. Depois do merge, para voltar tudo ao que era:
 
 ```
 cd /c/Users/gabri/GitHub/mapa-atendimento-mp && git revert -m 1 HEAD --no-edit && git push origin main
