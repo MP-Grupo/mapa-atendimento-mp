@@ -40,7 +40,7 @@ A lista certa é esta:
 |---|---|---|
 | ~~C1~~ | Botão "Trazer da Plataforma antiga" | **Já resolvido** pelo Pacote M (`pMArrumar`): o botão é retirado da tela. Não aparece. |
 | ~~C2~~ | Filtro "Área" aparecendo sem necessidade | **Já resolvido** pelo Pacote M: o filtro só some quando nenhuma tarefa tem área. Hoje 17 tarefas têm área, então ele aparece — e está certo assim. |
-| **C3** | **Coluna "Em andamento" do Quadro de Tarefas**: tem **1 cartão** entre 233. | **Em aberto, e é decisão sua:** se tirar a coluna, ninguém mais arrasta uma tarefa para "em andamento" (o campo continua no banco e na janela). Se deixar, fica uma coluna quase vazia ocupando um terço da tela. |
+| ~~C3~~ | Coluna "Em andamento" do Quadro de Tarefas (1 cartão entre 233) | **Decidido pelo Gabriel em 06/12: fica como está.** Não reabrir sem motivo novo. |
 | ~~C4~~ | Nomes completos de partes nos cartões do Protocolo | **Já resolvido** pelo Pacote 40: os cartões mostram "Alceu R. x Marcio D. D.", primeiro nome e iniciais. A pendência do ESTADO é de 28/11, antes desse pacote. |
 | **C5** | Um caso do Jurídico tem **nome de pessoa no campo "área"**. | Em aberto; é uma correção sua, à mão, na ficha do caso. |
 
@@ -68,7 +68,7 @@ Marcar a audiência de 24/11 como cumprida · trocar o responsável da cobrança
 
 ## O que eu faria, nesta ordem
 
-1. **Não há Pacote S que valha a pena hoje.** Dos consertos pequenos sobrou só o C3, e C3 é uma escolha sua, não um defeito.
+1. **Não há Pacote S.** Dos consertos pequenos, três já estavam feitos e o C3 o Gabriel decidiu manter como está. O bloco C está encerrado, menos o C5 (correção à mão dele).
 2. **Logo depois:** você abre a 5507 com a sua senha e a gente fecha B1, B2 e B3 de uma vez, com dados reais. É o que mais rende por minuto seu.
 3. **Decisão de fôlego:** o que fazer com os **Pacotes 81 a 93** (A2). São 13 coisas prontas paradas há uma semana. Ou a gente reaproveita ramo por ramo sobre o `main` de hoje, ou escolhe os 4 ou 5 que mais ajudam e deixa o resto.
 4. **Quando sobrar tempo seu:** o bloco D, que é só decisão e destrava muita coisa já construída.
