@@ -1,5 +1,25 @@
 # Contagem-base dos dados do Mapa
 
+## Contagem depois da publicação dos Pacotes N0 e N a R (06/12/2026, 19h40)
+
+Conferida lendo o banco **só leitura** depois das três publicações do dia (A a M às 17h52, N0 às 18h51, N a R às 19h29).
+
+| | |
+|---|---|
+| Revisão do banco | **1329** — a mesma de antes de publicar |
+| md5 do documento | `b93c45a559e126a4687cd683e9f85cc8` — **igual** ao da cópia `2026-12-06-1750.json` |
+| Seções | **53**, nenhuma criada nem removida |
+| Listas com contagem diferente da cópia | **nenhuma** |
+
+Ou seja: as três publicações do dia **não escreveram nada no banco**. Os dados de 19h40 são, caractere por caractere,
+os mesmos da cópia tirada às 17h50, antes da primeira publicação. Contagem das listas:
+administrativos 1 · agentes 10 · casos 73 · cobranças 81 · documentos 6 · eventos 29 · fluxos 5 · funil 14 · ideias 3 ·
+lembretes 2 · log 1000 · pedidos 1 · pessoas 314 · plano da semana 2 · post-its 83 · prazos 89 · tarefas 348 ·
+modelos de tarefa 1 · excluídas (tarefas 0, cobranças 3).
+
+**Site no ar conferido no mesmo minuto:** o `index.html` servido pelo GitHub Pages é idêntico ao `main` local
+(md5 `f141ccd4e4f7f907f437e2e164dcece8`, 22.507 linhas), com os Pacotes M, N, O, P, Q e R presentes.
+
 ## Contagem de 06/12/2026 (antes e depois da publicação dos Pacotes A a M)
 
 Cópia `Dropbox/backup/Mapa/2026-12-06-1750.json`, rev 1329, md5 do documento `b93c45a559e126a4687cd683e9f85cc8`. Lida de novo depois da publicação: mesma rev e mesmo md5, nada caiu. 53 seções (as 51 de 27/11 mais `agentes` e `tfModelos`, criadas por pacotes publicados antes).
