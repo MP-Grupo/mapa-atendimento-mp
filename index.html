@@ -2969,58 +2969,8 @@ function rcLinha(p){
     <div class="rc-acts"><button class="btn sm" data-act="rcResponder" data-id="${p.id}">Responder</button>${rcParaMim(p)&&!visto?`<button class="lnk" data-act="rcVisto" data-id="${p.id}">Visto</button>`:""}<button class="lnk" data-act="pdStatus" data-id="${p.id}" data-v="atendido">Resolvido</button></div>
   </div>`;
 }
-function viewCentral(){
-  const dec=rcDecisoes(), rab=rcAbertosMim(), risco=pzRisco();
-  const minhas=tfAll().filter(t=>!t.done && tfMinha(t)), atras=minhas.filter(tfAtrasada);
-  const lmh = typeof lmHoje==="function" && ui.me ? lmHoje(ui.me).length+lmAtrasados(ui.me).length : 0;
-  const cba = typeof cbPode==="function" && cbPode() ? cbAlertas() : null;
-  const pb=proxBloco();
-  const dia=new Date().toLocaleDateString("pt-BR",{weekday:"long", day:"numeric", month:"long"});
-  const st=(lab,v,go,alerta)=>`<button class="ag-k${alerta&&v?" al":""}" ${go}><span>${lab}</span><b>${v}</b></button>`;
-  const prox14=pzAll().filter(p=>!p.done && p.data && pzDias(p)<=14).sort((a,b)=>a.data.localeCompare(b.data));
-  const semData=pzAll().filter(p=>!p.done && !p.data);
-  const resumo=[dec.length?`${dec.length} ${dec.length===1?"decisão":"decisões"} para o bloco`:"", risco.length?`${risco.length} ${risco.length===1?"prazo":"prazos"} nos próximos 7 dias`:"", minhas.length?`${minhas.length} ${minhas.length===1?"tarefa sua":"tarefas suas"} em aberto`:""].filter(Boolean);
-  return `<div class="phead cx-head"><div><h1>${saudacao2()}, ${esc(ui.me||"")}</h1><p>${resumo.length?"Você tem "+resumo.join(", ").replace(/, ([^,]*)$/," e $1")+".":"Nada pendente com você agora."}</p></div><span class="cx-date">${esc(dia)}</span></div>
-    <section class="cx-sec"><div class="cx-sh"><h2>Agora</h2><span class="muted">Próximo bloco de decisão: <b>${esc(pb.h)}</b> ${esc(durTxt(pb.min))}</span></div>
-      <div class="ag">${st("Decisões para o bloco", dec.length, 'data-act="pdToggle"', true)}${st("Pedidos para você", rab.length, 'data-act="pdToggle"', false)}${st("Prazos em 7 dias", risco.length, 'data-go="prazos"', true)}${st("Tarefas atrasadas", atras.length, 'data-go="tarefas"', true)}${st("Lembretes de hoje", lmh, 'data-go="lembretes"', false)}${cba!==null?st("Cobranças com alerta", cba, 'data-go="cobrancas"', true):""}</div></section>
-    <section class="cx-sec"><div class="cx-sh"><h2>Bloco de decisão <span class="muted cx-hint">${BLOCOS_HORA.join(" e ")}</span></h2><button class="btn sm" data-act="rcNovoDec">Novo pedido</button></div>
-      ${dec.length?dec.sort((a,b)=>(b.tipo==="urgente")-(a.tipo==="urgente")||(a.t-b.t)).map(rcLinha).join(""):`<p class="cx-empty">Nada esperando decisão. Pedidos do tipo "Decisão para o bloco" e "Urgente" aparecem aqui.</p>`}</section>
-    <div class="cx-cols">
-      <section class="cx-sec"><div class="cx-sh"><h2>Prazos · próximos 14 dias</h2><button class="lnk" data-go="prazos">Ver todos</button></div>
-        ${prox14.length?prox14.map(p=>`<div class="pz-li ${pzCls(p)}"><span class="pz-d">${esc(fmtIso(p.data))}</span><span class="pz-c"><b>${esc(p.caso)}</b>${p.acao?`<small>${esc(p.acao)}</small>`:""}</span><span class="pz-pill">${esc(pzLabel(p))}</span></div>`).join(""):`<p class="cx-empty">Nenhum prazo nos próximos 14 dias.</p>`}
-        ${semData.length?`<p class="cx-warn">${semData.length} prazo(s) sem data confirmada.</p>`:""}</section>
-      <section class="cx-sec"><div class="cx-sh"><h2>Minhas tarefas</h2><button class="lnk" data-go="tarefas">Ver todas</button></div>
-        ${minhas.length?minhas.sort((a,b)=>(a.data||"9").localeCompare(b.data||"9")).slice(0,10).map(tfLi).join(""):`<p class="cx-empty">Nenhuma tarefa sua em aberto.</p>`}</section>
-    </div>`;
-}
 
 /* ---------- Tarefas ---------- */
-function tfLi(t){
-  return `<div class="tf-li${t.done?" done":""}"><input type="checkbox" data-act="tfDone" data-id="${t.id}" ${t.done?"checked":""} aria-label="Concluir">
-    <span class="tf-a">${esc(t.area||"—")}</span><span class="tf-t" data-act="tfEdit" data-id="${t.id}">${esc(t.txt)}</span>
-    <span class="tf-r">${esc(t.resp||"")}</span><span class="tf-d${tfAtrasada(t)?" late":""}">${t.data?esc(fmtIso(t.data)):""}</span></div>`;
-}
-function viewTarefas(){
-  const f=ui.tf; let L=tfAll().filter(t=>(!f.area||t.area===f.area) && (!f.resp||t.resp===f.resp) && (f.st==="todas"||(f.st==="abertas"?!t.done:t.done)));
-  const grupos=Object.keys(TF_AREAS).concat([""]).map(a=>({a, it:L.filter(t=>(t.area||"")===a).sort((x,y)=>(x.done-y.done)||(x.data||"9").localeCompare(y.data||"9"))})).filter(g=>g.it.length);
-  const leg = ui.papel==="master" && !S.legadoImportado;
-  return `<div class="phead"><div><h1>Tarefas</h1><p>Pendências de todas as áreas, com dono e prazo.</p></div>${leg?`<button class="btn" data-act="tfLegado" title="Escolha o arquivo PLATAFORMA_2a.html na pasta 04 - Plataforma e Paineis">Trazer da Plataforma antiga</button>`:""}</div>
-    <div class="tf-add"><input class="inp" id="tfTxt" placeholder="Nova tarefa…" data-enter="tfAdd"><select class="inp" id="tfArea"><option value="">Área</option>${Object.entries(TF_AREAS).map(([k,v])=>`<option value="${k}" ${f.area===k?"selected":""}>${k} · ${esc(v)}</option>`).join("")}</select><select class="inp" id="tfResp">${TF_RESP.map(r=>`<option ${r===(ui.me||"Gabriel")?"selected":""}>${r}</option>`).join("")}</select><input class="inp" type="date" id="tfData"><button class="btn primary" data-act="tfAdd">Adicionar</button></div>
-    <div class="tf-fil"><div class="seg">${[["","Todas as áreas"]].concat(Object.keys(TF_AREAS).map(k=>[k,k])).map(([k,n])=>`<button class="${f.area===k?"on":""}" data-act="tfF" data-k="area" data-v="${k}" title="${esc(TF_AREAS[k]||"")}">${esc(n)}</button>`).join("")}</div>
-      <select class="inp" id="tfFResp" style="width:auto"><option value="">Todas as pessoas</option>${TF_RESP.map(r=>`<option ${f.resp===r?"selected":""}>${r}</option>`).join("")}</select>
-      <div class="seg">${[["abertas","Abertas"],["concluidas","Concluídas"],["todas","Todas"]].map(([k,n])=>`<button class="${f.st===k?"on":""}" data-act="tfF" data-k="st" data-v="${k}">${n}</button>`).join("")}</div></div>
-    ${grupos.length?grupos.map(g=>`<section class="tf-g"><h3>${g.a?esc(g.a+" · "+TF_AREAS[g.a]):"Sem área"} <span class="muted">${g.it.length}</span></h3>${g.it.map(tfLi).join("")}</section>`).join(""):`<p class="cx-empty">Nenhuma tarefa com esses filtros.</p>`}`;
-}
-function tfModal(t){
-  modal("Tarefa", `<div class="df"><label>Tarefa</label><input class="inp" id="tfeTxt" value="${esc(t.txt)}"></div>
-    <div class="grid2" style="grid-template-columns:1fr 1fr 1fr;gap:10px"><div class="df"><label>Área</label><select class="inp" id="tfeArea"><option value="">—</option>${Object.entries(TF_AREAS).map(([k,v])=>`<option value="${k}" ${t.area===k?"selected":""}>${k} · ${esc(v)}</option>`).join("")}</select></div>
-    <div class="df"><label>Responsável</label><select class="inp" id="tfeResp">${TF_RESP.map(r=>`<option ${t.resp===r?"selected":""}>${r}</option>`).join("")}</select></div><div class="df"><label>Prazo</label><input class="inp" type="date" id="tfeData" value="${esc(t.data||"")}"></div></div>
-    <div class="df"><label>Observação</label><textarea class="inp" id="tfeObs" style="min-height:60px">${esc(t.obs||"")}</textarea></div>
-    <p class="muted" style="font-size:12.5px;margin:0">Criada por ${esc(t.quem||"?")} em ${esc(fmtT(t.t))}${t.done?" · concluída por "+esc(t.doneBy||"?")+" em "+esc(fmtT(t.doneEm)):""}</p>`,
-    [{label:"Excluir", cls:"danger", fn:()=>{ if(!(isApprover()||t.quem===ui.me)){ toast("Só quem criou ou um sócio exclui."); return false; } snap(); S.tarefas=tfAll().filter(x=>x.id!==t.id); save(); render(); toast("Tarefa excluída.", ()=>{ undo(); render(); }); }},
-     {label:"Cancelar"},{label:"Salvar", cls:"primary", fn:()=>{ const v=$("#tfeTxt").value.trim(); if(!v) return false; snap(); Object.assign(t,{txt:v, area:$("#tfeArea").value, resp:$("#tfeResp").value, data:$("#tfeData").value, obs:$("#tfeObs").value.trim()}); save(); render(); }}]);
-}
-
 function tfLegadoLer(txt){
   const i=txt.indexOf("function buildDefault()"); if(i<0){ toast("Não encontrei as pendências nesse arquivo. Escolha o PLATAFORMA_2a.html."); return; }
   const seg=txt.slice(i, i+20000); const T=[], P=[];
@@ -3123,7 +3073,6 @@ Object.assign(PACT, {
         if($("#rcFecha").checked){ p.status="atendido"; p.atendidoPor=ui.me||"?"; p.atendidoEm=hoje(); } logA("respondeu um pedido de "+p.quem); save(); render(); renderPedidos(true); toast("Resposta enviada."); }}]); },
   tfAdd:()=>{ const v=($("#tfTxt").value||"").trim(); if(!v){ $("#tfTxt").focus(); return; } snap(); tfAll().push({id:uid(), t:Date.now(), quem:ui.me||"?", area:$("#tfArea").value, txt:v, resp:$("#tfResp").value, data:$("#tfData").value, done:false, obs:""}); logA("criou a tarefa “"+v+"”"); save(); render(); const n=$("#tfTxt"); if(n) n.focus(); },
   tfDone:el=>{ const t=tfAll().find(x=>x.id===el.dataset.id); if(!t) return; snap(); t.done=!t.done; t.doneEm=t.done?Date.now():0; t.doneBy=t.done?(ui.me||"?"):""; if(t.done) logA("concluiu a tarefa “"+t.txt+"”"); save(); render(); if(t.done) toast("Tarefa concluída.", ()=>{ undo(); render(); }); },
-  tfEdit:el=>{ const t=tfAll().find(x=>x.id===el.dataset.id); if(t) tfModal(t); },
   tfF:el=>{ ui.tf[el.dataset.k]=el.dataset.v; render(); },
   tfLegado:()=>{ const inp=document.createElement("input"); inp.type="file"; inp.accept=".html,text/html";
     inp.onchange=()=>{ const f=inp.files&&inp.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>tfLegadoLer(String(r.result||"")); r.readAsText(f); }; inp.click(); },
@@ -3200,7 +3149,6 @@ function psNome(id){ const p=psGet(id); return p?p.nome:""; }
 function inic(n){ return String(n||"?").trim().split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join("").toUpperCase()||"?"; }
 function psPorNome(n){ const k=String(n||"").trim().toLowerCase(); return k ? psAll().find(p=>p.nome.trim().toLowerCase()===k) : null; }
 function tfN(t){ if(!t.status) t.status = t.done ? "concluida" : "pendente"; t.done = t.status==="concluida"; if(t.dataComp==null) t.dataComp=""; if(t.pessoa==null) t.pessoa=""; if(t.caso==null) t.caso=""; return t; }
-function tfLista(){ return tfAll().map(tfN); }
 function diasTxt(d){ if(d===null) return ""; if(d<0) return "Vencida há "+(-d)+(d===-1?" dia":" dias"); if(d===0) return "Vence hoje"; if(d===1) return "Vence amanhã"; return "Em "+d+" dias"; }
 function respInic(r){ return `<span class="av-mini" title="${esc(r||"")}">${esc(r==="Sócios"?"SÓ":inic(r))}</span>`; }
 function psOpts(sel){ return `<option value="">—</option>`+psAll().slice().sort((a,b)=>a.nome.localeCompare(b.nome)).map(p=>`<option value="${p.id}" ${sel===p.id?"selected":""}>${esc(p.nome)}</option>`).join(""); }
@@ -3351,18 +3299,6 @@ function csColunasModal(){
 }
 
 /* ---------- Tarefas (quadro e lista, duas datas) ---------- */
-function tfLi2(t){
-  tfN(t); const df=t.data?diasAte(t.data):null;
-  return `<div class="tf-li2${t.done?" done":""}"><input type="checkbox" data-act="tfDone2" data-id="${t.id}" ${t.done?"checked":""} aria-label="Concluir">
-    <span class="tf-t" data-act="tfEdit2" data-id="${t.id}">${esc(t.txt)}${t.pessoa?`<small class="muted"> · ${esc(psNome(t.pessoa))}</small>`:""}</span>
-    ${respInic(tfResps(t))}<span class="tf-d${!t.done&&df!==null&&df<0?" late":""}">${t.data?esc(fmtIso(t.data)):""}</span></div>`;
-}
-function tfCard(t){
-  const df=t.data?diasAte(t.data):null; const late=!t.done&&df!==null&&df<0;
-  return `<div class="kb-card" draggable="true" data-drag="tf" data-id="${t.id}" data-act="tfEdit2"><b>${esc(t.txt)}</b>${t.pessoa?`<span class="kb-p">${esc(psNome(t.pessoa))}</span>`:""}
-    <div class="kb-dates">${t.dataComp?`<span>${esc(fmtIsoAno(t.dataComp))}</span><span class="muted">→</span>`:""}${t.data?`<span class="${late?"late":""}">${esc(fmtIsoAno(t.data))}</span>`:`<span class="muted">sem data fatal</span>`}</div>
-    <div class="kb-f">${t.area?`<span class="etq">${esc(t.area)}</span>`:""}${late?`<span class="etq u">${esc(diasTxt(df))}</span>`:""}<span class="grow"></span>${respInic(tfResps(t))}</div></div>`;
-}
 function viewTarefas2(){
   const f=ui.tf; const q=(f.busca||"").toLowerCase();
   const L=tfLista().filter(t=>(!f.area||t.area===f.area) && (!f.resp||tfDe(t,f.resp)) && (!q||[t.txt,psNome(t.pessoa)].join(" ").toLowerCase().includes(q)));
@@ -7963,9 +7899,7 @@ function cxColar(){
 }
 
 /* ---------- Tarefas: regra de edição e registro do "antes" no modal ---------- */
-const cxTfModal2Base = tfModal2;
-tfModal2 = function(t, pre){
-  cxTfModal2Base(t, pre);
+function cxJanelaDepois(t, pre){
   if(!t) return;
   ui.cx.tfAntes={id:t.id, txt:t.txt, obs:t.obs||""};
   if(!cxPode(t)){
@@ -13194,7 +13128,7 @@ function tcHeadExtra(html){
   return html.replace(alvo, `<button class="btn" data-tc="lista">Excluídas (${n})</button>`+alvo);
 }
 const tcViewBase = viewTarefas2;
-viewTarefas2 = function(){
+function tcMiolo(){
   const f=ui.tf;
   if(f.modo && f.modo!=="cliente") return tcHeadExtra(tcSeg(tcViewBase()));
   const guard=f.modo; f.modo="lista"; const full=tcViewBase(); f.modo=guard;
@@ -13215,7 +13149,7 @@ viewTarefas2 = function(){
       <span class="tc-nm">${esc(g.nome)}</span>
       <span class="tc-sub">${g.k==="__sem"?"":`${g.casos} caso${g.casos===1?"":"s"} · `}${g.ab.length} tarefa${g.ab.length>1?"s":""}</span>
       <span class="tc-chs">${tcChips(g.c)}</span>
-      <span class="tc-quem">${[...new Set(g.ab.map(t=>t.resp).filter(Boolean))].map(respInic).join("")}</span>
+      <span class="tc-quem">${[...new Set(g.ab.flatMap(t=>tfResps(t)))].map(respInic).join("")}</span>
     </button>`).join("")}</div>`;
 };
 function tcItem(t){
@@ -13282,9 +13216,7 @@ function tcRestaurar(id){
   logA("restaurou a tarefa “"+t.txt+"”");
   save(); closeModal(); render(); toast("Tarefa restaurada.");
 }
-const tcModalBase = tfModal2;
-tfModal2 = function(t, pre){
-  tcModalBase(t, pre);
+function tcJanelaDepois(t, pre){
   if(!t) return;
   const bt=[...document.querySelectorAll("#modalRoot .mfoot .btn")].find(b=>b.textContent.trim()==="Excluir");
   if(!bt) return;
@@ -15329,9 +15261,7 @@ tcItem = function(t){
   if(!ui.p38.sel || t.done) return h;
   return h.replace(`<input type="checkbox" data-act="tfDone2"`, `<input type="checkbox" class="p38-ck" data-p38="sel" data-id="${t.id}" ${ui.p38.ids[t.id]?"checked":""} aria-label="Selecionar para o lote"><input type="checkbox" data-act="tfDone2"`);
 };
-const p38TarefasBase = viewTarefas2;
-viewTarefas2 = function(){
-  const h=p38TarefasBase();
+function p38ComBarra(h){
   const n=p38Sel().length;
   const L=tcFiltradas().filter(t=>!t.done); const at=L.filter(t=>tfAtrasada(t)).length;
   const bar = ui.p38.sel
@@ -17889,9 +17819,7 @@ function p66Inserir(html){
   const f=root.querySelector(".cb-form") || root.querySelector(".cb-top") || root.querySelector("h3");
   if(f) f.insertAdjacentHTML(f.classList.contains("cb-form")?"afterend":"afterend", html);
 }
-const p66TfBase = tfModal2;
-tfModal2 = function(t, pre){
-  p66TfBase.apply(this, arguments);
+function p66JanelaDepois(t, pre){
   try{ if(t && t.id) p66Inserir(p66Volta(t.caso, t.pessoa, "Ligada a")); }catch(e){}
 };
 function p66CasoDoPrazo(p){
@@ -18247,8 +18175,7 @@ function p70Pessoas(){
 const P70 = {tarefas:["tarefas", p70Tarefas], casos:["casos", p70Casos], prazos:["prazos", p70Prazos], pessoas:["pessoas", p70Pessoas]};
 function p70Botao(v){ return `<button class="btn" data-p70="${v}" title="Baixa uma planilha .csv com o que a tela está mostrando">Exportar</button>`; }
 function p70Inserir(h, v, anchor){ const i=h.indexOf(anchor); return i<0 ? h : h.slice(0,i)+p70Botao(v)+h.slice(i); }
-const p70TfBase = viewTarefas2;
-viewTarefas2 = function(){ return p70Inserir(p70TfBase.apply(this, arguments), "tarefas", '<button class="btn primary" data-act="tfNova"'); };
+/* Tarefas: o botão Exportar entra em pRTarefas (Pacote R) */
 const p70CsBase = viewCasos;
 viewCasos = function(){ return p70Inserir(p70CsBase.apply(this, arguments), "casos", '<button class="btn primary" data-act="csNovo"'); };
 const p70PzBase = viewPrazos2;
@@ -18274,13 +18201,9 @@ document.addEventListener("click", e=>{
 ui.p69 = ui.p69 || {atr:false};
 function p69Atrasada(t){ return !t.arq && tfVencida(t); }
 function p69Atrasadas(){ return tfLista().filter(p69Atrasada); }
-const p69ViewBase = viewTarefas2;
-viewTarefas2 = function(){
-  const n=p69Atrasadas().length;
+/* o filtro Atrasadas é aplicado em pRTarefas (Pacote R); aqui só entra o chip */
+function p69ComChip(h, n){
   const chip=`<button type="button" class="p69-chip${ui.p69.atr?" on":""}" data-p69="atr" title="Só as vencidas (data fatal ou de compromisso passada)">Atrasadas${n?` <b>${n}</b>`:""}</button>`;
-  let h;
-  if(ui.p69.atr){ const base=tfLista; tfLista=function(){ return base.apply(this, arguments).filter(p69Atrasada); }; try{ h=p69ViewBase.apply(this, arguments); } finally{ tfLista=base; } }
-  else h=p69ViewBase.apply(this, arguments);
   const alvo='<select class="inp" id="tfFArea"';
   const i=h.indexOf(alvo);
   return i>=0 ? h.slice(0,i)+chip+h.slice(i) : h.replace('<div class="tb">', '<div class="tb">'+chip);
@@ -20685,9 +20608,7 @@ function pINotaModal(t, deJanela){
 }
 /* Janela da tarefa: mostra as notas, botão + Nota; sem Excluir para o papel equipe. */
 if(typeof tfModal2==="function"){
-  const pIModalBase = tfModal2;
-  tfModal2 = function(t, pre){
-    pIModalBase.apply(this, arguments);
+  var pIJanelaDepois = function(t, pre){
     try{
       if(!t || !t.id) return;
       const root=$("#modalRoot .modal"); if(!root) return;
@@ -21755,9 +21676,8 @@ pMRespGravar = function(t, r){
     }
   }catch(e){ console.warn("pN abre", e); }
 };
-const pNModalBase = tfModal2;
-tfModal2 = function(t, pre){
-  const r=pNModalBase.apply(this, arguments);
+function pNJanelaDepois(t, pre){
+  const r=undefined;
   try{ pNAreaJanela(); }catch(e){}
   try{
     let x=t;
@@ -21961,9 +21881,8 @@ document.addEventListener("click", e=>{
   el.value=pODataAtalho(c.dataset.poD); el.dispatchEvent(new Event("change",{bubbles:true}));
   c.parentElement.querySelectorAll(".pO-chip").forEach(x=>x.classList.toggle("on", x===c));
 });
-const pOModalBase = tfModal2;
-tfModal2 = function(t, pre){
-  const r=pOModalBase.apply(this, arguments);
+function pOJanelaDepois(t, pre){
+  const r=undefined;
   try{ pOReorganizar(t || null, !t || !t.id); }catch(e){ console.warn("pO janela", e); }
   return r;
 };
@@ -22143,9 +22062,8 @@ document.addEventListener("click", e=>{
   if(a==="salvarCaso"){ e.preventDefault(); pPSalvarCaso(b.dataset.id); return; }
   if(a==="salvarPrazo"){ e.preventDefault(); pPSalvarPrazo(b.dataset.id); return; }
 });
-const pPModalBase = tfModal2;
-tfModal2 = function(t, pre){
-  const r=pPModalBase.apply(this, arguments);
+function pPJanelaDepois(t, pre){
+  const r=undefined;
   try{ pPMontarLiga(); }catch(e){ console.warn("pP liga", e); }
   return r;
 };
@@ -22368,13 +22286,7 @@ function pQEtiquetasVip(){
     const b=card.querySelector("b,.es-tit"); if(b) b.insertAdjacentHTML("afterbegin", `<span class="pQ-vip" title="Cliente VIP">VIP</span>`);
   });
 }
-const pQViewBase = viewTarefas2;
-viewTarefas2 = function(){
-  let h;
-  if(ui.pQ.vip){ const base=tfLista; tfLista=function(){ return base.apply(this, arguments).filter(pQTarefaVip); }; try{ h=pQViewBase.apply(this, arguments); } finally{ tfLista=base; } }
-  else h=pQViewBase.apply(this, arguments);
-  return h;
-};
+/* o filtro Só VIP é aplicado em pRTarefas (Pacote R), junto com o de Atrasadas */
 function pQChipVip(){
   if(ui.view!=="tarefas") return;
   const c=document.getElementById("content"); if(!c || c.querySelector(".pQ-chip")) return;
@@ -22490,9 +22402,8 @@ function pQHistHtml(L){
   if(!Array.isArray(L) || !L.length) return "";
   return `<details class="cb-span pQ-hist"><summary>Histórico de mudanças (${L.length})</summary><ul>${L.slice().reverse().map(e=>`<li><b>${esc(fmtT(e.em||0))}</b> · ${esc(e.quem||"?")}${e.ajuste?" (ajuste)":""}: ${Object.entries(e.antes||{}).map(([k,v])=>`${esc(PQ_CAMPO[k]||k)} era ${esc(pQValor(k,v))}`).join("; ")}</li>`).join("")}</ul></details>`;
 }
-const pQModalBase = tfModal2;
-tfModal2 = function(t, pre){
-  const r=pQModalBase.apply(this, arguments);
+function pQJanelaDepois(t, pre){
+  const r=undefined;
   try{ if(t && t.id && pQMaster()){ const f=document.querySelector("#modalRoot .cb-form"); if(f && !f.querySelector(".pQ-hist")) f.insertAdjacentHTML("beforeend", pQHistHtml(t.edits)); } }catch(e){ console.warn("pQ hist", e); }
   return r;
 };
@@ -22539,6 +22450,50 @@ html[data-theme='dark'] .pQ-vip{background:#5a4510;color:#f6dfa0}
 .pQ-hist ul{margin:6px 0 0;padding-left:18px;font-size:12.5px;display:flex;flex-direction:column;gap:4px}
 `; document.head.appendChild(st); })();
 /* ================= fim do Pacote Q · TAREFAS ================= */
+/* ================= Pacote R · TELA TAREFAS ARRUMADA: UMA FUNÇÃO PARA A TELA E UMA PARA A JANELA (Ficha 40, 06/12/2026, modo teste) =================
+   Antes: a tela era montada por 6 camadas que se embrulhavam (base → Por cliente → barra do lote → Exportar → chip Atrasadas → Só VIP),
+   cada uma trocando pedaços do HTML da anterior e duas delas trocando tfLista por um tempo; a janela, por 9 camadas.
+   Agora: cada camada virou um passo com nome, no mesmo lugar onde sempre esteve, e a ordem fica escrita aqui, num lugar só.
+   Mapa da tela (pRTarefas): filtros ativos (Só VIP, depois Atrasadas) → tcMiolo (Por cliente, ou Quadro/Lista da base) →
+     p38ComBarra (barra "Selecionar várias") → p70Inserir (Exportar) → p69ComChip (chip Atrasadas).
+   Mapa da janela (tfModal2): base → cxJanelaDepois (texto só quem criou) → tcJanelaDepois (Excluir com justificativa) →
+     p66JanelaDepois (Ligada a) → pIJanelaDepois (Notas) → pNJanelaDepois (área nova, quem vê herdado) → pOJanelaDepois (janela nova,
+     Ajustes do Gabriel) → pPJanelaDepois (busca única) → pQJanelaDepois (histórico).
+   Depois da tela, os passos de desenho continuam nos render() de cada pacote (64, I, M, O, Q). Nada muda na tela nem nos dados. */
+function pRTarefas(){
+  const base=tfLista; const filtros=[];
+  tfLista=function(){ let L=base.apply(this, arguments); for(const fn of filtros) L=L.filter(fn); return L; };
+  try{
+    if(ui.pQ && ui.pQ.vip) filtros.push(pQTarefaVip);
+    const nAtr=p69Atrasadas().length;
+    if(ui.p69 && ui.p69.atr) filtros.push(p69Atrasada);
+    let h=tcMiolo();
+    h=p38ComBarra(h);
+    h=p70Inserir(h, "tarefas", '<button class="btn primary" data-act="tfNova"');
+    h=p69ComChip(h, nAtr);
+    return h;
+  } finally { tfLista=base; }
+}
+viewTarefas2 = pRTarefas;
+const PR_JANELA_PASSOS = [
+  ["texto só quem criou", ()=>cxJanelaDepois],
+  ["excluir com justificativa", ()=>tcJanelaDepois],
+  ["ligada a", ()=>p66JanelaDepois],
+  ["notas", ()=>(typeof pIJanelaDepois==="function"?pIJanelaDepois:null)],
+  ["área nova e quem vê herdado", ()=>pNJanelaDepois],
+  ["janela nova e Ajustes do Gabriel", ()=>pOJanelaDepois],
+  ["busca única", ()=>pPJanelaDepois],
+  ["histórico", ()=>pQJanelaDepois]
+];
+const pRJanelaBase = tfModal2;
+tfModal2 = function(t, pre){
+  const r=pRJanelaBase.apply(this, arguments);
+  for(const [nome, fn] of PR_JANELA_PASSOS){
+    try{ const f=fn(); if(f) f(t, pre); }catch(e){ console.warn("janela da tarefa · "+nome, e); }
+  }
+  return r;
+};
+/* ================= fim do Pacote R · TELA TAREFAS ARRUMADA ================= */
 /* ================= INÍCIO ================= */
 render();
 updUndo();
