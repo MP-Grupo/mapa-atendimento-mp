@@ -3288,7 +3288,7 @@ function viewPessoa(){
   else if(aba==="agenda") corpo=`<div class="pf-one">${ev.length?ev.map(evLi).join(""):vazio("Nada agendado.")}<button class="btn sm" data-act="evNovo" data-p="${p.id}">${ic("plus",14)} Novo compromisso</button></div>`;
   else if(aba==="cobrancas") corpo=`<div class="pf-one">${cb.length?cb.map(cbLi).join(""):vazio("Nenhuma cobrança com este nome como credor ou devedor.")}</div>`;
   else if(aba==="historico"){ const n=p.nome.toLowerCase(); const H=S.log.filter(x=>(x.txt||"").toLowerCase().includes(n)).slice(0,40);
-    const R=cs.flatMap(c=>(c.registros||[]).map(r=>({t:r.t, quem:r.quem, txt:c.titulo+": "+r.txt}))); const all=H.concat(R).sort((a,b)=>b.t-a.t);
+    const R=cs.flatMap(c=>(c.registros||[]).filter(r=>adPodeVer(r,c)).map(r=>({t:r.t, quem:r.quem, txt:c.titulo+": "+r.txt}))); const all=H.concat(R).sort((a,b)=>b.t-a.t);
     corpo=`<div class="pf-one">${all.length?`<ul class="loglist">${all.map(x=>`<li><span>${esc(fmtT(x.t))}</span><b>${esc(x.quem)}</b> ${esc(x.txt)}</li>`).join("")}</ul>`:vazio("Sem histórico ainda.")}</div>`; }
   else corpo=`<div class="pf-one"><dl class="pf-dl">${[["Tipo",p.papel],["Pessoa",p.tipo==="PJ"?"Jurídica":"Física"],[p.tipo==="PJ"?"CNPJ":"CPF",p.doc],...(p.tipo==="PJ"?[["Nome fantasia",p.fantasia],["Inscrição estadual",p.ie],["Data de abertura",fmtIsoAno(p.nasc)],["Responsável",p.respNome],["CPF do responsável",p.respDoc]]:[["RG",p.rg],["Nascimento",fmtIsoAno(p.nasc)],["Estado civil",p.estadoCivil],["Profissão",p.profissao],["Nacionalidade",p.nacionalidade]]),["Telefone",p.tel],["Telefone 2",p.tel2],["E-mail",p.email],["CEP",p.cep],["Cidade",p.cidade],["Endereço",p.end],["Origem",p.origem],["Interesse confirmado",p.interesse?"Sim":"Não"],["Cadastro",fmtT(p.t)+" por "+(p.quem||"?")]].map(([k,v])=>`<dt>${k}</dt><dd>${esc(v||"—")}</dd>`).join("")}</dl>${p.obs?`<p class="pre" style="margin-top:10px">${esc(p.obs)}</p>`:""}<button class="btn sm" data-act="psEditar" data-id="${p.id}">Editar dados</button></div>`;
   return `<div class="crumb"><button class="lnk" data-go="pessoas">Pessoas</button> › ${esc(p.nome)}</div>
@@ -3330,7 +3330,7 @@ function csModal(c, pre){
     <div class="df cb-span"><label>Etiquetas</label><div class="row" style="gap:10px;flex-wrap:wrap">${CS_ETQ.map(e=>`<label class="check"><input type="checkbox" class="csEtq" value="${e}" ${(c.etiquetas||[]).includes(e)?"checked":""}> ${e}</label>`).join("")}</div></div>
   </div>
   ${novo?"":`<div class="cb-sec"><h4>Registros</h4><div class="row" style="gap:6px"><input class="inp" id="csReg" placeholder="Anotação, ligação, decisão…" style="flex:1"><button class="btn sm primary" data-act="csRegistrar" data-id="${c.id}">Registrar</button></div>
-    ${(c.registros||[]).length?`<ul class="loglist" style="margin-top:8px">${c.registros.slice().reverse().map(r=>`<li><span>${esc(fmtT(r.t))}</span><b>${esc(r.quem)}</b> ${esc(r.txt)}</li>`).join("")}</ul>`:""}</div>
+    ${(c.registros||[]).length?`<ul class="loglist" style="margin-top:8px">${c.registros.filter(r=>adPodeVer(r,c)).reverse().map(r=>`<li><span>${esc(fmtT(r.t))}</span><b>${esc(r.quem)}</b> ${esc(r.txt)}</li>`).join("")}</ul>`:""}</div>
   <div class="cb-sec"><h4>Tarefas do caso</h4>${tf.length?tf.map(tfLi2).join(""):`<p class="muted" style="margin:0">Nenhuma.</p>`}<button class="btn sm" data-act="tfNova" data-c="${c.id}" data-p="${c.pessoa}" style="margin-top:6px">+ Tarefa</button></div>`}`,
   [...(novo||!isApprover()?[]:[{label:"Excluir", cls:"danger", fn:()=>{ setTimeout(()=>confirmBox("Excluir este caso?","“"+esc(c.titulo)+"”. Dá para desfazer logo depois.","Excluir",()=>{ snap(); S.casos=csAll().filter(x=>x.id!==c.id); save(); render(); toast("Caso excluído.",()=>{ undo(); render(); }); }),0); }}]),
    {label:"Cancelar"},{label:novo?"Criar caso":"Salvar", cls:"primary", fn:()=>{
@@ -16174,7 +16174,7 @@ function p47CasoReal(n){
   let L=csAll().filter(c=>cols.some(col=>col.id===c.coluna)); if(n===9) L=L.filter(c=>eqParado(c)>=15);
   L.sort((a,b)=>eqParado(b)-eqParado(a)); const c=L[0];
   if(!c) return `<p class="muted">Nenhum caso nesta etapa hoje${n===9?" (parado há 15 dias ou mais)":""}.</p>`;
-  const D=esDocs(c); const regs=(c.registros||[]).slice().sort((a,b)=>(b.t||0)-(a.t||0)); const ult=regs[0];
+  const D=esDocs(c); const regs=(c.registros||[]).filter(r=>adPodeVer(r,c)).sort((a,b)=>(b.t||0)-(a.t||0)); const ult=regs[0];
   const meta=[];
   meta.push("cliente <b>"+esc(p47Ini(esNome(c)))+"</b>"); if(c.area) meta.push("área "+esc(c.area)); meta.push("na etapa há <b>"+eqParado(c)+" dias</b>");
   if(D.length) meta.push("documentos "+D.filter(d=>d.ok).length+"/"+D.length); else if(n<=6) meta.push("sem lista de documentos");
@@ -16280,7 +16280,7 @@ function p50MsgCliente(c){
   return "Olá, "+nome+"! Boas notícias: o seu caso já está com o nosso jurídico. Quem vai conduzir é o "+q+", que vai se apresentar e combinar os próximos passos com você. Eu continuo acompanhando por aqui; qualquer dúvida, pode me chamar.";
 }
 function p50FichaRascunho(c){
-  const p=c.pessoa?psGet(c.pessoa):null; const D=esDocs(c); const regs=(c.registros||[]).slice().sort((a,b)=>(b.t||0)-(a.t||0)).slice(0,3);
+  const p=c.pessoa?psGet(c.pessoa):null; const D=esDocs(c); const regs=(c.registros||[]).filter(r=>adPodeVer(r,c)).sort((a,b)=>(b.t||0)-(a.t||0)).slice(0,3);
   const pz=pzAll().map(pzN).filter(x=>!x.done && (x.casoId===c.id || (c.processo && String(x.processo||"").replace(/\D/g,"")===String(c.processo||"").replace(/\D/g,"")))).sort((a,b)=>(a.data||"9").localeCompare(b.data||"9")).slice(0,5);
   const L=[];
   L.push("FICHA DO CASO · 1 PÁGINA (rascunho montado pelo Mapa em "+fmtIso(isoDia())+"; interno, não enviar ao cliente)");
@@ -18230,7 +18230,7 @@ function p70Casos(){
   const q=String((ui.cs||{}).busca||"").toLowerCase(); const r=(ui.cs||{}).resp||"";
   const L=csAll().filter(c=>(!q||[c.titulo,esNome(c),(c.etiquetas||[]).join(" ")].join(" ").toLowerCase().includes(q)) && (!r||c.resp===r));
   const cab=["Caso","Pessoa","Etapa","Responsável","Responsável jurídico","Área","Nº do processo","Etiquetas","Dias na etapa","Tarefas abertas","Último andamento","Criado em"];
-  return [cab].concat(L.map(c=>{ const regs=(c.registros||[]).slice().sort((a,b)=>(b.t||0)-(a.t||0)); const u=regs[0]; return [c.titulo, esNome(c), csColNome(c), c.resp||"", c.respJur||"", c.area||"", c.processo||"", (c.etiquetas||[]).join(", "), eqParado(c), tfLista().filter(t=>!t.done && t.caso===c.id).length, u?p70Quando(u.t)+" · "+String(u.txt||u.resumo||"").slice(0,160):"", p70Quando(c.t)]; }));
+  return [cab].concat(L.map(c=>{ const regs=(c.registros||[]).filter(r=>adPodeVer(r,c)).sort((a,b)=>(b.t||0)-(a.t||0)); const u=regs[0]; return [c.titulo, esNome(c), csColNome(c), c.resp||"", c.respJur||"", c.area||"", c.processo||"", (c.etiquetas||[]).join(", "), eqParado(c), tfLista().filter(t=>!t.done && t.caso===c.id).length, u?p70Quando(u.t)+" · "+String(u.txt||u.resumo||"").slice(0,160):"", p70Quando(c.t)]; }));
 }
 function p70Prazos(){
   const aba=(ui.pz2||{}).aba||"abertos"; const rf=(ui.pz2||{}).resp||"";
@@ -20888,7 +20888,7 @@ function pJCorpoPz(x, c){
 }
 function pJCorpoPar(x, c){
   const o=x.obj; const d=(typeof p55Dias==="function")?p55Dias(o):0;
-  let ult=null; try{ (o.registros||[]).forEach(r=>{ if(!ult || (r.t||0)>(ult.t||0)) ult=r; }); }catch(e){}
+  let ult=null; try{ (o.registros||[]).filter(r=>adPodeVer(r,o)).forEach(r=>{ if(!ult || (r.t||0)>(ult.t||0)) ult=r; }); }catch(e){}
   return `<div class="pJ-sec"><div class="pJ-l">O que é</div><p class="pJ-p">${esc(pJTitulo(o, String(o.titulo||"")))}</p>
       <div class="pJ-mu">Parado há ${d} dias${o.area?" · "+esc(o.area):""}${o.resp?" · "+esc(o.resp):""}</div>
       ${ult?`<p class="pJ-p pJ-res">Último andamento (${esc(fmtT(ult.t||0))}): ${esc(String(ult.txt||ult.relato||"").slice(0,300))}</p>`:`<p class="pJ-mu">Sem andamento registrado.</p>`}</div>
