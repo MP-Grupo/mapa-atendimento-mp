@@ -1,5 +1,13 @@
 # Contagem-base dos dados do Mapa
 
+## Contagem de 06/12/2026 (antes e depois da publicação dos Pacotes A a M)
+
+Cópia `Dropbox/backup/Mapa/2026-12-06-1750.json`, rev 1329, md5 do documento `b93c45a559e126a4687cd683e9f85cc8`. Lida de novo depois da publicação: mesma rev e mesmo md5, nada caiu. 53 seções (as 51 de 27/11 mais `agentes` e `tfModelos`, criadas por pacotes publicados antes).
+
+administrativos 1 · agentes 10 · aparencia 15 · areaAcesso 17 · atendimentos 0 · avisos 0 · biblioteca 3 · bloco 1 · casos 73 · cbExcluidas 3 · cobAcesso 1 · cobrancas 81 · conversaIA 0 · crm 1 · documentos 6 · embreve 5 · eventos 29 · flows 5 · funil 14 · ideias 3 · lembretes 2 · log 1000 · metas 1 · notinhas 0 · ocorrencias 0 · pedidos 1 · perfis 1 · pessoas 314 · planoSemana 2 · postits 83 · prazos 89 · prefs 4 · presenca 2 · procSemana 6 · protRadar 3 · recorrentes 0 · retorno 4 · reunioes 0 · revisao 1 · revisaoRemovidos 0 · tarefas 348 · tfExcluidas 0 · tfModelos 1 · trilha 3; valores únicos: agFunilV5, app, ativo, atualizadoEm, autor, esteiraNeg, esteiraV6, esteiraV7, versao.
+
+Use esta contagem como base da próxima comparação. A tabela abaixo é a de 27/11, mantida como histórico.
+
 Esta é a **prova do que existe hoje**. Toda mudança futura deve ser contada de novo e comparada com esta tabela (trava 4 do CLAUDE.md).
 
 - **Cópia usada:** `Dropbox/backup/Mapa/2026-11-27-contagem-inicial.json` (fica fora do repositório)
