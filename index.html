@@ -3288,7 +3288,7 @@ function viewPessoa(){
   else if(aba==="agenda") corpo=`<div class="pf-one">${ev.length?ev.map(evLi).join(""):vazio("Nada agendado.")}<button class="btn sm" data-act="evNovo" data-p="${p.id}">${ic("plus",14)} Novo compromisso</button></div>`;
   else if(aba==="cobrancas") corpo=`<div class="pf-one">${cb.length?cb.map(cbLi).join(""):vazio("Nenhuma cobrança com este nome como credor ou devedor.")}</div>`;
   else if(aba==="historico"){ const n=p.nome.toLowerCase(); const H=S.log.filter(x=>(x.txt||"").toLowerCase().includes(n)).slice(0,40);
-    const R=cs.flatMap(c=>(c.registros||[]).map(r=>({t:r.t, quem:r.quem, txt:c.titulo+": "+r.txt}))); const all=H.concat(R).sort((a,b)=>b.t-a.t);
+    const R=cs.flatMap(c=>(c.registros||[]).filter(r=>adPodeVer(r,c)).map(r=>({t:r.t, quem:r.quem, txt:c.titulo+": "+r.txt}))); const all=H.concat(R).sort((a,b)=>b.t-a.t);
     corpo=`<div class="pf-one">${all.length?`<ul class="loglist">${all.map(x=>`<li><span>${esc(fmtT(x.t))}</span><b>${esc(x.quem)}</b> ${esc(x.txt)}</li>`).join("")}</ul>`:vazio("Sem histórico ainda.")}</div>`; }
   else corpo=`<div class="pf-one"><dl class="pf-dl">${[["Tipo",p.papel],["Pessoa",p.tipo==="PJ"?"Jurídica":"Física"],[p.tipo==="PJ"?"CNPJ":"CPF",p.doc],...(p.tipo==="PJ"?[["Nome fantasia",p.fantasia],["Inscrição estadual",p.ie],["Data de abertura",fmtIsoAno(p.nasc)],["Responsável",p.respNome],["CPF do responsável",p.respDoc]]:[["RG",p.rg],["Nascimento",fmtIsoAno(p.nasc)],["Estado civil",p.estadoCivil],["Profissão",p.profissao],["Nacionalidade",p.nacionalidade]]),["Telefone",p.tel],["Telefone 2",p.tel2],["E-mail",p.email],["CEP",p.cep],["Cidade",p.cidade],["Endereço",p.end],["Origem",p.origem],["Interesse confirmado",p.interesse?"Sim":"Não"],["Cadastro",fmtT(p.t)+" por "+(p.quem||"?")]].map(([k,v])=>`<dt>${k}</dt><dd>${esc(v||"—")}</dd>`).join("")}</dl>${p.obs?`<p class="pre" style="margin-top:10px">${esc(p.obs)}</p>`:""}<button class="btn sm" data-act="psEditar" data-id="${p.id}">Editar dados</button></div>`;
   return `<div class="crumb"><button class="lnk" data-go="pessoas">Pessoas</button> › ${esc(p.nome)}</div>
@@ -3330,7 +3330,7 @@ function csModal(c, pre){
     <div class="df cb-span"><label>Etiquetas</label><div class="row" style="gap:10px;flex-wrap:wrap">${CS_ETQ.map(e=>`<label class="check"><input type="checkbox" class="csEtq" value="${e}" ${(c.etiquetas||[]).includes(e)?"checked":""}> ${e}</label>`).join("")}</div></div>
   </div>
   ${novo?"":`<div class="cb-sec"><h4>Registros</h4><div class="row" style="gap:6px"><input class="inp" id="csReg" placeholder="Anotação, ligação, decisão…" style="flex:1"><button class="btn sm primary" data-act="csRegistrar" data-id="${c.id}">Registrar</button></div>
-    ${(c.registros||[]).length?`<ul class="loglist" style="margin-top:8px">${c.registros.slice().reverse().map(r=>`<li><span>${esc(fmtT(r.t))}</span><b>${esc(r.quem)}</b> ${esc(r.txt)}</li>`).join("")}</ul>`:""}</div>
+    ${(c.registros||[]).length?`<ul class="loglist" style="margin-top:8px">${c.registros.filter(r=>adPodeVer(r,c)).reverse().map(r=>`<li><span>${esc(fmtT(r.t))}</span><b>${esc(r.quem)}</b> ${esc(r.txt)}</li>`).join("")}</ul>`:""}</div>
   <div class="cb-sec"><h4>Tarefas do caso</h4>${tf.length?tf.map(tfLi2).join(""):`<p class="muted" style="margin:0">Nenhuma.</p>`}<button class="btn sm" data-act="tfNova" data-c="${c.id}" data-p="${c.pessoa}" style="margin-top:6px">+ Tarefa</button></div>`}`,
   [...(novo||!isApprover()?[]:[{label:"Excluir", cls:"danger", fn:()=>{ setTimeout(()=>confirmBox("Excluir este caso?","“"+esc(c.titulo)+"”. Dá para desfazer logo depois.","Excluir",()=>{ snap(); S.casos=csAll().filter(x=>x.id!==c.id); save(); render(); toast("Caso excluído.",()=>{ undo(); render(); }); }),0); }}]),
    {label:"Cancelar"},{label:novo?"Criar caso":"Salvar", cls:"primary", fn:()=>{
@@ -11291,7 +11291,7 @@ function adItens(c){
   const G={}, T=[];
   tfLista().filter(t=>t.caso===c.id && adPodeVer(t)).forEach(t=>{ const g=t.grupo||t.id; if(!G[g]){ G[g]={k:"pend", r:t, L:[], t:t.t||0, dia:t.t?isoDia(new Date(t.t)):""}; T.push(G[g]); } G[g].L.push(t); });
   T.forEach(x=>{ x.done=x.L.every(t=>t.done); });
-  return R.filter(x=>adPodeVer(x.r)).concat(T).sort((a,b)=>(b.dia||"").localeCompare(a.dia||"") || b.t-a.t);
+  return R.filter(x=>adPodeVer(x.r, c)).concat(T).sort((a,b)=>(b.dia||"").localeCompare(a.dia||"") || b.t-a.t);
 }
 function adTexto(r){ return r.relato || r.txt || ""; }
 function adCabReg(x){
@@ -12814,7 +12814,7 @@ function p28Curto(nome){
 }
 function p28DiaReg(r){ return r.data || (r.t ? isoDia(new Date(r.t)) : ""); }
 function p28Movs(c){
-  return (c.registros||[]).filter(r=>r && (r.txt||r.relato) && !r.resumo && adPodeVer(r))
+  return (c.registros||[]).filter(r=>r && (r.txt||r.relato) && !r.resumo && adPodeVer(r, c))
     .map(r=>({c, r, dia:p28DiaReg(r)}))
     .sort((a,b)=>(b.dia||"").localeCompare(a.dia||"") || (b.r.t||0)-(a.r.t||0));
 }
@@ -13008,7 +13008,7 @@ viewPessoa = function(){
     const n=p.nome.toLowerCase();
     const H=S.log.filter(x=>(x.txt||"").toLowerCase().includes(n) && !/^registrou no histórico de /.test(x.txt||"")).slice(0,40).map(x=>({t:x.t, quem:x.quem, txt:x.txt}));
     const cs=csAll().filter(c=>c.pessoa===p.id);
-    const R=cs.flatMap(c=>(c.registros||[]).filter(r=>adPodeVer(r)).map(r=>({t:r.t, dia:r.data, quem:r.quem, txt:c.titulo+": "+(r.txt||r.relato||"")})));
+    const R=cs.flatMap(c=>(c.registros||[]).filter(r=>adPodeVer(r,c)).map(r=>({t:r.t, dia:r.data, quem:r.quem, txt:c.titulo+": "+(r.txt||r.relato||"")})));
     const vistos=new Set();
     const all=meus.concat(H, R).filter(x=>{ const k=(x.quem||"")+"|"+(x.txt||"")+"|"+Math.round((x.t||0)/60000); if(vistos.has(k)) return false; vistos.add(k); return true; })
       .sort((a,b)=>((b.dia||isoDia(new Date(b.t||0))).localeCompare(a.dia||isoDia(new Date(a.t||0)))) || (b.t||0)-(a.t||0));
@@ -16174,7 +16174,7 @@ function p47CasoReal(n){
   let L=csAll().filter(c=>cols.some(col=>col.id===c.coluna)); if(n===9) L=L.filter(c=>eqParado(c)>=15);
   L.sort((a,b)=>eqParado(b)-eqParado(a)); const c=L[0];
   if(!c) return `<p class="muted">Nenhum caso nesta etapa hoje${n===9?" (parado há 15 dias ou mais)":""}.</p>`;
-  const D=esDocs(c); const regs=(c.registros||[]).slice().sort((a,b)=>(b.t||0)-(a.t||0)); const ult=regs[0];
+  const D=esDocs(c); const regs=(c.registros||[]).filter(r=>adPodeVer(r,c)).sort((a,b)=>(b.t||0)-(a.t||0)); const ult=regs[0];
   const meta=[];
   meta.push("cliente <b>"+esc(p47Ini(esNome(c)))+"</b>"); if(c.area) meta.push("área "+esc(c.area)); meta.push("na etapa há <b>"+eqParado(c)+" dias</b>");
   if(D.length) meta.push("documentos "+D.filter(d=>d.ok).length+"/"+D.length); else if(n<=6) meta.push("sem lista de documentos");
@@ -16280,7 +16280,7 @@ function p50MsgCliente(c){
   return "Olá, "+nome+"! Boas notícias: o seu caso já está com o nosso jurídico. Quem vai conduzir é o "+q+", que vai se apresentar e combinar os próximos passos com você. Eu continuo acompanhando por aqui; qualquer dúvida, pode me chamar.";
 }
 function p50FichaRascunho(c){
-  const p=c.pessoa?psGet(c.pessoa):null; const D=esDocs(c); const regs=(c.registros||[]).slice().sort((a,b)=>(b.t||0)-(a.t||0)).slice(0,3);
+  const p=c.pessoa?psGet(c.pessoa):null; const D=esDocs(c); const regs=(c.registros||[]).filter(r=>adPodeVer(r,c)).sort((a,b)=>(b.t||0)-(a.t||0)).slice(0,3);
   const pz=pzAll().map(pzN).filter(x=>!x.done && (x.casoId===c.id || (c.processo && String(x.processo||"").replace(/\D/g,"")===String(c.processo||"").replace(/\D/g,"")))).sort((a,b)=>(a.data||"9").localeCompare(b.data||"9")).slice(0,5);
   const L=[];
   L.push("FICHA DO CASO · 1 PÁGINA (rascunho montado pelo Mapa em "+fmtIso(isoDia())+"; interno, não enviar ao cliente)");
@@ -17035,7 +17035,7 @@ function p57Proximo(c){
   return MAP[nome]||nome;
 }
 function p57UltimoVisivel(c){
-  return (c.registros||[]).filter(r=>r && (r.ve||"todos")==="todos" && (r.txt||r.relato) && !/^an[áa]lise conclu/i.test(String(r.txt||""))).sort((a,b)=>(b.t||0)-(a.t||0))[0]||null;
+  return (c.registros||[]).filter(r=>r && (r.ve||"todos")==="todos" && adPodeVer(r,c) && (r.txt||r.relato) && !/^an[áa]lise conclu/i.test(String(r.txt||""))).sort((a,b)=>(b.t||0)-(a.t||0))[0]||null;
 }
 function p57Quem(c){
   const q=c.respJur||c.resp||"Gabriel";
@@ -18230,7 +18230,7 @@ function p70Casos(){
   const q=String((ui.cs||{}).busca||"").toLowerCase(); const r=(ui.cs||{}).resp||"";
   const L=csAll().filter(c=>(!q||[c.titulo,esNome(c),(c.etiquetas||[]).join(" ")].join(" ").toLowerCase().includes(q)) && (!r||c.resp===r));
   const cab=["Caso","Pessoa","Etapa","Responsável","Responsável jurídico","Área","Nº do processo","Etiquetas","Dias na etapa","Tarefas abertas","Último andamento","Criado em"];
-  return [cab].concat(L.map(c=>{ const regs=(c.registros||[]).slice().sort((a,b)=>(b.t||0)-(a.t||0)); const u=regs[0]; return [c.titulo, esNome(c), csColNome(c), c.resp||"", c.respJur||"", c.area||"", c.processo||"", (c.etiquetas||[]).join(", "), eqParado(c), tfLista().filter(t=>!t.done && t.caso===c.id).length, u?p70Quando(u.t)+" · "+String(u.txt||u.resumo||"").slice(0,160):"", p70Quando(c.t)]; }));
+  return [cab].concat(L.map(c=>{ const regs=(c.registros||[]).filter(r=>adPodeVer(r,c)).sort((a,b)=>(b.t||0)-(a.t||0)); const u=regs[0]; return [c.titulo, esNome(c), csColNome(c), c.resp||"", c.respJur||"", c.area||"", c.processo||"", (c.etiquetas||[]).join(", "), eqParado(c), tfLista().filter(t=>!t.done && t.caso===c.id).length, u?p70Quando(u.t)+" · "+String(u.txt||u.resumo||"").slice(0,160):"", p70Quando(c.t)]; }));
 }
 function p70Prazos(){
   const aba=(ui.pz2||{}).aba||"abertos"; const rf=(ui.pz2||{}).resp||"";
@@ -19806,7 +19806,7 @@ function p78Ctx(c){
     if(ev){ ctx.data=fmtIso(ev.data); if(ev.hora) ctx.hora=ev.hora; if(ev.local) ctx.local=ev.local; }
   }catch(e){}
   try{ const D=esDocs(c).filter(d=>!d.ok).map(d=>d.txt); if(D.length) ctx.documentos=D.join(", "); }catch(e){}
-  try{ const R=(Array.isArray(c.registros)?c.registros:[]).filter(r=>r && r.ve!=="eu" && r.ve!=="socios" && (r.txt||r.relato)).sort((a,b)=>(b.t||0)-(a.t||0))[0]; if(R) ctx.andamento=String(R.txt||R.relato||"").slice(0,200); }catch(e){}
+  try{ const R=(Array.isArray(c.registros)?c.registros:[]).filter(r=>r && r.ve!=="eu" && r.ve!=="socios" && adPodeVer(r,c) && (r.txt||r.relato)).sort((a,b)=>(b.t||0)-(a.t||0))[0]; if(R) ctx.andamento=String(R.txt||R.relato||"").slice(0,200); }catch(e){}
   return ctx;
 }
 function p78Preencher(txt, ctx){
@@ -20888,7 +20888,7 @@ function pJCorpoPz(x, c){
 }
 function pJCorpoPar(x, c){
   const o=x.obj; const d=(typeof p55Dias==="function")?p55Dias(o):0;
-  let ult=null; try{ (o.registros||[]).forEach(r=>{ if(!ult || (r.t||0)>(ult.t||0)) ult=r; }); }catch(e){}
+  let ult=null; try{ (o.registros||[]).filter(r=>adPodeVer(r,o)).forEach(r=>{ if(!ult || (r.t||0)>(ult.t||0)) ult=r; }); }catch(e){}
   return `<div class="pJ-sec"><div class="pJ-l">O que é</div><p class="pJ-p">${esc(pJTitulo(o, String(o.titulo||"")))}</p>
       <div class="pJ-mu">Parado há ${d} dias${o.area?" · "+esc(o.area):""}${o.resp?" · "+esc(o.resp):""}</div>
       ${ult?`<p class="pJ-p pJ-res">Último andamento (${esc(fmtT(ult.t||0))}): ${esc(String(ult.txt||ult.relato||"").slice(0,300))}</p>`:`<p class="pJ-mu">Sem andamento registrado.</p>`}</div>
@@ -21577,6 +21577,259 @@ render = function(){
 .pM-it:hover,.pM-it:focus-visible{background:var(--surface-2);outline:none}
 `; document.head.appendChild(st); })();
 /* ================= fim do Pacote M · TAREFAS ================= */
+/* ================= Pacote N · TAREFAS, AJUSTES DO GABRIEL: ÁREAS NOVAS, QUEM VÊ NO CLIENTE E NO CASO, TAREFA DENTRO DA NOTA (Ficha 36, 06/12/2026, modo teste) =================
+   N1 · Áreas: "06 · Clientes VIP" entra na lista; o Gabriel cria outras pela opção "+ Nova área…" na janela da tarefa.
+        As áreas criadas ficam em biblioteca.tfAreas (campo novo dentro de um objeto que já existe).
+   N2 · Quem vê no cliente e no caso: casos[].ve/veQuem e pessoas[].ve/veQuem (campos novos dentro de objetos que já existem).
+        Marcado uma vez, vale para tudo o que existe e o que vier: tarefas, andamentos e notas daquele cliente ou caso.
+        O cartão do caso continua aparecendo para todos; some só o conteúdo. Responsável e quem criou o item sempre veem;
+        para abrir uma tarefa a alguém, "Abrir também para" na janela da tarefa (tarefas[].veQuem). Só o Gabriel e os sócios mudam.
+   N3 · + Nota com "Passar para alguém fazer": a nota vira também uma tarefa para a pessoa escolhida, ligada ao mesmo cliente e caso,
+        com a mesma regra de quem vê da tarefa de origem.
+   Nenhuma seção nova; nada apagado ou renomeado. */
+const PN_VE_NIVEL = [["todos","Todos"],["socios","Só sócios"],["lista","Escolher pessoas"]];
+function pNMaster(){ return typeof souMasterReal==="function" ? souMasterReal() : ui.papel==="master"; }
+function pNSocio(){ return ui.papel==="master" || ui.papel==="socio"; }
+
+/* ---------- N1 · áreas ---------- */
+TF_AREAS["06"] = "Clientes VIP";
+function pNAreasExtras(){ const b=S && S.biblioteca; return (b && Array.isArray(b.tfAreas)) ? b.tfAreas : []; }
+function pNSincAreas(){ pNAreasExtras().forEach(a=>{ if(a && a.k && a.n) TF_AREAS[a.k]=a.n; }); }
+function pNProxCodigo(){ let m=0; Object.keys(TF_AREAS).forEach(k=>{ const n=parseInt(k,10); if(!isNaN(n) && n>m) m=n; }); return String(m+1).padStart(2,"0"); }
+function pNCriarArea(nome){
+  nome=String(nome||"").trim(); if(!nome) return "";
+  const ja=Object.entries(TF_AREAS).find(([k,n])=>String(n).toLowerCase()===nome.toLowerCase()); if(ja) return ja[0];
+  const k=pNProxCodigo();
+  if(!S.biblioteca || typeof S.biblioteca!=="object") S.biblioteca={};
+  if(!Array.isArray(S.biblioteca.tfAreas)) S.biblioteca.tfAreas=[];
+  S.biblioteca.tfAreas.push({k, n:nome, quem:ui.me||"?", t:Date.now()});
+  TF_AREAS[k]=nome;
+  logA("criou a área de tarefas “"+k+" · "+nome+"”"); save();
+  return k;
+}
+function pNAreaJanela(){
+  if(!pNMaster()) return;
+  const s=document.querySelector("#modalRoot #tf2Area"); if(!s || s.querySelector('option[value="__nova"]')) return;
+  s.insertAdjacentHTML("beforeend", `<option value="__nova">+ Nova área…</option>`);
+  s.dataset.pnAntes=s.value;
+}
+document.addEventListener("change", e=>{
+  const s=e.target; if(!s || s.id!=="tf2Area") return;
+  if(s.value!=="__nova"){ s.dataset.pnAntes=s.value; const r=document.getElementById("pNNovaArea"); if(r) r.remove(); return; }
+  if(document.getElementById("pNNovaArea")) return;
+  const df=s.closest(".df")||s.parentElement;
+  df.insertAdjacentHTML("beforeend", `<div class="pN-nova" id="pNNovaArea"><input class="inp" id="pNNovaNome" placeholder="Nome da área (ex.: Clientes VIP)"><button type="button" class="btn sm primary" data-pn="criarArea">Criar</button><button type="button" class="btn sm" data-pn="cancelarArea">Cancelar</button></div>`);
+  setTimeout(()=>{ const i=document.getElementById("pNNovaNome"); if(i) i.focus(); }, 20);
+});
+function pNFecharNova(valor){
+  const s=document.querySelector("#modalRoot #tf2Area"); const r=document.getElementById("pNNovaArea"); if(r) r.remove();
+  if(!s) return;
+  if(valor && !s.querySelector(`option[value="${valor}"]`)){ const o=document.createElement("option"); o.value=valor; o.textContent=valor+" · "+TF_AREAS[valor]; s.insertBefore(o, s.querySelector('option[value="__nova"]')); }
+  s.value = valor || s.dataset.pnAntes || "";
+}
+
+/* ---------- N2 · quem vê no cliente e no caso ---------- */
+function pNNivel(o){ return o ? {ve:o.ve||"todos", vq:Array.isArray(o.veQuem)?o.veQuem:[]} : null; }
+function pNPassa(n, eu){
+  if(!n || n.ve==="todos") return true;
+  if(n.ve==="socios") return pNSocio();
+  if(n.ve==="lista") return n.vq.includes(eu);
+  return true;
+}
+function pNDonoDe(casoId, pessoaId){
+  const c=casoId?csGet(casoId):null; const pid=pessoaId||(c&&c.pessoa)||""; const p=pid?psGet(pid):null;
+  return {c, p};
+}
+function pNHerdadoOk(casoId, pessoaId, eu){
+  const {c, p}=pNDonoDe(casoId, pessoaId);
+  return pNPassa(pNNivel(c), eu) && pNPassa(pNNivel(p), eu);
+}
+function pNPassaPessoa(n, nome){
+  if(!n || n.ve==="todos") return true;
+  if(n.ve==="socios") return PM_SOCIOS.includes(nome);
+  if(n.ve==="lista") return n.vq.includes(nome);
+  return true;
+}
+function pNHerdadoPara(casoId, pessoaId, nome){
+  const {c, p}=pNDonoDe(casoId, pessoaId);
+  return pNPassaPessoa(pNNivel(c), nome) && pNPassaPessoa(pNNivel(p), nome);
+}
+function pNRestricao(casoId, pessoaId){
+  const {c, p}=pNDonoDe(casoId, pessoaId);
+  const rot=o=>o.ve==="socios"?"Só sócios":"só "+((o.veQuem||[]).join(", ")||"quem foi escolhido");
+  if(c && c.ve && c.ve!=="todos") return "Segue o caso: "+rot(c);
+  if(p && p.ve && p.ve!=="todos") return "Segue o cliente: "+rot(p);
+  return "";
+}
+const pNTfVerBase = tfPodeVer;
+tfPodeVer = function(t){
+  if(!t) return false;
+  if(ui.papel==="master") return true;
+  const eu=ui.me; if(!eu) return false;
+  if(t.quem===eu || tfDe(t, eu)) return true;
+  if(Array.isArray(t.veQuem) && t.veQuem.includes(eu)) return true;
+  if(!pNTfVerBase(t)) return false;
+  return pNHerdadoOk(t.caso, t.pessoa, eu);
+};
+const pNAdVerBase = adPodeVer;
+adPodeVer = function(x, c){
+  if(ui.papel==="master") return true;
+  const eu=ui.me;
+  if(x && eu && (x.quem===eu || (Array.isArray(x.veQuem) && x.veQuem.includes(eu)))) return true;
+  if(!pNAdVerBase(x)) return false;
+  if(x && x.resp && x.resp===eu) return true;
+  if(!c) return true;
+  return pNHerdadoOk(c.id, c.pessoa, eu);
+};
+function pNSeletor(alvo, o){
+  const ve=o.ve||"todos"; const vq=Array.isArray(o.veQuem)?o.veQuem:[];
+  return `<div class="pN-ve" data-pn-alvo="${alvo}" data-id="${o.id}"><label>Quem vê o conteúdo ${alvo==="caso"?"deste caso":"deste cliente"}</label>
+    <div class="pM-cks"><select class="inp" data-pn="nivel" style="width:auto">${PN_VE_NIVEL.map(([k,n])=>`<option value="${k}" ${ve===k?"selected":""}>${n}</option>`).join("")}</select>
+    <span class="pM-cks" data-pn="lista" ${ve==="lista"?"":"hidden"}>${PM_PESSOAS.map(n=>`<label class="pM-ck"><input type="checkbox" data-pn="pessoa" value="${n}" ${vq.includes(n)?"checked":""}> ${n}</label>`).join("")}</span></div>
+    <small class="muted">Vale para as tarefas, andamentos e notas ${alvo==="caso"?"do caso":"de todos os casos do cliente"}, os que existem e os que vierem. O cartão continua aparecendo. Responsável e quem criou cada item sempre veem.</small></div>`;
+}
+function pNGravarNivel(box){
+  const alvo=box.dataset.pnAlvo, id=box.dataset.id;
+  const o = alvo==="caso" ? csGet(id) : psGet(id); if(!o) return;
+  const ve=box.querySelector('[data-pn="nivel"]').value;
+  const vq=[...box.querySelectorAll('[data-pn="pessoa"]:checked')].map(x=>x.value);
+  if(ve==="lista" && !vq.length){ box.querySelector('[data-pn="lista"]').hidden=false; toast("Marque quem vê, ou deixe Todos."); return; }
+  snap();
+  if(ve==="todos"){ delete o.ve; delete o.veQuem; }
+  else { o.ve=ve; if(ve==="lista") o.veQuem=vq; else delete o.veQuem; }
+  const nome = alvo==="caso" ? (o.titulo||"") : (o.nome||"");
+  logA("mudou quem vê o conteúdo "+(alvo==="caso"?"do caso":"do cliente")+" “"+nome+"” para "+(ve==="todos"?"todos":ve==="socios"?"só sócios":vq.join(", ")));
+  save();
+  toast(ve==="todos" ? "Conteúdo aberto para todos." : "Pronto: vale para tudo "+(alvo==="caso"?"deste caso":"deste cliente")+".", ()=>{ undo(); render(); });
+}
+document.addEventListener("change", e=>{
+  const el=e.target; const box=el && el.closest && el.closest(".pN-ve"); if(!box) return;
+  if(el.dataset.pn==="nivel"){
+    const l=box.querySelector('[data-pn="lista"]'); if(l) l.hidden = el.value!=="lista";
+    if(el.value==="lista" && !box.querySelector('[data-pn="pessoa"]:checked')) return;
+  }
+  pNGravarNivel(box);
+});
+/* no caso: o seletor entra acima do Andamento do caso (só Gabriel e sócios veem o seletor) */
+function pNNoCaso(c){
+  if(!c || !pNSocio()) return;
+  const root=document.querySelector("#modalRoot .modal"); if(!root || root.querySelector(".pN-ve")) return;
+  const comp=root.querySelector(".ad-comp");
+  const alvo=comp ? (comp.closest("section,.pf-b,.ad-wrap")||comp) : null;
+  const html=`<div class="pN-ve-box">${pNSeletor("caso", c)}</div>`;
+  if(alvo) alvo.insertAdjacentHTML("beforebegin", html);
+  else { const f=root.querySelector(".mfoot"); if(f) f.insertAdjacentHTML("beforebegin", html); }
+}
+if(typeof csModalEs==="function"){
+  const pNCsBase = csModalEs;
+  csModalEs = function(c){ const r=pNCsBase.apply(this, arguments); try{ pNNoCaso(csGet(c && c.id)||c); }catch(e){ console.warn("pN caso", e); } return r; };
+}
+/* na ficha do cliente: o seletor entra logo abaixo do título */
+function pNNaFicha(){
+  if(ui.view!=="pessoa" || !pNSocio()) return;
+  const p=psGet(ui.psId); if(!p) return;
+  const c=document.getElementById("content"); if(!c || c.querySelector(".pN-ve")) return;
+  const h=c.querySelector(".p64-head") || c.querySelector(".phead") || c.querySelector("h1");
+  if(h) h.insertAdjacentHTML("afterend", `<div class="pN-ve-box pN-ficha">${pNSeletor("pessoa", p)}</div>`);
+}
+/* na janela da tarefa: mostra a regra herdada e "Abrir também para" */
+function pNNaTarefa(t){
+  const box=document.querySelector("#modalRoot .pM-ve"); if(!box || box.querySelector(".pN-herda")) return;
+  const rot=pNRestricao(t.caso, t.pessoa); if(!rot) return;
+  const pode = (typeof pMPodeVe==="function" ? pMPodeVe(t, !t.id) : true) && pNSocio();
+  if(!pode) return;
+  const vq=Array.isArray(t.veQuem)?t.veQuem:[];
+  const donos=tfResps(t);
+  const fora=PM_PESSOAS.filter(n=>!pNHerdadoPara(t.caso, t.pessoa, n) && !donos.includes(n) && n!==t.quem);
+  box.insertAdjacentHTML("beforeend", `<div class="pN-herda" ${(t.ve||"todos")==="lista"?"hidden":""}><small class="muted"><b>${esc(rot)}.</b>${fora.length?" Abrir também esta tarefa para:":""}</small>${fora.length?`<span class="pM-cks">${fora.map(n=>`<label class="pM-ck"><input type="checkbox" name="pNAbre" value="${n}" ${vq.includes(n)?"checked":""}> ${n}</label>`).join("")}</span>`:""}</div>`);
+}
+document.addEventListener("change", e=>{ const s=e.target; if(s && s.id==="pMVe"){ const h=document.querySelector("#modalRoot .pN-herda"); if(h) h.hidden = s.value==="lista"; } });
+const pNGravarBase = pMRespGravar;
+pMRespGravar = function(t, r){
+  pNGravarBase.apply(this, arguments);
+  try{
+    const h=document.querySelector("#modalRoot .pN-herda");
+    if(t && h && !h.hidden && (t.ve||"todos")!=="lista"){
+      const caixas=[...h.querySelectorAll('input[name="pNAbre"]')];
+      if(caixas.length){ const L=caixas.filter(x=>x.checked).map(x=>x.value); if(L.length) t.veQuem=L; else delete t.veQuem; }
+    }
+  }catch(e){ console.warn("pN abre", e); }
+};
+const pNModalBase = tfModal2;
+tfModal2 = function(t, pre){
+  const r=pNModalBase.apply(this, arguments);
+  try{ pNAreaJanela(); }catch(e){}
+  try{
+    let x=t;
+    if(!x){ const pes=($("#tf2Pes")||{}).value||"", cs=($("#tf2Caso")||{}).value||""; x=Object.assign({}, pre||{}, {pessoa:(pre&&pre.pessoa)||pes, caso:(pre&&pre.caso)||cs}); }
+    pNNaTarefa(x);
+  }catch(e){ console.warn("pN tarefa", e); }
+  return r;
+};
+
+/* ---------- N3 · + Nota que também vira tarefa ---------- */
+function pNNaNota(){
+  const root=document.querySelector("#modalRoot .modal"); if(!root) return;
+  const tx=root.querySelector("#pITxt"); if(!tx || root.querySelector("#pNPara")) return;
+  const df=tx.closest(".df")||tx.parentElement;
+  df.insertAdjacentHTML("afterend", `<div class="df cb-span pN-nota"><label>Passar para alguém fazer <small class="muted">(opcional: a nota vira também uma tarefa)</small></label>
+    <div class="pM-cks"><select class="inp" id="pNPara" style="width:auto"><option value="">Ninguém, é só uma nota</option>${PM_PESSOAS.map(n=>`<option>${n}</option>`).join("")}</select>
+    <span class="pM-cks" id="pNQuando" hidden><span class="muted">para</span><input class="inp" type="date" id="pNData" value="${esc(isoDia())}" style="width:auto"></span></div></div>`);
+}
+document.addEventListener("change", e=>{ const s=e.target; if(s && s.id==="pNPara"){ const q=document.getElementById("pNQuando"); if(q) q.hidden=!s.value; } });
+if(typeof pINotaModal==="function"){
+  const pNNotaBase = pINotaModal;
+  pINotaModal = function(t, deJanela){
+    const r=pNNotaBase.apply(this, arguments);
+    try{ ui.pNNotaTf = t ? t.id : ""; pNNaNota(); }catch(e){ console.warn("pN nota", e); }
+    return r;
+  };
+}
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest("#modalRoot .mfoot .btn"); if(!b || b.textContent.trim()!=="Salvar nota") return;
+  const s=document.getElementById("pNPara"); if(!s || !s.value) return;
+  const t=pITarefa(ui.pNNotaTf); if(!t) return;
+  ui.pNPend={tid:t.id, para:s.value, data:(document.getElementById("pNData")||{}).value||isoDia(), texto:((document.getElementById("pITxt")||{}).value||"").trim(), n:pINotas(t).length};
+  setTimeout(pNCriarDaNota, 0);
+}, true);
+function pNCriarDaNota(){
+  const P=ui.pNPend; ui.pNPend=null; if(!P || !P.texto) return;
+  const t=pITarefa(P.tid); if(!t || pINotas(t).length<=P.n) return;
+  snap();
+  const eu=ui.me||"?";
+  const nova={id:uid(), t:Date.now(), quem:eu, area:t.area||"", txt:P.texto, resp:P.para, data:"", dataComp:P.data, done:false, status:"pendente", obs:"Veio de uma nota na tarefa “"+(t.txt||"")+"”", pessoa:t.pessoa||"", caso:t.caso||"", prio:"", origem:"nota"};
+  if(t.ve && t.ve!=="todos") nova.ve=t.ve;
+  if(Array.isArray(t.veQuem) && t.veQuem.length) nova.veQuem=t.veQuem.slice();
+  tfAll().push(nova);
+  const L=pINotas(t); const ult=L[L.length-1]; if(ult) ult.tarefa={id:nova.id, para:P.para};
+  logA("passou para "+P.para+" pela nota: “"+P.texto.slice(0,120)+"”");
+  save(); render();
+  try{ document.querySelectorAll("#toasts .toast").forEach(x=>{ if(/Nota guardada/.test(x.textContent)) x.remove(); }); }catch(e){}
+  toast("Nota guardada e tarefa criada para "+P.para+".", ()=>{ undo(); undo(); render(); });
+}
+
+/* ---------- desenho ---------- */
+const pNRenderBase = render;
+render = function(){
+  try{ pNSincAreas(); }catch(e){}
+  const r=pNRenderBase.apply(this, arguments);
+  try{ pNNaFicha(); }catch(e){ console.warn("pN ficha", e); }
+  return r;
+};
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest("[data-pn]"); if(!b || b.tagName==="SELECT" || b.tagName==="INPUT") return;
+  if(b.dataset.pn==="criarArea"){ e.preventDefault(); const k=pNCriarArea((document.getElementById("pNNovaNome")||{}).value); if(!k){ toast("Escreva o nome da área."); return; } pNFecharNova(k); toast("Área “"+TF_AREAS[k]+"” criada."); }
+  if(b.dataset.pn==="cancelarArea"){ e.preventDefault(); pNFecharNova(""); }
+});
+(function(){ const st=document.createElement("style"); st.id="pNcss"; st.textContent=`
+.pN-nova{display:flex;gap:6px;align-items:center;margin-top:6px;flex-wrap:wrap}.pN-nova .inp{flex:1 1 180px}
+.pN-ve-box{border:1px solid var(--line);border-radius:8px;padding:10px 12px;margin:8px 0;background:var(--surface)}
+.pN-ve>label{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
+.pN-ve small,.pN-herda small{display:block;margin-top:6px;font-size:12px}
+.pN-herda{margin-top:8px}
+.pN-ficha{margin:0 0 14px}
+`; document.head.appendChild(st); })();
+/* ================= fim do Pacote N · TAREFAS, AJUSTES DO GABRIEL ================= */
 /* ================= INÍCIO ================= */
 render();
 updUndo();
