@@ -22717,6 +22717,48 @@ viewCbClientes = function(){
 .p91-lista{list-style:none;margin:4px 0 0;padding:0;font-size:12.5px;display:flex;flex-direction:column;gap:2px}
 `; document.head.appendChild(st); })();
 /* ================= fim do Pacote 91 · COBRANÇAS: CONTATO EM 1 CLIQUE ================= */
+/* ================= Pacote 93 · CENTRAL DE CONTROLE · PAINEL DA ELLEN (Rodada E, item 20, 01/12/2026, modo teste) =================
+   Aba nova "Ellen" na Central de controle (só o Gabriel vê): atrasados dela (tarefas vencidas no nome dela), o último
+   Fechamento do dia que ela mandou (recado), quantos itens ela fez por dia nesta semana (tarefas concluídas e registros
+   nos casos) e as decisões que ela mandou e esperam resposta (DE#, DD#, DS#, DP#). Só leitura; nada grava. */
+function p93Semana(){ const d=new Date(); const w=d.getDay(); const seg=new Date(d); seg.setDate(d.getDate()-((w+6)%7)); seg.setHours(0,0,0,0); const out=[]; for(let i=0;i<7;i++){ const x=new Date(seg); x.setDate(seg.getDate()+i); if(x>d) break; out.push({iso:isoDia(x), nome:["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"][x.getDay()]}); } return out; }
+function p93Painel(){
+  const eu="Ellen"; const h=isoDia();
+  const atr=tfLista().filter(t=>!t.done && t.resp===eu && cxData(t) && cxData(t)<h).sort((a,b)=>cxData(a).localeCompare(cxData(b)));
+  const fech=pnAll().filter(p=>p.quem===eu && p.para==="Gabriel" && /Fechamento do dia|Resumo do dia/i.test(p.texto||"")).sort((a,b)=>(b.t||0)-(a.t||0))[0];
+  const dias=p93Semana().map(d=>{ const f=tfLista().filter(t=>t.done && t.doneBy===eu && t.doneEm && isoDia(new Date(t.doneEm))===d.iso).length; let r=0; csAll().forEach(c=>(Array.isArray(c.registros)?c.registros:[]).forEach(x=>{ if(x && x.quem===eu && (x.data===d.iso || (x.t && isoDia(new Date(x.t))===d.iso))) r++; })); return Object.assign(d,{f,r}); });
+  const max=Math.max(1, ...dias.map(d=>d.f+d.r));
+  const dec=(typeof p77Todas==="function") ? p77Todas().filter(({q})=>q.de===eu && q.status==="pendente") : [];
+  return `<div class="p93-grid">
+    <section class="p49-sec"><h3>Atrasados da Ellen <span class="muted">· ${atr.length}</span></h3>${atr.length?`<ul class="hj-lista" style="margin:0">${atr.slice(0,12).map(t=>`<li><span class="hj-h">${esc(fmtIso(cxData(t)))}</span><span class="hj-x">${esc(t.txt||"")}${t.pessoa&&psGet(t.pessoa)?` <span class="hj-mu">· ${esc(String(psGet(t.pessoa).nome||"").trim().split(/\s+/)[0])}</span>`:""}</span>${t.caso?`<button class="hj-l" data-act="csAbrir" data-id="${t.caso}">Caso</button>`:""}</li>`).join("")}</ul>${atr.length>12?`<div class="muted">+ ${atr.length-12}</div>`:""}`:`<div class="muted">Nada atrasado no nome dela.</div>`}</section>
+    <section class="p49-sec"><h3>Último Fechamento do dia recebido</h3>${fech?`<div class="muted" style="font-size:12px">${esc(fmtT(fech.t))}</div><pre class="p93-pre">${esc(fech.texto||"")}</pre>`:`<div class="muted">Nenhum fechamento recebido ainda. Ela manda pela Hoje › Encerrar o dia.</div>`}</section>
+    <section class="p49-sec"><h3>Feitos por dia nesta semana <span class="muted">· tarefas concluídas + registros nos casos</span></h3><div class="p93-barras">${dias.map(d=>`<div class="p93-dia"><div class="p93-b" style="height:${Math.round((d.f+d.r)*64/max)+4}px" title="${d.f} tarefas · ${d.r} registros"></div><b>${d.f+d.r}</b><small>${esc(d.nome)}</small></div>`).join("")}</div></section>
+    <section class="p49-sec"><h3>Decisões que ela mandou e esperam você <span class="muted">· ${dec.length}</span></h3>${dec.length?`<ul class="hj-lista" style="margin:0">${dec.map(({c,q})=>`<li><span class="hj-h">${esc(q.codigo)}</span><span class="hj-x">${esc(String(q.texto||"").slice(0,110))} <span class="hj-mu">· ${esc(String(c.titulo||"").slice(0,40))} · desde ${esc(fmtIso(q.dia||""))}</span></span><button class="hj-l" data-act="csAbrir" data-id="${c.id}">Responder</button></li>`).join("")}</ul>`:`<div class="muted">Nenhuma pergunta esperando.</div>`}</section>
+  </div>`;
+}
+const p93ViewBase = p49View;
+p49View = function(){
+  const aba=ui.p49.aba||"semana";
+  if(aba!=="ellen"){ let h=p93ViewBase.apply(this, arguments); try{ h=h.replace('data-k="acessos">Acessos</button>', 'data-k="acessos">Acessos</button><button class="p47-tab" data-p49="aba" data-k="ellen">Ellen</button>'); }catch(e){} return h; }
+  ui.p49.aba="semana"; let h=""; try{ h=p93ViewBase.apply(this, arguments); } finally { ui.p49.aba="ellen"; }
+  try{
+    h=h.replace('data-k="acessos">Acessos</button>', 'data-k="acessos">Acessos</button><button class="p47-tab on" data-p49="aba" data-k="ellen">Ellen</button>').replace('class="p47-tab on" data-p49="aba" data-k="semana"', 'class="p47-tab" data-p49="aba" data-k="semana"');
+    const i=h.indexOf('<div class="p47-tabs">'); const j=h.indexOf('</div>', i); if(i>=0 && j>=0) h=h.slice(0, j+6)+p93Painel();
+  }catch(e){ console.warn("p93", e); }
+  return h;
+};
+(function(){ const st=document.createElement("style"); st.id="p93css"; st.textContent=`
+.p93-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:12px}
+.p93-grid .p49-sec{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:14px 16px}
+.p93-grid h3{font-size:15px;margin:0 0 8px}
+.p93-pre{white-space:pre-wrap;font:inherit;font-size:13px;margin:6px 0 0;max-height:260px;overflow:auto}
+.p93-barras{display:flex;gap:10px;align-items:flex-end;height:110px;padding-top:6px}
+.p93-dia{display:flex;flex-direction:column;align-items:center;gap:3px;flex:1}
+.p93-b{width:100%;max-width:38px;background:color-mix(in srgb, var(--accent) 35%, transparent);border-radius:6px 6px 2px 2px}
+.p93-dia b{font-size:13px}.p93-dia small{font-size:11px;color:var(--muted)}
+@media (max-width:1000px){.p93-grid{grid-template-columns:1fr}}
+`; document.head.appendChild(st); })();
+/* ================= fim do Pacote 93 · PAINEL DA ELLEN NA CENTRAL ================= */
 /* ================= INÍCIO ================= */
 render();
 updUndo();
