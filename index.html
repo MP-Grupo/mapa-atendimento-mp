@@ -22049,8 +22049,8 @@ render = function(){
   return r;
 };
 (function(){ const st=document.createElement("style"); st.id="pOcss"; st.textContent=`
-#modalRoot .pO-pessoas .pM-ck{border:1px solid var(--line);border-radius:99px;padding:4px 12px;cursor:pointer;user-select:none}
-#modalRoot .pO-pessoas .pM-ck input{position:absolute;opacity:0;pointer-events:none}
+#modalRoot .pO-pessoas .pM-ck{position:relative;border:1px solid var(--line);border-radius:99px;padding:4px 12px;cursor:pointer;user-select:none}
+#modalRoot .pO-pessoas .pM-ck input{position:absolute;left:0;top:0;width:1px!important;height:1px;margin:0;opacity:0;pointer-events:none}
 #modalRoot .pO-pessoas .pM-ck:has(input:checked){background:var(--accent-soft,rgba(13,92,99,.12));border-color:var(--accent,#0d5c63);color:var(--accent,#0d5c63);font-weight:600}
 #modalRoot .pO-pessoas .pM-ck:has(input:focus-visible){outline:2px solid var(--accent,#0d5c63);outline-offset:2px}
 .pO-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
@@ -22076,6 +22076,200 @@ render = function(){
 @media (max-width:640px){ .pO-liga-g,.pO-mais-g,.pO-aj-g{grid-template-columns:minmax(0,1fr)} .pO-nota{grid-template-columns:minmax(0,1fr)} }
 `; document.head.appendChild(st); })();
 /* ================= fim do Pacote O · TAREFAS MAIS FÁCEIS ================= */
+/* ================= Pacote P · BUSCA ÚNICA DE CLIENTE E CASO NA TAREFA + AJUSTES DO GABRIEL NO CASO E NO PRAZO (Ficha 38, 06/12/2026, modo teste) =================
+   1) Na janela da tarefa, "Ligada a" vira uma busca só: escrever parte do nome do cliente ou do caso mostra casos e clientes;
+      escolher um caso preenche o caso e o cliente dele; escolher um cliente preenche o cliente (e tira um caso de outro cliente).
+      Os dois campos de sempre (tf2Pes e tf2Caso) continuam no formulário, escondidos, e o Salvar de sempre lê os dois.
+   2) Ajustes do Gabriel (só o master real) no caso e no prazo, com botão próprio "Salvar ajustes":
+      caso: quem criou e quando, na etapa desde, e autor, data e quem vê de cada andamento (de qualquer pessoa);
+      prazo: quem criou e quando, quem cumpriu e quando, protocolado em e evento, confirmado por e quando.
+      Cada mudança fica em casos[].ajustes / prazos[].ajustes (campos novos dentro de objetos que já existem: {em, quem, antes})
+      e no log. Nada é apagado. Nenhuma seção nova. */
+function pPMaster(){ return typeof souMasterReal==="function" ? souMasterReal() : ui.papel==="master"; }
+function pPPessoaDe(c){ return c && c.pessoa ? psGet(c.pessoa) : null; }
+function pPRotuloCaso(c){ const p=pPPessoaDe(c); return String(c.titulo||"Caso sem título")+(p?" · "+p.nome:""); }
+
+/* ---------- 1) busca única ---------- */
+function pPLigaResumo(){
+  const sp=document.getElementById("tf2Pes"), sc=document.getElementById("tf2Caso");
+  const p=sp && sp.value ? psGet(sp.value) : null, c=sc && sc.value ? csGet(sc.value) : null;
+  const box=document.getElementById("pPLigaRes"); if(!box) return;
+  box.innerHTML = (p||c) ? `${p?`<span class="pP-chip">Cliente: <b>${esc(p.nome)}</b> <button type="button" data-pp="tiraPes" title="Tirar o cliente">×</button></span>`:""}${c?`<span class="pP-chip">Caso: <b>${esc(String(c.titulo||""))}</b> <button type="button" data-pp="tiraCaso" title="Tirar o caso">×</button></span>`:""}` : `<span class="muted">Sem cliente nem caso.</span>`;
+}
+function pPGarantirOpcao(sel, val, texto){ if(sel && val && ![...sel.options].some(o=>o.value===val)) sel.insertAdjacentHTML("beforeend", `<option value="${esc(val)}">${esc(texto)}</option>`); }
+function pPEscolherCaso(c){
+  const sp=document.getElementById("tf2Pes"), sc=document.getElementById("tf2Caso"); if(!sc) return;
+  pPGarantirOpcao(sc, c.id, c.titulo||""); sc.value=c.id; sc.dispatchEvent(new Event("change",{bubbles:true}));
+  const p=pPPessoaDe(c);
+  if(sp && p){ pPGarantirOpcao(sp, p.id, p.nome); sp.value=p.id; sp.dispatchEvent(new Event("change",{bubbles:true})); }
+  pPLigaResumo();
+}
+function pPEscolherPessoa(p){
+  const sp=document.getElementById("tf2Pes"), sc=document.getElementById("tf2Caso"); if(!sp) return;
+  pPGarantirOpcao(sp, p.id, p.nome); sp.value=p.id; sp.dispatchEvent(new Event("change",{bubbles:true}));
+  if(sc && sc.value){ const c=csGet(sc.value); if(c && c.pessoa!==p.id){ sc.value=""; sc.dispatchEvent(new Event("change",{bubbles:true})); } }
+  pPLigaResumo();
+}
+function pPBuscar(q){
+  const casos=bpAchar(csAll().filter(c=>!c.excluido), q, pPRotuloCaso).slice(0,5);
+  const pessoas=bpAchar(psAll(), q, p=>p.nome).slice(0,5);
+  return {casos, pessoas};
+}
+function pPMontarLiga(){
+  const g=document.querySelector("#modalRoot .pO-liga"); if(!g || g.querySelector(".pP-busca")) return;
+  const grade=g.querySelector(".pO-liga-g"); if(grade){ grade.hidden=true; grade.style.display="none"; }
+  g.insertAdjacentHTML("beforeend", `<div class="pP-busca"><input class="inp" id="pPLiga" autocomplete="off" placeholder="Escreva parte do nome do cliente ou do caso"><div class="bp-list pP-lista" id="pPLista" hidden></div><div class="pP-res" id="pPLigaRes"></div></div>`);
+  const inp=document.getElementById("pPLiga"), lista=document.getElementById("pPLista");
+  let itens=[];
+  const abrir=()=>{
+    const q=inp.value.trim(); if(!q){ lista.hidden=true; return; }
+    const R=pPBuscar(q); itens=R.casos.map(c=>({k:"c", o:c})).concat(R.pessoas.map(p=>({k:"p", o:p})));
+    lista.innerHTML = itens.length ? itens.map((x,i)=>x.k==="c"
+      ? `<button type="button" class="bp-it" data-i="${i}"><span class="bp-av">CA</span><span class="bp-tx"><span class="bp-nm">${bpRealce(String(x.o.titulo||""), q)}</span><small>Caso${pPPessoaDe(x.o)?" · "+esc(pPPessoaDe(x.o).nome):""}</small></span></button>`
+      : `<button type="button" class="bp-it" data-i="${i}"><span class="bp-av">${esc(inic(x.o.nome))}</span><span class="bp-tx"><span class="bp-nm">${bpRealce(x.o.nome, q)}</span><small>Cliente${bpPessoaSub(x.o)?" · "+esc(bpPessoaSub(x.o)):""}</small></span></button>`).join("")
+      : `<div class="bp-nada">Nenhum cliente ou caso parecido com “${esc(q)}”.</div>`;
+    lista.hidden=false;
+  };
+  inp.addEventListener("input", abrir);
+  inp.addEventListener("blur", ()=>setTimeout(()=>{ lista.hidden=true; }, 160));
+  inp.addEventListener("keydown", e=>{ if(e.key==="Enter"){ e.preventDefault(); e.stopPropagation(); if(itens[0]){ const x=itens[0]; if(x.k==="c") pPEscolherCaso(x.o); else pPEscolherPessoa(x.o); inp.value=""; lista.hidden=true; } } if(e.key==="Escape"){ e.stopPropagation(); lista.hidden=true; } });
+  lista.addEventListener("mousedown", e=>{ const b=e.target.closest(".bp-it"); if(!b) return; e.preventDefault(); const x=itens[+b.dataset.i]; if(!x) return; if(x.k==="c") pPEscolherCaso(x.o); else pPEscolherPessoa(x.o); inp.value=""; lista.hidden=true; });
+  pPLigaResumo();
+}
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest("[data-pp]"); if(!b) return;
+  const a=b.dataset.pp;
+  if(a==="tiraPes"||a==="tiraCaso"){ e.preventDefault(); const s=document.getElementById(a==="tiraPes"?"tf2Pes":"tf2Caso"); if(s){ s.value=""; s.dispatchEvent(new Event("change",{bubbles:true})); } if(a==="tiraPes"){ const sc=document.getElementById("tf2Caso"); if(sc){ sc.value=""; sc.dispatchEvent(new Event("change",{bubbles:true})); } } pPLigaResumo(); return; }
+  if(a==="salvarCaso"){ e.preventDefault(); pPSalvarCaso(b.dataset.id); return; }
+  if(a==="salvarPrazo"){ e.preventDefault(); pPSalvarPrazo(b.dataset.id); return; }
+});
+const pPModalBase = tfModal2;
+tfModal2 = function(t, pre){
+  const r=pPModalBase.apply(this, arguments);
+  try{ pPMontarLiga(); }catch(e){ console.warn("pP liga", e); }
+  return r;
+};
+
+/* ---------- 2) Ajustes do Gabriel no caso e no prazo ---------- */
+function pPCampoData(id, ms){ return `<input class="inp" type="datetime-local" id="${id}" value="${esc(pODtLocal(ms))}">`; }
+function pPRegistrar(o, antes, rotulo){
+  if(!Array.isArray(o.ajustes)) o.ajustes=[];
+  o.ajustes.push({em:Date.now(), quem:ui.me||"?", antes});
+  logA("ajustou "+rotulo+" ("+Object.keys(antes).join(", ")+")");
+}
+function pPCasoHtml(c){
+  const R=(c.registros||[]).slice().sort((a,b)=>(b.t||0)-(a.t||0));
+  return `<div class="pO-aj pP-aj" id="pPAjCaso" data-id="${c.id}">
+    <div class="pO-aj-h"><b>Ajustes do Gabriel</b><span class="pO-tag">só você vê</span></div>
+    <div class="pO-aj-g">
+      <label>Criado por<select class="inp" id="pPcQuem">${pOPessoasOpts(c.quem||"")}</select></label>
+      <label>Criado em${pPCampoData("pPcT", c.t)}</label>
+      <label>Na etapa desde${pPCampoData("pPcMov", c.movidoEm)}</label>
+    </div>
+    ${R.length?`<div class="pO-aj-n"><span class="muted">Andamentos (autor, data e quem vê de cada um, de qualquer pessoa; o texto continua no Editar do andamento)</span>${R.map(r=>`<div class="pP-reg" data-r="${r.id}"><span class="pP-reg-tx">${esc(String(r.txt||r.relato||"").slice(0,90))}</span><select class="inp" data-pp-rq>${pOPessoasOpts(r.quem||"")}</select><input class="inp" type="date" data-pp-rd value="${esc(r.data||(r.t?isoDia(new Date(r.t)):""))}"><select class="inp" data-pp-rv>${[["todos","Todos"],["socios","Só sócios"],["eu","Só quem escreveu"]].map(([k,n])=>`<option value="${k}" ${(r.ve||"todos")===k?"selected":""}>${n}</option>`).join("")}</select></div>`).join("")}</div>`:""}
+    <div class="pP-aj-f"><small class="muted">Toda mudança fica registrada no caso e no log, com o valor de antes. Nada é apagado.</small><button type="button" class="btn sm primary" data-pp="salvarCaso" data-id="${c.id}">Salvar ajustes</button></div>
+  </div>`;
+}
+function pPSalvarCaso(id){
+  const c=csGet(id); const box=document.getElementById("pPAjCaso"); if(!c || !box) return;
+  const antes={};
+  const q=document.getElementById("pPcQuem").value; if(q && q!==(c.quem||"")) antes.quem=c.quem||"";
+  const t=pODtMs(document.getElementById("pPcT").value); if(t && Math.abs(t-(c.t||0))>=60000) antes.t=c.t||0;
+  const mv=pODtMs(document.getElementById("pPcMov").value); if(mv && Math.abs(mv-(c.movidoEm||0))>=60000) antes.movidoEm=c.movidoEm||0;
+  const regs=[];
+  box.querySelectorAll(".pP-reg").forEach(row=>{
+    const r=(c.registros||[]).find(x=>x.id===row.dataset.r); if(!r) return;
+    const nq=row.querySelector("[data-pp-rq]").value, nd=row.querySelector("[data-pp-rd]").value, nv=row.querySelector("[data-pp-rv]").value;
+    const a={}; if(nq && nq!==(r.quem||"")) a.quem=r.quem||""; if(nd && nd!==(r.data||"")) a.data=r.data||""; if(nv!==(r.ve||"todos")) a.ve=r.ve||"todos";
+    if(Object.keys(a).length) regs.push({r, a, nq, nd, nv});
+  });
+  if(!Object.keys(antes).length && !regs.length){ toast("Nada mudou."); return; }
+  snap();
+  if("quem" in antes) c.quem=q; if("t" in antes) c.t=t; if("movidoEm" in antes) c.movidoEm=mv;
+  if(regs.length) antes.andamentos=regs.map(x=>Object.assign({id:x.r.id}, x.a));
+  regs.forEach(x=>{ if("quem" in x.a) x.r.quem=x.nq; if("data" in x.a) x.r.data=x.nd; if("ve" in x.a) x.r.ve=x.nv; });
+  pPRegistrar(c, antes, "o caso “"+String(c.titulo||"").slice(0,60)+"”");
+  save(); render();
+  toast("Ajustes do caso salvos e registrados.", ()=>{ undo(); render(); });
+  try{ closeModal(); (typeof csModal==="function"?csModal:csModalEs)(csGet(id)); }catch(e){}
+}
+function pPNoCaso(c){
+  if(!c || !c.id || !pPMaster()) return;
+  const root=document.querySelector("#modalRoot .modal"); if(!root || root.querySelector("#pPAjCaso")) return;
+  const corpo=root.querySelector(".p68-body")||root; const foot=root.querySelector(".mfoot");
+  const html=pPCasoHtml(c);
+  if(corpo!==root) corpo.insertAdjacentHTML("beforeend", html); else if(foot) foot.insertAdjacentHTML("beforebegin", html);
+}
+["csModal","csModalEs"].forEach(nome=>{
+  try{
+    if(nome==="csModal" && typeof csModal==="function"){ const base=csModal; csModal=function(c, pre){ const r=base.apply(this, arguments); try{ pPNoCaso(c && c.id ? csGet(c.id) : null); }catch(e){ console.warn("pP caso", e); } return r; }; }
+    if(nome==="csModalEs" && typeof csModalEs==="function"){ const base=csModalEs; csModalEs=function(c){ const r=base.apply(this, arguments); try{ pPNoCaso(c && c.id ? csGet(c.id) : null); }catch(e){ console.warn("pP caso", e); } return r; }; }
+  }catch(e){ console.warn("pP", e); }
+});
+function pPPrazoHtml(p){
+  const pr=p.prot||null;
+  return `<div class="pO-aj pP-aj" id="pPAjPrazo" data-id="${p.id}">
+    <div class="pO-aj-h"><b>Ajustes do Gabriel</b><span class="pO-tag">só você vê</span></div>
+    <div class="pO-aj-g">
+      <label>Criado por<select class="inp" id="pPzQuem">${pOPessoasOpts(p.quem||"")}</select></label>
+      <label>Criado em${pPCampoData("pPzT", p.t)}</label>
+      ${p.done?`<label>Cumprido por<select class="inp" id="pPzFeitoPor">${pOPessoasOpts(p.doneBy||"", "—")}</select></label><label>Cumprido em${pPCampoData("pPzFeitoEm", p.doneEm)}</label>`:`<p class="muted pO-span">Ainda não cumprido: quem cumpriu e quando aparecem aqui depois.</p>`}
+      ${pr?`<label>Protocolado em<input class="inp" type="date" id="pPzProtEm" value="${esc(pr.protEm||"")}"></label><label>Evento do protocolo<input class="inp" id="pPzProtEv" value="${esc(pr.protEv||"")}"></label>
+      <label>Confirmado por<select class="inp" id="pPzConfPor">${pOPessoasOpts(pr.confPor||"", "—")}</select></label><label>Confirmado em<input class="inp" type="date" id="pPzConfEm" value="${esc(pr.confEm?String(pr.confEm).slice(0,10):"")}"></label>`:""}
+    </div>
+    <div class="pP-aj-f"><small class="muted">Toda mudança fica registrada no prazo e no log, com o valor de antes. Nada é apagado.</small><button type="button" class="btn sm primary" data-pp="salvarPrazo" data-id="${p.id}">Salvar ajustes</button></div>
+  </div>`;
+}
+function pPSalvarPrazo(id){
+  const p=pzAll().find(x=>x.id===id); if(!p) return;
+  const v=k=>{ const el=document.getElementById(k); return el ? el.value : undefined; };
+  const antes={}, novo={};
+  const q=v("pPzQuem"); if(q && q!==(p.quem||"")){ antes.quem=p.quem||""; novo.quem=q; }
+  const t=pODtMs(v("pPzT")); if(t && Math.abs(t-(p.t||0))>=60000){ antes.t=p.t||0; novo.t=t; }
+  if(p.done){
+    const fb=v("pPzFeitoPor"); if(fb!==undefined && fb!==(p.doneBy||"")){ antes.doneBy=p.doneBy||""; novo.doneBy=fb; }
+    const fe=pODtMs(v("pPzFeitoEm")); if(fe && Math.abs(fe-(p.doneEm||0))>=60000){ antes.doneEm=p.doneEm||0; novo.doneEm=fe; }
+  }
+  const pr=p.prot; const np={};
+  if(pr){
+    const pe=v("pPzProtEm"); if(pe!==undefined && pe!==(pr.protEm||"")){ (antes.prot=antes.prot||{}).protEm=pr.protEm||""; np.protEm=pe; }
+    const pv=v("pPzProtEv"); if(pv!==undefined && pv!==(pr.protEv||"")){ (antes.prot=antes.prot||{}).protEv=pr.protEv||""; np.protEv=pv; }
+    const cp=v("pPzConfPor"); if(cp!==undefined && cp!==(pr.confPor||"")){ (antes.prot=antes.prot||{}).confPor=pr.confPor||""; np.confPor=cp; }
+    const ce=v("pPzConfEm"); const ceAntes=pr.confEm?String(pr.confEm).slice(0,10):""; if(ce!==undefined && ce!==ceAntes){ (antes.prot=antes.prot||{}).confEm=pr.confEm||""; np.confEm=ce; }
+  }
+  if(!Object.keys(antes).length){ toast("Nada mudou."); return; }
+  snap();
+  Object.assign(p, novo); if(pr) Object.assign(pr, np);
+  pPRegistrar(p, antes, "o prazo “"+String(p.processo||p.caso||"").slice(0,60)+"”");
+  save(); render();
+  toast("Ajustes do prazo salvos e registrados.", ()=>{ undo(); render(); });
+  try{ closeModal(); pzModal2(p); }catch(e){}
+}
+if(typeof pzModal2==="function"){
+  const pPPzBase = pzModal2;
+  pzModal2 = function(p){
+    const r=pPPzBase.apply(this, arguments);
+    try{
+      if(p && p.id && pPMaster()){
+        const root=document.querySelector("#modalRoot .modal");
+        if(root && !root.querySelector("#pPAjPrazo")){ const corpo=root.querySelector(".p68-body"); const foot=root.querySelector(".mfoot"); if(corpo) corpo.insertAdjacentHTML("beforeend", pPPrazoHtml(p)); else if(foot) foot.insertAdjacentHTML("beforebegin", pPPrazoHtml(p)); }
+      }
+    }catch(e){ console.warn("pP prazo", e); }
+    return r;
+  };
+}
+(function(){ const st=document.createElement("style"); st.id="pPcss"; st.textContent=`
+.pP-busca{position:relative}.pP-lista{position:absolute;left:0;right:0;top:40px;z-index:30}
+.pP-res{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;font-size:13px}
+.pP-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:99px;padding:3px 6px 3px 10px;background:var(--surface)}
+.pP-chip button{font:inherit;border:0;background:transparent;cursor:pointer;color:var(--muted);padding:0 4px;font-size:15px;line-height:1}
+.pP-aj{margin:12px 0 4px}
+.pP-reg{display:grid;grid-template-columns:minmax(0,1fr) 110px 130px 140px;gap:6px;align-items:center;padding:4px 0;border-top:1px solid var(--line)}
+.pP-reg-tx{font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pP-aj-f{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+@media (max-width:640px){ .pP-reg{grid-template-columns:minmax(0,1fr) minmax(0,1fr)} .pP-reg-tx{grid-column:1/-1;white-space:normal} }
+`; document.head.appendChild(st); })();
+/* ================= fim do Pacote P · BUSCA ÚNICA E AJUSTES NO CASO E NO PRAZO ================= */
 /* ================= INÍCIO ================= */
 render();
 updUndo();
