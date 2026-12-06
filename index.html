@@ -2946,8 +2946,8 @@ if(typeof PN_PAG==="object"){ PN_PAG.central="Central"; PN_PAG.tarefas="Tarefas"
 function tfAll(){ if(!Array.isArray(S.tarefas)) S.tarefas=[]; return S.tarefas; }
 function pzAll(){ if(!Array.isArray(S.prazos)) S.prazos=[]; return S.prazos; }
 function bqAll(){ if(!Array.isArray(S.bloco)) S.bloco=[]; return S.bloco; }
-function tfMinha(t){ return t.resp===ui.me || (t.resp==="Sócios" && isApprover() && ui.me!=="Ellen"); }
-function tfAtrasada(t){ return !t.done && t.data && t.data<isoDia(); }
+function tfMinha(t){ return tfDe(t, ui.me); }
+function tfAtrasada(t){ return tfVencida(t); }
 function pzDias(p){ return p.data ? diasAte(p.data) : null; }
 function pzRisco(){ return pzAll().filter(p=>!p.done && p.data && pzDias(p)<=7); }
 function pzLabel(p){ const d=pzDias(p); if(d===null) return "sem data"; if(d<0) return "vencido há "+(-d)+(d===-1?" dia":" dias"); if(d===0) return "vence hoje"; if(d===1) return "amanhã"; return "em "+d+" dias"; }
@@ -3355,17 +3355,17 @@ function tfLi2(t){
   tfN(t); const df=t.data?diasAte(t.data):null;
   return `<div class="tf-li2${t.done?" done":""}"><input type="checkbox" data-act="tfDone2" data-id="${t.id}" ${t.done?"checked":""} aria-label="Concluir">
     <span class="tf-t" data-act="tfEdit2" data-id="${t.id}">${esc(t.txt)}${t.pessoa?`<small class="muted"> · ${esc(psNome(t.pessoa))}</small>`:""}</span>
-    ${respInic(t.resp)}<span class="tf-d${!t.done&&df!==null&&df<0?" late":""}">${t.data?esc(fmtIso(t.data)):""}</span></div>`;
+    ${respInic(tfResps(t))}<span class="tf-d${!t.done&&df!==null&&df<0?" late":""}">${t.data?esc(fmtIso(t.data)):""}</span></div>`;
 }
 function tfCard(t){
   const df=t.data?diasAte(t.data):null; const late=!t.done&&df!==null&&df<0;
   return `<div class="kb-card" draggable="true" data-drag="tf" data-id="${t.id}" data-act="tfEdit2"><b>${esc(t.txt)}</b>${t.pessoa?`<span class="kb-p">${esc(psNome(t.pessoa))}</span>`:""}
     <div class="kb-dates">${t.dataComp?`<span>${esc(fmtIsoAno(t.dataComp))}</span><span class="muted">→</span>`:""}${t.data?`<span class="${late?"late":""}">${esc(fmtIsoAno(t.data))}</span>`:`<span class="muted">sem data fatal</span>`}</div>
-    <div class="kb-f">${t.area?`<span class="etq">${esc(t.area)}</span>`:""}${late?`<span class="etq u">${esc(diasTxt(df))}</span>`:""}<span class="grow"></span>${respInic(t.resp)}</div></div>`;
+    <div class="kb-f">${t.area?`<span class="etq">${esc(t.area)}</span>`:""}${late?`<span class="etq u">${esc(diasTxt(df))}</span>`:""}<span class="grow"></span>${respInic(tfResps(t))}</div></div>`;
 }
 function viewTarefas2(){
   const f=ui.tf; const q=(f.busca||"").toLowerCase();
-  const L=tfLista().filter(t=>(!f.area||t.area===f.area) && (!f.resp||t.resp===f.resp) && (!q||[t.txt,psNome(t.pessoa)].join(" ").toLowerCase().includes(q)));
+  const L=tfLista().filter(t=>(!f.area||t.area===f.area) && (!f.resp||tfDe(t,f.resp)) && (!q||[t.txt,psNome(t.pessoa)].join(" ").toLowerCase().includes(q)));
   const leg = ui.papel==="master" && !S.legadoImportado;
   const head=`<div class="phead"><div><div class="crumb">Gestão › Tarefas</div><h1>Tarefas</h1><p>Data de compromisso (quando fazer) e data fatal (o limite). Vincule ao cliente ou ao caso.</p></div><div class="row" style="gap:8px">${leg?`<button class="btn" data-act="tfLegado" title="Escolha o arquivo PLATAFORMA_2a.html">Trazer da Plataforma antiga</button>`:""}${agTfBotoes()}<button class="btn primary" data-act="tfNova">${ic("plus")} Nova tarefa</button></div></div>
     <div class="tb"><input class="inp" id="tfBusca" placeholder="Buscar tarefa ou pessoa" value="${esc(f.busca||"")}"><select class="inp" id="tfFArea" style="width:auto"><option value="">Todas as áreas</option>${Object.entries(TF_AREAS).map(([k,v])=>`<option value="${k}" ${f.area===k?"selected":""}>${k} · ${esc(v)}</option>`).join("")}</select><select class="inp" id="tfFResp" style="width:auto"><option value="">Todas as pessoas</option>${TF_RESP.map(r=>`<option ${f.resp===r?"selected":""}>${r}</option>`).join("")}</select><span class="grow"></span><div class="seg"><button class="${f.modo!=="lista"?"on":""}" data-act="tfModo" data-v="quadro">Quadro</button><button class="${f.modo==="lista"?"on":""}" data-act="tfModo" data-v="lista">Lista</button></div></div>`;
@@ -3382,7 +3382,7 @@ function tfModal2(t, pre){
     <div class="df cb-span"><label>Título</label><input class="inp" id="tf2Txt" value="${esc(t.txt)}"></div>
     <div class="df"><label>Data de compromisso</label><input class="inp" type="date" id="tf2Comp" value="${esc(t.dataComp||"")}"></div>
     <div class="df"><label>Data fatal</label><input class="inp" type="date" id="tf2Fatal" value="${esc(t.data||"")}"></div>
-    <div class="df"><label>Responsável</label><select class="inp" id="tf2Resp">${TF_RESP.map(r=>`<option ${t.resp===r?"selected":""}>${r}</option>`).join("")}</select></div>
+    ${pMRespHtml(t, novo)}
     <div class="df"><label>Situação</label><select class="inp" id="tf2St">${Object.entries(TF_ST).map(([k,n])=>`<option value="${k}" ${t.status===k?"selected":""}>${n}</option>`).join("")}</select></div>
     <div class="df"><label>Prioridade</label><select class="inp" id="tf2Prio">${[["","Normal"],["alta","Alta"],["media","Média"],["baixa","Baixa"]].map(([k,n])=>`<option value="${k}" ${(t.prio||"")===k?"selected":""}>${n}</option>`).join("")}</select></div>
     <div class="df"><label>Pessoa</label><select class="inp" id="tf2Pes">${psOpts(t.pessoa)}</select></div>
@@ -3390,12 +3390,14 @@ function tfModal2(t, pre){
     <div class="df"><label>Área</label><select class="inp" id="tf2Area"><option value="">—</option>${Object.entries(TF_AREAS).map(([k,v])=>`<option value="${k}" ${t.area===k?"selected":""}>${k} · ${esc(v)}</option>`).join("")}</select></div>
     <div class="df cb-span"><label>Descrição</label><textarea class="inp" id="tf2Obs" style="min-height:60px">${esc(t.obs||"")}</textarea></div>
   </div>${novo?"":`<p class="muted" style="font-size:12.5px;margin:0">Criada por ${esc(t.quem||"?")} em ${esc(fmtT(t.t))}${t.done?" · concluída por "+esc(t.doneBy||"?")+(t.doneEm?" em "+esc(fmtT(t.doneEm)):""):""}${t.recId?" · criada por uma recorrente":""}${t.modeloId?" · criada por modelo":""}</p>`}`,
-  [...(novo?[]:[{label:"Excluir", cls:"danger", fn:()=>{ if(!(isApprover()||t.quem===ui.me)){ toast("Só quem criou ou um sócio exclui."); return false; } snap(); S.tarefas=tfAll().filter(x=>x.id!==t.id); save(); render(); toast("Tarefa excluída.",()=>{ undo(); render(); }); }}]),
+  [...(novo||!tfPodeExcluir(t)?[]:[{label:"Excluir", cls:"danger", fn:()=>{ if(!tfPodeExcluir(t)){ toast("Excluir não está liberado para você."); return false; } snap(); S.tarefas=tfAll().filter(x=>x.id!==t.id); save(); render(); toast("Tarefa excluída.",()=>{ undo(); render(); }); }}]),
    {label:"Cancelar"},{label:novo?"Criar tarefa":"Salvar", cls:"primary", fn:()=>{
     const v=$("#tf2Txt").value.trim(); if(!v){ $("#tf2Txt").focus(); return false; }
+    const pMR=pMRespLer(t, novo); if(!pMR) return false;
     snap(); if(novo){ t=Object.assign({id:uid(), t:Date.now(), quem:ui.me||"?"}, t); tfAll().push(t); }
     const st=$("#tf2St").value; if(st==="concluida" && t.status!=="concluida"){ t.doneEm=Date.now(); t.doneBy=ui.me||"?"; }
-    Object.assign(t,{txt:v, dataComp:$("#tf2Comp").value, data:$("#tf2Fatal").value, resp:$("#tf2Resp").value, status:st, done:st==="concluida", pessoa:$("#tf2Pes").value, caso:$("#tf2Caso").value, area:$("#tf2Area").value, prio:$("#tf2Prio").value, obs:$("#tf2Obs").value.trim()});
+    Object.assign(t,{txt:v, dataComp:$("#tf2Comp").value, data:$("#tf2Fatal").value, status:st, done:st==="concluida", pessoa:$("#tf2Pes").value, caso:$("#tf2Caso").value, area:$("#tf2Area").value, prio:$("#tf2Prio").value, obs:$("#tf2Obs").value.trim()});
+    pMRespGravar(t, pMR);
     logA((novo?"criou a tarefa “":"editou a tarefa “")+v+"”"); save(); render(); }}], true);
   setTimeout(()=>{ const t1=$("#tf2Txt"); if(t1 && novo) t1.focus(); },40);
 }
@@ -3453,7 +3455,7 @@ function evModal(e, pre){
 /* ---------- Painel de gestão ---------- */
 function viewPainel(){
   const meus=ui.pg.meus, h=isoDia();
-  const T=tfLista().filter(t=>!t.done && meuFiltro(t.resp)), Tatr=T.filter(t=>t.data && t.data<h);
+  const T=tfLista().filter(t=>!t.done && (!ui.pg.meus || tfDe(t, ui.me))), Tatr=T.filter(tfVencida);
   const P=pzAll().filter(p=>!p.done && meuFiltro(p.resp)), P7=P.filter(p=>p.data && pzDias(p)<=7);
   const C=csAll().filter(c=>!csFim(c) && meuFiltro(c.resp));
   const dec=rcDecisoes(), pdAb=(S.pedidos||[]).filter(p=>p.status!=="atendido" && (!meus||rcParaMim(p)||p.quem===ui.me));
@@ -3467,7 +3469,7 @@ function viewPainel(){
     : aba==="prazos" ? (P7.length?P7.sort((a,b)=>a.data.localeCompare(b.data)).map(p=>`<div class="pz-li ${pzCls(p)}" data-act="pzEdit" data-id="${p.id}"><span class="pz-d">${esc(fmtIso(p.data))}</span><span class="pz-c"><b>${esc(p.caso)}</b>${p.acao?`<small>${esc(p.acao)}</small>`:""}</span><span class="pz-pill">${esc(pzLabel(p))}</span></div>`).join(""):`<p class="muted pf-v">Nenhum prazo nos próximos 7 dias.</p>`)
     : agAnivHtml();
   const dsel=ui.pg.dia; let ag=calItens(dsel).filter(x=>meuFiltro(x.r)||x.k==="lm");
-  const atrasadas = ui.pg.ocultaAtr ? [] : tfLista().filter(t=>!t.done && t.data && t.data<h && meuFiltro(t.resp) && dsel===h);
+  const atrasadas = ui.pg.ocultaAtr ? [] : tfLista().filter(t=>!t.done && t.data && tfVencida(t) && (!ui.pg.meus || tfDe(t, ui.me)) && dsel===h);
   const pnM=(typeof pnAll==="function")?pnAll().filter(n=>!n.feito && (pnParaMim(n)||(!meus&&isApprover()))).sort((a,b)=>(pnNovo(b)-pnNovo(a))||(b.t-a.t)):[];
   const parts={
     postits:()=>`${pnM.length?`<div class="pg-pn"><div class="pf-bh"><h3>Post-its</h3><button class="lnk" data-go="postits">Ver todos</button></div><div class="pn-grid">${pnM.slice(0,6).map(n=>pnMini(n,true)).join("")}</div></div>`:""}`,
@@ -3478,7 +3480,7 @@ function viewPainel(){
     decisao:()=>`<section class="pg-sec"><div class="pf-bh"><h3>Bloco de decisão <span class="muted" style="font-weight:400;font-size:12.5px">${BLOCOS_HORA.join(" e ")}</span></h3><button class="lnk" data-act="rcNovoDec">Novo pedido</button></div>${dec.length?dec.sort((a,b)=>(b.tipo==="urgente")-(a.tipo==="urgente")||(a.t-b.t)).slice(0,4).map(rcLinha).join(""):`<p class="muted pf-v">Nada esperando decisão.</p>`}</section>`,
     agenda:()=>`<section class="pg-sec"><div class="pf-bh"><h3>Agenda da semana</h3><label class="check" style="font-size:13px"><input type="checkbox" data-act="pgOculta" ${ui.pg.ocultaAtr?"checked":""}> Ocultar atividades atrasadas</label></div>
       <div class="wk">${semana.map(d=>{ const n=calItens(d).filter(x=>meuFiltro(x.r)||x.k==="lm").length; return `<button class="wk-d${d===dsel?" on":""}${d===h?" hj":""}" data-act="pgDia" data-d="${d}"><span>${["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"][lmIsoDate(d).getDay()]}</span><b>${+d.slice(8)}</b>${n?`<i>${n}</i>`:""}</button>`; }).join("")}</div>
-      ${atrasadas.length?`<div class="wk-atr"><span class="muted">Atrasadas</span>${atrasadas.sort((a,b)=>a.data.localeCompare(b.data)).slice(0,6).map(t=>`<div class="ag-it late" data-act="tfEdit2" data-id="${t.id}"><span class="st-pendente">Pendente</span><b>${esc(t.txt)}</b><small>Data fatal: ${esc(fmtIsoAno(t.data))} · <span class="lt">${esc(diasTxt(diasAte(t.data)))}</span></small>${respInic(t.resp)}</div>`).join("")}</div>`:""}
+      ${atrasadas.length?`<div class="wk-atr"><span class="muted">Atrasadas</span>${atrasadas.sort((a,b)=>a.data.localeCompare(b.data)).slice(0,6).map(t=>`<div class="ag-it late" data-act="tfEdit2" data-id="${t.id}"><span class="st-pendente">Pendente</span><b>${esc(t.txt)}</b><small>Data fatal: ${esc(fmtIsoAno(t.data))} · <span class="lt">${esc(diasTxt(diasAte(t.data)))}</span></small>${respInic(tfResps(t))}</div>`).join("")}</div>`:""}
       ${ag.length?ag.map(calLi).join(""):`<p class="muted pf-v">Nada para ${dsel===h?"hoje":esc(fmtIso(dsel))}.</p>`}</section>`,
     casos:()=>`<section class="pg-sec"><div class="pf-bh"><h3>Casos ativos</h3><button class="lnk" data-go="casos">Ver funil</button></div>${C.length?C.sort((a,b)=>(b.movidoEm||b.t)-(a.movidoEm||a.t)).slice(0,6).map(c=>`<div class="pf-li" data-act="csAbrir" data-id="${c.id}"><b>${esc(c.titulo)}</b><span class="muted">${esc(psNome(c.pessoa))}</span><span class="tag">${esc(csColNome(c))}</span></div>`).join(""):`<p class="muted pf-v">Nenhum caso ativo.</p>`}</section>`,
     admin:()=>typeof admPainel==="function"?admPainel():"",
@@ -4279,8 +4281,8 @@ const IA_ATALHOS = [
 ];
 function iaContexto(){
   const L=[], hoje=isoDia(); const me=ui.vcReal?ui.vcReal.me:ui.me;
-  try{ const T=tfAll().filter(t=>t.status!=="concluida" && !t.done).sort((a,b)=>String(a.data||"9999").localeCompare(String(b.data||"9999"))).slice(0,40);
-    L.push("TAREFAS EM ABERTO ("+T.length+"):"); T.forEach(t=>L.push("- "+(t.txt||t.titulo||"")+" | resp: "+(t.resp||"-")+(t.dataComp?" | fazer: "+t.dataComp:"")+(t.data?" | fatal: "+t.data:""))); }catch(e){}
+  try{ const T=tfLista().filter(t=>t.status!=="concluida" && !t.done).sort((a,b)=>String(a.data||"9999").localeCompare(String(b.data||"9999"))).slice(0,40);
+    L.push("TAREFAS EM ABERTO ("+T.length+"):"); T.forEach(t=>L.push("- "+(t.txt||t.titulo||"")+" | resp: "+(tfResps(t).join(" + ")||"-")+(t.dataComp?" | fazer: "+t.dataComp:"")+(t.data?" | fatal: "+t.data:""))); }catch(e){}
   try{ const P=pzAll().filter(p=>!p.done).sort((a,b)=>String(a.data||"9999").localeCompare(String(b.data||"9999"))).slice(0,40);
     L.push("", "PRAZOS E PUBLICAÇÕES EM ABERTO ("+P.length+"):"); P.forEach(p=>L.push("- "+(p.processo||p.caso||"")+" | "+(p.tipo||"")+" | "+(p.texto||p.acao||"")+(p.data?" | data: "+p.data+(p.conferido?"":" (a conferir)"):"")+" | resp: "+(p.resp||"-"))); }catch(e){}
   try{ const D=(S.pedidos||[]).filter(p=>p.status!=="resolvido" && p.status!=="feito" && (p.para===me||p.para==="Todos"||p.para==="Sócios"||p.quem===me)).slice(0,30);
@@ -5224,13 +5226,13 @@ function tfLi2(t){
   tfN(t); const df=t.data?diasAte(t.data):null; const id=agIdade(t);
   return `<div class="tf-li2${t.done?" done":""}"><input type="checkbox" data-act="tfDone2" data-id="${t.id}" ${t.done?"checked":""} aria-label="Concluir">
     <span class="tf-t" data-act="tfEdit2" data-id="${t.id}">${agPrioDot(t.prio)}${esc(t.txt)}${t.pessoa?`<small class="muted"> · ${esc(psNome(t.pessoa))}</small>`:""}${t.done&&t.doneBy?`<small class="ag-feito"> ✓ ${esc(t.doneBy)} ${esc(agDataHora(t.doneEm))}</small>`:""}${!t.done&&id!==null&&id>7?`<small class="ag-idade late"> · aberta há ${id}d</small>`:""}</span>
-    ${respInic(t.resp)}<span class="tf-d${!t.done&&df!==null&&df<0?" late":""}">${t.data?esc(fmtIso(t.data)):t.dataComp?`<span class="muted">${esc(fmtIso(t.dataComp))}</span>`:""}</span></div>`;
+    ${respInic(tfResps(t))}<span class="tf-d${!t.done&&df!==null&&df<0?" late":""}">${t.data?esc(fmtIso(t.data)):t.dataComp?`<span class="muted">${esc(fmtIso(t.dataComp))}</span>`:""}</span></div>`;
 }
 function tfCard(t){
   const df=t.data?diasAte(t.data):null; const late=!t.done&&df!==null&&df<0; const id=agIdade(t); const parado=!t.done&&id!==null&&id>7;
   return `<div class="kb-card${t.prio==="alta"&&!t.done?" ag-alta":""}" draggable="true" data-drag="tf" data-id="${t.id}" data-act="tfEdit2"><b>${agPrioDot(t.prio)}${esc(t.txt)}</b>${t.pessoa?`<span class="kb-p">${esc(psNome(t.pessoa))}</span>`:""}
     <div class="kb-dates">${t.dataComp?`<span title="Data de fazer">${esc(fmtIsoAno(t.dataComp))}</span><span class="muted">→</span>`:""}${t.data?`<span class="${late?"late":""}" title="Data fatal">${esc(fmtIsoAno(t.data))}</span>`:`<span class="muted">sem data fatal</span>`}</div>
-    <div class="kb-f">${t.area?`<span class="etq">${esc(t.area)}</span>`:""}${late?`<span class="etq u">${esc(diasTxt(df))}</span>`:""}${t.recId?`<span class="etq" title="Criada por uma recorrente">↻</span>`:""}${t.done&&t.doneBy?`<span class="ag-feito" title="Concluída em ${esc(agDataHora(t.doneEm))}">✓ ${esc(t.doneBy)} ${esc(agDataHora(t.doneEm))}</span>`:""}<span class="grow"></span>${!t.done&&id!==null?`<span class="kb-d${parado?" late":""}" title="Aberta há ${id} dia(s)">${id}d</span>`:""}${respInic(t.resp)}</div></div>`;
+    <div class="kb-f">${t.area?`<span class="etq">${esc(t.area)}</span>`:""}${late?`<span class="etq u">${esc(diasTxt(df))}</span>`:""}${t.recId?`<span class="etq" title="Criada por uma recorrente">↻</span>`:""}${t.done&&t.doneBy?`<span class="ag-feito" title="Concluída em ${esc(agDataHora(t.doneEm))}">✓ ${esc(t.doneBy)} ${esc(agDataHora(t.doneEm))}</span>`:""}<span class="grow"></span>${!t.done&&id!==null?`<span class="kb-d${parado?" late":""}" title="Aberta há ${id} dia(s)">${id}d</span>`:""}${respInic(tfResps(t))}</div></div>`;
 }
 
 /* ---------- Fase A: itens do calendário (fazer × fatal, concluídas, aniversários, link) ---------- */
@@ -5241,7 +5243,7 @@ function calItens(iso, opt){
     const fat=t.data===iso; let sub=fat?"Data fatal":"Fazer";
     if(!fat && t.data){ const d=diasAte(t.data); sub+=" · fatal "+fmtIso(t.data)+(d<0?" (vencida)":d===0?" (hoje)":d===1?" (amanhã)":" (em "+d+" dias)"); }
     if(t.done) sub="Concluída"+(t.doneBy?" por "+t.doneBy:"")+(t.doneEm?" "+agDataHora(t.doneEm):"");
-    it.push({k:"tf", id:t.id, h:"", t:t.txt, sub, r:t.resp, fatal:fat&&!t.done, prio:t.prio||"", done:!!t.done}); });
+    it.push({k:"tf", id:t.id, h:"", t:t.txt, sub, r:(tfDe(t, ui.me)?ui.me:t.resp), rs:tfResps(t), fatal:fat&&!t.done, prio:t.prio||"", done:!!t.done}); });
   pzAll().filter(p=>(opt.conc||!p.done) && p.data===iso).forEach(p=>it.push({k:"pz", id:p.id, h:"", t:p.caso, sub:p.done?"Prazo cumprido"+(p.doneBy?" por "+p.doneBy:""):"Prazo fatal", r:p.resp, fatal:!p.done, done:!!p.done}));
   if(typeof lmAll==="function") lmAll().filter(l=>lmDue(l,iso) && !lmFeito(l,iso) && (l.para==="Todos"||l.para===ui.me||isApprover())).forEach(l=>it.push({k:"lm", id:l.id, h:l.hora||"", t:l.titulo, sub:"Lembrete", r:l.para, rec:l.repetir!=="nao"}));
   if(typeof cbAll==="function" && cbPode()) cbAll().forEach(c=>cbParcelas(c).filter(p=>!p.pago && p.venc===iso).forEach(p=>it.push({k:"cb", id:c.id, h:"", t:"Parcela "+p.n+" · "+c.devedor, sub:"Cobrança · "+brl(p.valor), r:c.resp})));
@@ -5252,9 +5254,9 @@ function calItens(iso, opt){
 }
 function calLi(x){
   const act={ev:"evAbrir", tf:"tfEdit2", pz:"pzEdit", lm:"calLm", cb:"cbVer", adm:"admAbrir", sala:"salaAbrir", aniv:"psAbrir"}[x.k];
-  return `<div class="cal-it k-${x.k}${x.done?" ag-done":""}" data-act="${act}" data-id="${x.id}"><span class="cal-h">${esc(x.h||"")}</span><span class="cal-t"><b>${agPrioDot(x.prio)}${esc(x.t)}</b><small>${esc(x.sub)}</small></span>${x.link?`<button class="btn sm ag-entrar" data-act="agLink" data-url="${esc(x.link)}" title="Abrir o link da reunião">Entrar</button>`:""}${x.r?respInic(x.r):""}</div>`;
+  return `<div class="cal-it k-${x.k}${x.done?" ag-done":""}" data-act="${act}" data-id="${x.id}"><span class="cal-h">${esc(x.h||"")}</span><span class="cal-t"><b>${agPrioDot(x.prio)}${esc(x.t)}</b><small>${esc(x.sub)}</small></span>${x.link?`<button class="btn sm ag-entrar" data-act="agLink" data-url="${esc(x.link)}" title="Abrir o link da reunião">Entrar</button>`:""}${x.rs?respInic(x.rs):x.r?respInic(x.r):""}</div>`;
 }
-function agFiltra(L){ const P=agPrefs(); return L.filter(x=>P.tipos[x.k]!==false && (!P.pessoa || x.k==="aniv" || x.r===P.pessoa || x.r==="Todos" || (x.r==="Sócios" && P.pessoa!=="Ellen"))); }
+function agFiltra(L){ const P=agPrefs(); return L.filter(x=>P.tipos[x.k]!==false && (!P.pessoa || x.k==="aniv" || x.r===P.pessoa || (x.rs && x.rs.includes(P.pessoa)) || x.r==="Todos" || (x.r==="Sócios" && P.pessoa!=="Ellen"))); }
 function agDoDia(iso){ return agFiltra(calItens(iso,{conc:!agPrefs().ocultaConc})); }
 function agAct(x){ return {ev:"evAbrir", tf:"tfEdit2", pz:"pzEdit", lm:"calLm", cb:"cbVer", adm:"admAbrir", sala:"salaAbrir", aniv:"psAbrir"}[x.k]; }
 function agChip(x){ return `<div class="ag-ch k-${x.k}${x.done?" ag-done":""}${x.fatal?" ag-fat":""}" data-act="${agAct(x)}" data-id="${x.id}" title="${esc(x.t+" · "+x.sub)}">${x.h?`<b>${esc(x.h)}</b> `:""}${agPrioDot(x.prio)}${esc(x.t)}</div>`; }
@@ -5315,9 +5317,9 @@ function agNumeros(r){
   const ini=lmIsoDate(r.sem).getTime(), fim=ini+7*864e5, h=isoDia();
   return AG_PESSOAS.map(p=>{
     const pl=(r.itens||[]).filter(i=>i.dono===p && (i.status==="aberto"||i.status==="feito")); const plF=pl.filter(i=>i.status==="feito").length;
-    const conc=tfAll().filter(t=>!t.arq && t.done && t.doneEm>=ini && t.doneEm<fim && t.resp===p).length;
-    const atr=tfLista().filter(t=>!t.done && t.data && t.data<h && t.resp===p).length;
-    const par=tfLista().filter(t=>!t.done && t.resp===p && (agIdade(t)||0)>7).length;
+    const conc=tfLista().filter(t=>t.done && t.doneEm>=ini && t.doneEm<fim && tfDe(t,p)).length;
+    const atr=tfLista().filter(t=>tfVencida(t) && tfDe(t,p)).length;
+    const par=tfLista().filter(t=>!t.done && tfDe(t,p) && (agIdade(t)||0)>7).length;
     const meta=+((agMetas().semana||{})[p])||0;
     return {p, pl:pl.length, plF, conc, atr, par, meta};
   }).filter(x=>x.pl||x.conc||x.atr||x.par||x.meta);
@@ -6454,10 +6456,10 @@ function anImportar(){
 function anData(t){ return t.dataComp || t.data || ""; }
 function anMinhas(){
   const eu=anEu();
-  return tfLista().filter(t=>!t.done && !t.arq && !t.triar && (t.resp===eu || (t.resp==="Sócios" && isApprover() && eu!=="Ellen")))
+  return tfLista().filter(t=>!t.done && !t.arq && !t.triar && tfDe(t, eu))
     .sort((a,b)=>{ const da=anData(a)||"9999", db=anData(b)||"9999"; if(da!==db) return da.localeCompare(db); if((a.prio==="alta")!==(b.prio==="alta")) return a.prio==="alta"?-1:1; return (b.t||0)-(a.t||0); });
 }
-function anTriar(){ const eu=anEu(); return tfLista().filter(t=>!t.done && !t.arq && t.triar && (t.quem===eu || t.resp===eu)).sort((a,b)=>(b.t||0)-(a.t||0)); }
+function anTriar(){ const eu=anEu(); return tfLista().filter(t=>!t.done && !t.arq && t.triar && (t.quem===eu || tfDe(t,eu))).sort((a,b)=>(b.t||0)-(a.t||0)); }
 function anQuando(t){
   const d=anData(t); if(!d) return "";
   const h=anHojeIso();
@@ -6768,7 +6770,7 @@ function eqSemana(){
 function eqHoje(){
   const h=isoDia();
   const ev=calItens(h).filter(x=>x.k==="ev").sort((a,b)=>(a.h||"").localeCompare(b.h||""));
-  const tf=tfLista().filter(t=>!t.done && !t.arq && t.resp===ui.me && ((t.dataComp && t.dataComp<=h) || (t.data && t.data<=h)));
+  const tf=tfLista().filter(t=>!t.done && !t.arq && tfDe(t,ui.me) && ((t.dataComp && t.dataComp<=h) || (t.data && t.data<=h)));
   const atr=t=>{ const d=t.data&&t.data<h?t.data:(t.dataComp&&t.dataComp<h?t.dataComp:""); return d; };
   tf.sort((a,b)=>(atr(b)?1:0)-(atr(a)?1:0) || (a.prio==="alta"?-1:0)-(b.prio==="alta"?-1:0) || (atr(a)||a.dataComp||a.data||"").localeCompare(atr(b)||b.dataComp||b.data||""));
   const liT=t=>{ const a=atr(t); const dias=a?Math.round((lmIsoDate(h)-lmIsoDate(a))/864e5):0; const p=t.pessoa?psNome(t.pessoa):"";
@@ -6804,7 +6806,7 @@ function eqRelatorio(){
   const ini=sexta?lmIsoDate(eqSegunda()).getTime():lmIsoDate(hoje).getTime();
   const feitas=tfLista().filter(t=>t.done && t.doneBy===ui.me && (t.doneEm||0)>=ini);
   const regs=csAll().flatMap(c=>esRegs(c).filter(r=>r.quem===ui.me && (r.t||0)>=ini).map(r=>"Atendimento registrado ("+(r.tipo||"Consulta")+"): "+c.titulo));
-  const pend=tfLista().filter(t=>!t.done && !t.arq && t.resp===ui.me && ((t.dataComp && t.dataComp<=hoje) || (t.data && t.data<=hoje)));
+  const pend=tfLista().filter(t=>!t.done && !t.arq && tfDe(t,ui.me) && ((t.dataComp && t.dataComp<=hoje) || (t.data && t.data<=hoje)));
   const trav=[];
   if(typeof esAtivo==="function" && esAtivo()){
     ["AG","DOC","RET","CONTR"].forEach(k=>{ const col=esK(k); if(!col) return; csAll().filter(c=>c.coluna===col.id && eqParado(c)>5).forEach(c=>trav.push(col.nome.replace(/^\d+\.\s*/,"")+": "+c.titulo+" (parado há "+eqParado(c)+" dias)")); });
@@ -7239,7 +7241,7 @@ function mppEquipeHtml(){
   const linha=n=>{
     const reg=pres[n]; const valido=reg && reg.d===h;
     const st=valido ? (MPP_STATUS.find(s=>s.k===reg.st)||null) : null;
-    const tfs=tfAll().filter(t=>!t.arq && t.resp===n && ((t.dataComp||t.data)===h));
+    const tfs=tfLista().filter(t=>tfDe(t,n) && ((t.dataComp||t.data)===h));
     const feitas=tfs.filter(t=>t.done).length, tot=tfs.length;
     const pct=tot ? Math.round(100*feitas/tot) : 0;
     const eu=n===ui.me;
@@ -7533,7 +7535,7 @@ function mpeResumo(){
     L.push({c:"ag", t:"Os compromissos de hoje já passaram (" + comp.length + ")."});
   }
   let tfs = [];
-  try{ tfs = tfLista().filter(t=>!t.done && t.resp === me); }catch(e){}
+  try{ tfs = tfLista().filter(t=>!t.done && tfDe(t, me)); }catch(e){}
   const tHoje = tfs.filter(t=>t.data === hoje || t.dataComp === hoje).length;
   const tAtr = tfs.filter(t=>t.data && t.data < hoje).length;
   if(tHoje || tAtr){
@@ -7773,7 +7775,7 @@ function cxHoje(){ return isoDia(); }
 function cxData(t){ return t.dataComp || t.data || ""; }
 function cxMinhas(){
   const eu=cxEu();
-  const L=tfLista().filter(t=>!t.done && (t.resp===eu || (t.quem===eu && (t.origem==="caixa"||t.origem==="anotar"))));
+  const L=tfLista().filter(t=>!t.done && (tfDe(t,eu) || (t.quem===eu && (t.origem==="caixa"||t.origem==="anotar"))));
   const peso=t=>{ const d=cxData(t); if(t.triar) return 1; if(!d) return 3; if(d<cxHoje()) return 0; if(d===cxHoje()) return 2; return 4; };
   return L.sort((a,b)=>(peso(a)-peso(b)) || String(cxData(a)).localeCompare(String(cxData(b))) || ((b.t||0)-(a.t||0)));
 }
@@ -7793,9 +7795,9 @@ function cxLinha(t){
     return `<div class="cx-row ed"><input class="inp" id="cxEd" value="${esc(val)}" aria-label="Editar anotação"><button class="btn sm primary" data-cx="edSalvar" data-id="${t.id}">Salvar</button><button class="btn sm" data-cx="edCancelar">Cancelar</button></div>`;
   }
   if(ui.cx.fw===t.id){
-    return `<div class="cx-row ed"><span class="cx-fwt">Encaminhar “${esc(t.txt)}” para</span><select class="inp" id="cxFwP">${["Gabriel","Ellen","Alan","Evaldo"].map(n=>`<option ${t.resp===n?"selected":""}>${n}</option>`).join("")}</select><select class="inp" id="cxFwT"><option value="tarefa">como tarefa</option><option value="pendencia">como pendência</option></select><button class="btn sm primary" data-cx="fwEnviar" data-id="${t.id}">Enviar</button><button class="btn sm" data-cx="fwCancelar">Cancelar</button></div>`;
+    return `<div class="cx-row ed"><span class="cx-fwt">Encaminhar “${esc(t.txt)}”</span><select class="inp" id="cxFwM" aria-label="Como"><option value="passar">passar para</option><option value="junto">chamar junto</option></select><select class="inp" id="cxFwP">${["Gabriel","Ellen","Alan","Evaldo"].map(n=>`<option ${t.resp===n?"selected":""}>${n}</option>`).join("")}</select><select class="inp" id="cxFwT"><option value="tarefa">como tarefa</option><option value="pendencia">como pendência</option></select><button class="btn sm primary" data-cx="fwEnviar" data-id="${t.id}">Enviar</button><button class="btn sm" data-cx="fwCancelar">Cancelar</button></div>`;
   }
-  const meta=[t.resp!==cxEu()?"faz: "+t.resp:"", t.quem && t.quem!==cxEu()?"de "+t.quem:"", t.edits&&t.edits.length?"editado por "+t.edits[t.edits.length-1].quem:"", t.enc?"encaminhado por "+t.enc.quem:""].filter(Boolean).join(" · ");
+  const meta=[!tfDe(t,cxEu())?"faz: "+tfResps(t).join(", "):tfResps(t).length>1?"junto com "+tfResps(t).filter(x=>x!==cxEu()).join(", "):"", t.quem && t.quem!==cxEu()?"de "+t.quem:"", t.edits&&t.edits.length?"editado por "+t.edits[t.edits.length-1].quem:"", t.enc?"encaminhado por "+t.enc.quem:""].filter(Boolean).join(" · ");
   return `<div class="cx-row${t.prio==="alta"?" urg":""}"><input type="checkbox" data-cx="feito" data-id="${t.id}" aria-label="Concluir">
     <div class="cx-tx">${p?`<a href="#" class="cx-cli" data-cx="ficha" data-p="${p.id}">${esc(p.nome)}</a>${p.provisoria?`<span class="cx-prov">a completar</span>`:""} · `:""}${esc(t.txt||"")}${meta?`<small>${esc(meta)}</small>`:""}</div>
     ${cxTag(t)}
@@ -7903,13 +7905,16 @@ function cxAdiar(id){
   save(); render();
 }
 function cxFwEnviar(id){
-  const t=cxTf(id); if(!t) return; const para=$("#cxFwP").value, tipo=$("#cxFwT").value;
+  const t=cxTf(id); if(!t) return; const para=$("#cxFwP").value, tipo=$("#cxFwT").value, junto=(($("#cxFwM")||{}).value==="junto");
+  if(junto && tfDe(t,para)){ toast(para+" já está nessa tarefa."); return; }
   snap();
   const quem=(ui.vcReal?ui.vcReal.me:ui.me)||"?";
-  t.resp=para; t.enc={quem, em:Date.now(), tipo}; if(tipo==="pendencia") t.status="pendente";
+  if(junto){ tfN(t); t.resps=tfResps(t).concat([para]); t.enc={quem, em:Date.now(), tipo, junto:para}; }
+  else { t.resp=para; tfN(t); t.enc={quem, em:Date.now(), tipo}; }
+  if(tipo==="pendencia") t.status="pendente";
   const p=t.pessoa?psGet(t.pessoa):null;
-  logA("encaminhou para "+para+" como "+tipo+(p?" (cliente "+p.nome+")":"")+": “"+t.txt+"”");
-  ui.cx.fw=""; save(); render(); toast("Encaminhado para "+para+".");
+  logA((junto?"chamou "+para+" junto":"encaminhou para "+para)+" como "+tipo+(p?" (cliente "+p.nome+")":"")+": “"+t.txt+"”");
+  ui.cx.fw=""; save(); render(); toast(junto?para+" entrou na tarefa.":"Encaminhado para "+para+".");
 }
 function cxFeito(id){
   const t=cxTf(id); if(!t) return; snap();
@@ -11309,8 +11314,8 @@ function adLiReg(x, c){
 function adLiPend(x, c){
   const L=x.L||[x.r], t=L[0]; L.forEach(tfN);
   const prazo=t.data||t.dataComp||"", df=prazo?diasAte(prazo):null, late=!x.done && df!==null && df<0;
-  const quem=L.map(y=>y.resp).join(", ");
-  const pessoas=L.map(y=>`<label class="ad-pp${y.done?" ok":""}" title="${y.done&&y.doneBy?"Concluída por "+esc(y.doneBy)+" em "+esc(fmtT(y.doneEm)):"Marcar como feita"}"><input type="checkbox" data-ad="done" data-c="${c.id}" data-r="${y.id}" ${y.done?"checked":""}> ${esc(y.resp)}</label>`).join("");
+  const quem=L.map(y=>tfResps(y).join(", ")).join(", ");
+  const pessoas=L.map(y=>`<label class="ad-pp${y.done?" ok":""}" title="${y.done&&y.doneBy?"Concluída por "+esc(y.doneBy)+" em "+esc(fmtT(y.doneEm)):"Marcar como feita"}"><input type="checkbox" data-ad="done" data-c="${c.id}" data-r="${y.id}" ${y.done?"checked":""}> ${esc(tfResps(y).join(", "))}</label>`).join("");
   return `<li class="ad-it k-pend${x.done?" feito":""}"><div class="ad-h"><span class="ad-k k-pend">Tarefa</span><span class="muted">${esc(fmtT(t.t))} · ${esc(t.quem||"")} atribuiu a <b>${esc(quem)}</b></span>${adVeTag(t)}</div>
     <div class="ad-pl"><span>${t.prio==="alta"?`<b class="ad-urg">Urgente</b> `:""}${esc(t.txt)}</span>${prazo?`<span class="ad-pz${late?" late":""}">${t.data?"fatal ":""}${esc(fmtIso(prazo))}</span>`:""}</div>
     <div class="ad-pps">${pessoas}</div>
@@ -11405,7 +11410,7 @@ function adAdd(c){
     const para=AD_PESSOAS.filter(p=>adPara().has(p)); if(!para.length){ toast("Escolha para quem é a tarefa."); return; }
     const prazo=$("#adPrazo").value||"", urg=$("#adUrg").checked, g=para.length>1?uid():"", agora=Date.now();
     snap();
-    para.forEach(resp=>tfAll().push({id:uid(), t:agora, quem:ui.me||"?", area:"", txt:tx, resp, data:"", dataComp:prazo, done:false, status:"pendente", obs:"atribuída no andamento do caso"+(para.length>1?" (junto com "+para.filter(x=>x!==resp).join(", ")+")":""), pessoa:c.pessoa||"", caso:c.id, prio:urg?"alta":"", origem:"caso", ve, grupo:g}));
+    tfAll().push(Object.assign({id:uid(), t:agora, quem:ui.me||"?", area:"", txt:tx, resp:para[0], data:"", dataComp:prazo, done:false, status:"pendente", obs:"atribuída no andamento do caso", pessoa:c.pessoa||"", caso:c.id, prio:urg?"alta":"", origem:"caso", ve}, para.length>1?{resps:para.slice()}:{}));
     const nomes=para.join(", ").replace(/, ([^,]*)$/, " e $1");
     logA("atribuiu a "+nomes+" no caso “"+c.titulo+"”: “"+tx+"”");
     save(); adRedesenha(c); const n=$("#adTx"); if(n) n.focus();
@@ -13163,7 +13168,7 @@ function tcFiltradas(){
   const f=ui.tf; const q=(f.busca||"").toLowerCase();
   return tfLista().filter(t=>{
     if(f.area && t.area!==f.area) return false;
-    if(f.resp && t.resp!==f.resp) return false;
+    if(f.resp && !tfDe(t,f.resp)) return false;
     if(!q) return true;
     const c=t.caso?csGet(t.caso):null;
     return [t.txt, t.obs, psNome(tcCliDe(t)), c?c.titulo:""].join(" ").toLowerCase().includes(q);
@@ -13219,7 +13224,7 @@ function tcItem(t){
   return `<div class="tc-it${t.done?" done":""}">
     <input type="checkbox" data-act="tfDone2" data-id="${t.id}" ${t.done?"checked":""} aria-label="Concluir">
     <span class="tc-tx" data-act="tfEdit2" data-id="${t.id}">${agPrioDot(t.prio)}${esc(t.txt)}${t.status==="andamento"?` <span class="tc-and">em andamento</span>`:""}${s==="venc"?` <span class="tc-ch venc">${esc(diasTxt(diasAte(t.data)))}</span>`:""}</span>
-    <span class="tc-dt">${datas}</span>${respInic(t.resp)}
+    <span class="tc-dt">${datas}</span>${respInic(tfResps(t))}
     <button class="tc-del" data-tc="del" data-id="${t.id}" title="Excluir (pede justificativa)" aria-label="Excluir tarefa">✕</button>
   </div>`;
 }
@@ -13511,7 +13516,7 @@ function hjAbaPadrao(){
   if(h<12 && comecou!==isoDia()) return "manha";
   return "dia";
 }
-function hjAtrasadas(){ return cxMinhas().filter(t=>!t.triar && cxData(t) && cxData(t)<cxHoje()); }
+function hjAtrasadas(){ return cxMinhas().filter(t=>!t.triar && tfVencida(t)); }
 function hjTres(){ const a=hjAtrasadas(); return (a.length ? a : cxMinhas()).slice(0,3); }
 function hjPri(){
   const d=hjDia(); if(!d || !Array.isArray(d.pri) || !d.em || d.em>isoDia()) return [];
@@ -13519,7 +13524,7 @@ function hjPri(){
 }
 function hjLinha(t, modo){
   if(ui.cx.fw===t.id || ui.cx.ed===t.id) return `<li class="hj-cx">${cxLinha(t)}</li>`;
-  const p=t.pessoa ? psGet(t.pessoa) : null; const d=cxData(t); const at=d && d<cxHoje();
+  const p=t.pessoa ? psGet(t.pessoa) : null; const d=cxData(t); const at=d && tfVencida(t);
   const quando = t.triar ? "para triar" : !d ? "sem data" : at ? "desde "+fmtIso(d) : d===cxHoje() ? "hoje" : fmtIso(d);
   const botoes = modo==="fim"
     ? `<button class="hj-l" data-cx="feito" data-id="${t.id}">Feito</button><button class="hj-l" data-cx="adiar" data-id="${t.id}">Amanhã</button><button class="hj-l" data-cx="encaminhar" data-id="${t.id}">Encaminhar</button>`
@@ -13549,7 +13554,7 @@ function hjCobrancas(){
   }catch(e){ return null; }
 }
 function hjRev(){ let n=0; try{ S.flows.forEach(f=>f.steps.forEach(s=>{ if(s.aprov==="revisao") n++; })); }catch(e){} return n; }
-function hjAtrasadasDe(nome){ const h=isoDia(); return tfLista().filter(t=>!t.done && t.resp===nome && t.data && t.data<h).length; }
+function hjAtrasadasDe(nome){ return tfLista().filter(t=>tfDe(t,nome) && tfVencida(t)).length; }
 
 function hjTopo(){
   const novos=(typeof pnNaoLidos==="function")?pnNaoLidos().length:0;
@@ -14435,7 +14440,7 @@ function hjaAgenda(){
   }
   return {hoje, sem, outros};
 }
-function hjaKits(){ const eu=hjEu(); return tfLista().filter(t=>!t.done && t.resp===eu && /kit\s+recebido/i.test(t.txt||"")); }
+function hjaKits(){ const eu=hjEu(); return tfLista().filter(t=>!t.done && tfDe(t,eu) && /kit\s+recebido/i.test(t.txt||"")); }
 function hjaMsgs(){ const M=(S.biblioteca && Array.isArray(S.biblioteca.mensagens))?S.biblioteca.mensagens.filter(m=>(m.texto||"").trim()):[]; const j=M.filter(m=>/protocol|audi[êe]ncia|per[íi]cia|processo|pe[çc]a|documento|andamento/i.test(m.titulo||"")); return j.length?j:M; }
 function hjaProc(p){ return p.processo ? String(p.processo).replace(/\.8\.24\.\d{4}$/,"") : (p.caso||""); }
 function hjaProtLinha(p){
@@ -15107,7 +15112,7 @@ function p36BlocoDecisoes(){
 }
 
 /* ---------- Faxina das atrasadas: grupos por caso ---------- */
-function p36Atrasadas(){ return cxMinhas().filter(t=>!t.triar && cxData(t) && cxData(t)<cxHoje()); }
+function p36Atrasadas(){ return cxMinhas().filter(t=>!t.triar && tfVencida(t)); }
 function p36SemData(){ return cxMinhas().filter(t=>!cxData(t)); }
 function p36Chave(t){
   if(t.caso && csGet(t.caso)) return {k:"c:"+t.caso, nome:csGet(t.caso).titulo||"Caso", caso:csGet(t.caso)};
@@ -15336,7 +15341,7 @@ viewTarefas2 = function(){
         <span class="muted">com a data</span><input class="inp" type="date" id="p38Data" value="${esc(p36ProxUtil())}" style="width:auto">
         <button class="btn sm primary" data-p38="delegar" ${n?"":"disabled"}>Delegar${n?" "+n:""}</button><button class="btn sm" data-p38="soData" ${n?"":"disabled"}>Só a nova data</button><button class="btn sm" data-p38="sair">Fechar seleção</button></div>`
     : `<div class="p38-bar p38-off"><button class="btn sm" data-p38="entrar">Selecionar várias para delegar ou dar nova data</button><span class="muted" style="font-size:12px">Abra um cliente, marque as tarefas e delegue todas de uma vez (ex.: as 14 da Ellen).</span></div>`;
-  const marks=['<div class="tf-box">','<p class="muted tc-res">','<div class="tc-','<section'];
+  const marks=['<div class="tf-box">','<p class="muted tc-res">','<div class="tc-','<div class="kb ','<section'];
   let k=-1; marks.forEach(m=>{ const i=h.indexOf(m); if(i>=0 && (k<0 || i<k)) k=i; });
   return k>=0 ? h.slice(0,k)+bar+h.slice(k) : h+bar;
 };
@@ -15609,8 +15614,8 @@ function p44Cor(n){ return COR_PESSOA[n] || "#6b7075"; }
 function p44Ini(n){ return esc(String(n||"?").slice(0,2).toUpperCase()); }
 function p44PodeVer(a){ return p44Master() || (Array.isArray(a.ve) && a.ve.includes(ui.me)); }
 function p44Stats(n){
-  const h=isoDia(); const T=tfLista().filter(t=>!t.done && t.resp===n);
-  const at=T.filter(t=>t.data && t.data<h).length;
+  const h=isoDia(); const T=tfLista().filter(t=>!t.done && tfDe(t,n));
+  const at=T.filter(tfVencida).length;
   const casos=csAll().filter(c=>!csFim(c) && (c.respJur===n || (!c.respJur && c.resp===n)));
   let pz=[]; try{ const s=protSemanaAtual(); pz=s?protDaSemana(s).filter(p=>!p.done && (p.resp||"Alan")===n):[]; }catch(e){}
   const rec=pnAll().filter(x=>!x.feito && x.para===n).length;
@@ -16556,7 +16561,7 @@ function p49Semana(){
     const L=S0.filter(p=>p49Resp(p)===n); const feitos=L.filter(p=>p.done).length; let adi=0; try{ adi=L.filter(protAdiantado).length; }catch(e){}
     const venc=todos.filter(p=>!p.done && p.data && p.data<h && (p.resp||"Alan")===n).length;
     const aud=todos.filter(p=>p.tipo==="audiencia" && !p.done && p.data && pzDias(p)>=0 && pzDias(p)<=14 && (p.resp||"Gabriel")===n).length;
-    const T=tfLista().filter(t=>!t.done && t.resp===n); const at=T.filter(t=>t.data && t.data<h).length;
+    const T=tfLista().filter(t=>!t.done && tfDe(t,n)); const at=T.filter(tfVencida).length;
     const casos=csAll().filter(c=>!csFim(c) && (c.respJur===n || (!c.respJur && c.resp===n))).length;
     return {n, prazos:L.length, feitos, adi, venc, aud, tarefas:T.length, at, casos};
   });
@@ -16675,7 +16680,7 @@ function p55UltimoT(c){
   return m || c.movidoEm || c.t || 0;
 }
 function p55Dias(c){ const t=p55UltimoT(c); return t ? Math.floor((Date.now()-t)/864e5) : 999; }
-function p55TarefaVencida(c){ const h=isoDia(); return tfLista().some(t=>!t.done && t.caso===c.id && t.resp==="Gabriel" && (t.data||t.dataComp) && (t.data||t.dataComp)<h); }
+function p55TarefaVencida(c){ const h=isoDia(); return tfLista().some(t=>!t.done && t.caso===c.id && tfDe(t,"Gabriel") && (t.data||t.dataComp) && (t.data||t.dataComp)<h); }
 function p55Lista(){ return csAll().filter(c=>c.resp==="Gabriel" && !p55Fim(c) && (p55Dias(c)>7 || p55TarefaVencida(c))).sort((a,b)=>p55Dias(b)-p55Dias(a)); }
 function p55Ini(s){ return (typeof p47Ini==="function") ? p47Ini(s) : String(s||"").split(/\s+/).slice(0,2).map(w=>w[0]?w[0].toUpperCase()+".":"").join(" "); }
 /* O nome do cliente como está no Mapa (é como o agente acha a pasta); vai só para a área de transferência. */
@@ -17293,14 +17298,14 @@ function p60Dados(){
   const prazSem=PZ.filter(p=>!p.done && p.data && p.data>=semIni && p.data<=semFim);
   const aud14=PZ.filter(p=>p.tipo==="audiencia" && !p.done && p.data && p.data>=H && p.data<=h14);
   const par=(typeof p55Lista==="function") ? p55Lista() : [];
-  const atr=tfLista().filter(t=>!t.done && t.resp==="Gabriel" && (t.data||t.dataComp) && (t.data||t.dataComp)<H);
+  const atr=tfLista().filter(t=>!t.done && tfDe(t,"Gabriel") && (t.data||t.dataComp) && (t.data||t.dataComp)<H);
   return {H, semIni, semFim, dec, ana, prazSem, aud14, par, atr, PZ};
 }
 function p60ItensDia(k, D){
   const L=[];
   evAll().filter(e=>e.data===k).forEach(e=>L.push({k:"ev", h:e.hora||"", t:p60Nomes(e.titulo||"Compromisso")}));
   D.PZ.filter(p=>p.data===k && !p.done).forEach(p=>L.push({k:p.tipo==="audiencia"?"aud":"pz", h:p.hora||"", t:(p.tipo==="audiencia"?"Audiência · ":"Prazo · ")+p60Partes(p.partes)+(p.resp?" · "+p.resp:"")}));
-  tfLista().filter(t=>!t.done && t.resp==="Gabriel" && (t.data||t.dataComp)===k).slice(0,3).forEach(t=>L.push({k:"tf", h:"", t:p60Nomes(String(t.txt||"").slice(0,44))}));
+  tfLista().filter(t=>!t.done && tfDe(t,"Gabriel") && (t.data||t.dataComp)===k).slice(0,3).forEach(t=>L.push({k:"tf", h:"", t:p60Nomes(String(t.txt||"").slice(0,44))}));
   return L.sort((a,b)=>a.h.localeCompare(b.h));
 }
 const P60_DS=["seg","ter","qua","qui","sex","sáb","dom"];
@@ -18216,10 +18221,10 @@ function p70Data(iso){ return iso ? fmtIsoAno(iso) : ""; }
 function p70Quando(t){ return t ? new Date(t).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}) : ""; }
 function p70Tarefas(){
   const f=ui.tf||{}; const q=String(f.busca||"").toLowerCase();
-  let L=tfLista().filter(t=>!t.arq && (!f.area||t.area===f.area) && (!f.resp||t.resp===f.resp) && (!q||[t.txt,psNome(t.pessoa)].join(" ").toLowerCase().includes(q)));
+  let L=tfLista().filter(t=>!t.arq && (!f.area||t.area===f.area) && (!f.resp||tfDe(t,f.resp)) && (!q||[t.txt,psNome(t.pessoa)].join(" ").toLowerCase().includes(q)));
   if(ui.p69 && ui.p69.atr && typeof p69Atrasada==="function") L=L.filter(p69Atrasada);
   const cab=["Tarefa","Situação","Responsável","Data de compromisso","Data fatal","Pessoa","Caso","Área","Prioridade","Criada em","Criada por","Concluída em","Concluída por"];
-  return [cab].concat(L.map(t=>{ const c=t.caso?csGet(t.caso):null; return [t.txt, TF_ST[t.status]||t.status, t.resp, p70Data(t.dataComp), p70Data(t.data), psNome(t.pessoa), c?c.titulo:"", t.area?(t.area+" · "+(TF_AREAS[t.area]||"")):"", t.prio||"normal", p70Quando(t.t), t.quem||"", t.done?p70Quando(t.doneEm):"", t.doneBy||""]; }));
+  return [cab].concat(L.map(t=>{ const c=t.caso?csGet(t.caso):null; return [t.txt, TF_ST[t.status]||t.status, tfResps(t).join(", "), p70Data(t.dataComp), p70Data(t.data), psNome(t.pessoa), c?c.titulo:"", t.area?(t.area+" · "+(TF_AREAS[t.area]||"")):"", t.prio||"normal", p70Quando(t.t), t.quem||"", t.done?p70Quando(t.doneEm):"", t.doneBy||""]; }));
 }
 function p70Casos(){
   const q=String((ui.cs||{}).busca||"").toLowerCase(); const r=(ui.cs||{}).resp||"";
@@ -18267,7 +18272,7 @@ document.addEventListener("click", e=>{
 /*     etiqueta no cartão da esteira e entra num grupo próprio dos Alertas da Central de controle. Só leitura. */
 /* Grava só o que a pessoa faz: título editado (tarefas) e o post-it automático (postits). Nenhuma seção nova. */
 ui.p69 = ui.p69 || {atr:false};
-function p69Atrasada(t){ const h=isoDia(); return !t.done && !t.arq && ((t.data && t.data<h) || (!t.data && t.dataComp && t.dataComp<h)); }
+function p69Atrasada(t){ return !t.arq && tfVencida(t); }
 function p69Atrasadas(){ return tfLista().filter(p69Atrasada); }
 const p69ViewBase = viewTarefas2;
 viewTarefas2 = function(){
@@ -18674,7 +18679,7 @@ palFilter = function(q0){
   const it=[];
   psAll().forEach(p=>{ if(m(p.nome) || m(p.tel) || m(p.email)) it.push({t:"Pessoa · "+p.nome, k:p.papel||"Pessoa", go:()=>{ ui.psId=p.id; ui.psAba="geral"; go("pessoa"); }}); });
   csAll().forEach(c=>{ if(m(c.titulo) || m(esNome(c)) || m(c.processo)) it.push({t:"Caso · "+c.titulo, k:[p64Ini(esNome(c)), String(csColNome(c)||"").replace(/^\d+\.\s*/,"")].filter(Boolean).join(" · "), go:()=>{ const cc=csGet(c.id); if(!cc) return; if(typeof csModalEs==="function") csModalEs(cc); else csModal(cc); }}); });
-  tfLista().filter(t=>!t.done && !t.arq).forEach(t=>{ if(m(t.txt) || m(psNome(t.pessoa))) it.push({t:"Tarefa · "+t.txt, k:[t.resp, (t.data||t.dataComp)?fmtIso(t.data||t.dataComp):""].filter(Boolean).join(" · "), go:()=>{ const tt=tfAll().find(x=>x.id===t.id); if(tt) tfModal2(tfN(tt)); }}); });
+  tfLista().filter(t=>!t.done && !t.arq).forEach(t=>{ if(m(t.txt) || m(psNome(t.pessoa))) it.push({t:"Tarefa · "+t.txt, k:[tfResps(t).join(", "), (t.data||t.dataComp)?fmtIso(t.data||t.dataComp):""].filter(Boolean).join(" · "), go:()=>{ const tt=tfAll().find(x=>x.id===t.id); if(tt) tfModal2(tfN(tt)); }}); });
   if(typeof cbPode==="function" && cbPode() && typeof cbAll==="function"){
     cbAll().forEach(c=>{ if(m(c.devedor) || m(c.credor) || m(c.processo)) it.push({t:"Cobrança · "+(c.devedor||"(sem nome)"), k:(c.credor?"credor "+c.credor:""), go:()=>{ const f=ACT.cbVer; if(f) f({dataset:{id:c.id}}); }}); });
   }
@@ -19020,7 +19025,7 @@ function p72JurPend(){
   const me=ui.me||""; if(!me) return 0;
   try{
     const F=funil(); const hoje=isoDia();
-    const T=tfLista().filter(t=>!t.done && t.resp===me && t.data && t.data<hoje);
+    const T=tfLista().filter(t=>tfDe(t,me) && tfVencida(t));
     return csAll().filter(c=>{
       if(csFim(c)) return false;
       const col=F.find(f=>f.id===c.coluna); if(!col || col.esteira!=="B") return false;
@@ -19420,7 +19425,7 @@ function p76BlocoDe(t){
 function p76Tarefas(){
   const eu=p76Eu(); const h0=p76Hoje0();
   const ab=(typeof cxMinhas==="function" ? cxMinhas() : []).filter(t=>!t.done);
-  const fe=tfLista().filter(t=>t.done && (t.doneBy===eu || t.resp===eu) && (Number(t.doneEm)||0)>=h0);
+  const fe=tfLista().filter(t=>t.done && (t.doneBy===eu || tfDe(t,eu)) && (Number(t.doneEm)||0)>=h0);
   const B={}; P76_BLOCOS.forEach(b=>B[b.id]={ab:[], fe:[]});
   ab.forEach(t=>{ (B[p76BlocoDe(t)]||B.passagem).ab.push(t); });
   fe.forEach(t=>{ (B[p76BlocoDe(t)]||B.passagem).fe.push(t); });
@@ -20115,6 +20120,1463 @@ try{ if(typeof P65_NOVIDADES!=="undefined" && !P65_NOVIDADES.some(n=>n.id==="p80
   {id:"p73", pacote:73, data:"2026-12-01", para:"todos", telas:["dia"], titulo:"Visual claro em todas as telas", mudou:"O Mapa abre na Folha clara (papel claro, cartões brancos, verde M&P) em todas as telas, para todos. O escuro antigo (Vidro, com as araucárias) continua como escolha pessoal.", usar:"Quem preferir o escuro: ⋯ › Minha aparência › Vidro M&P (só para você). Tema claro/escuro continua no botão ⋯.", importa:"Uma cara só para o Mapa inteiro, legível em qualquer tela."}
 ); } }catch(e){}
 /* ================= fim do Pacote 80 · AUTONOMIA DA ELLEN ================= */
+/* ================= Pacote A · PALETA CALMA NO MIOLO DAS TELAS (Rodada F, 01/12/2026, modo teste) =================
+   Só CSS, só na Folha (body.hj-shell). O texto vermelho, os chips coloridos e pretos e os títulos de coluna laranja passam
+   para o padrão da Folha: tinta normal ou cinza, chips com borda fina, filtro ativo em petróleo claro. O vermelho fica
+   só para o que é atraso ou prazo de verdade, e como ponto pequeno ou borda fina, não como texto inteiro.
+   Nada grava; nenhuma seção, campo ou permissão. */
+(function(){
+  if(document.getElementById("pA-css")) return;
+  const dot = "content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--danger);margin-right:5px;vertical-align:middle;flex:none";
+  const css = ""
+  /* títulos de coluna do quadro (Tarefas, Casos, Roteiros, Ideias): sem cor, sem caixa alta */
+  + "body.hj-shell .kb-col header{text-transform:none!important;letter-spacing:0!important;font-size:13px!important;font-weight:600!important;color:var(--fg)!important}"
+  + "body.hj-shell .st-pendente,body.hj-shell .st-andamento,body.hj-shell .st-concluida{color:var(--fg)!important}"
+  + "body.hj-shell .kcol header .sn{display:none}"
+  /* datas vencidas e dias parado: tinta normal; o atraso vira ponto */
+  + "body.hj-shell .kb-dates .late,body.hj-shell .tf-d.late,body.hj-shell .kb-d.late,body.hj-shell .p79-f.venc{color:var(--fg)!important;font-weight:600!important}"
+  + "body.hj-shell .kb-dates .late:before{" + dot + "}"
+  /* etiquetas: todas com a mesma borda fina; a urgente e a 'sem contrato' ganham o ponto */
+  + "body.hj-shell .etq{color:var(--muted)!important;border-color:var(--line)!important;background:transparent!important;text-transform:none!important;letter-spacing:0!important;font-weight:500!important;font-size:11px!important}"
+  + "body.hj-shell .etq.u{color:var(--fg)!important}body.hj-shell .etq.u:before{" + dot + "}"
+  + "body.hj-shell .etq.p69-sc{color:var(--muted)!important}"
+  /* chip Atrasadas: pílula cinza; ligado, petróleo claro */
+  + "body.hj-shell .p69-chip b{background:var(--surface-2)!important;color:var(--fg)!important}"
+  + "body.hj-shell .p69-chip.on{border-color:var(--accent)!important;color:var(--accent)!important;background:var(--accent-soft)!important}"
+  + "body.hj-shell .p69-chip.on b{background:var(--accent)!important;color:var(--accent-fg,#fff)!important}"
+  /* contadores vermelhos e amarelos (Fluxos, Roteiros, Ideias, Atendimentos) */
+  + "body.hj-shell .count.r,body.hj-shell .count.w,body.hj-shell .fchip .count{background:var(--surface-2)!important;color:var(--muted)!important}"
+  /* chip preto do filtro ativo (Fluxos, Roteiros, Painel e dados, Ideias) */
+  + "body.hj-shell .fchip{font-weight:500!important;font-size:13px!important;padding:5px 12px!important}"
+  + "body.hj-shell .fchip.on{background:var(--accent-soft)!important;color:var(--accent)!important;border-color:var(--accent)!important}"
+  /* passos dos fluxos: número e tipo sem cor por tipo */
+  + "body.hj-shell .srow{--tc:var(--muted)}body.hj-shell .sn{background:var(--surface-2)!important;color:var(--fg)!important;border-color:var(--line)!important}"
+  + "body.hj-shell .skind{color:var(--muted)!important}"
+  /* botão roxo de ideia */
+  + "body.hj-shell .btn.idea{background:var(--accent)!important;border-color:var(--accent)!important;color:var(--accent-fg,#fff)!important}"
+  /* Prazos: 'vencido há N dias' em tinta normal com ponto; borda esquerda fina */
+  + "body.hj-shell .crit .pz-pill,body.hj-shell .crit .pz-when span,body.hj-shell .warn .pz-pill,body.hj-shell .warn .pz-when span{color:var(--fg)!important;font-weight:600!important}"
+  + "body.hj-shell .crit .pz-when span:before{" + dot + "}"
+  + "body.hj-shell .pz-row2{border-left-width:2px!important}"
+  /* Protocolo · confirmação de hoje: a lista 'Sem confirmação' em tinta normal, com ponto */
+  + "body.hj-shell .pc-sem{color:var(--fg)!important;font-weight:600!important}body.hj-shell .pc-sem:before{" + dot + "}"
+  + "body.hj-shell .pc-faixa.crit{border-left-color:var(--line)!important}"
+  /* Lembretes: atrasado em tinta normal com ponto; Excluir em cinza */
+  + "body.hj-shell .lm-row.atras .lm-tit{color:var(--fg)!important}body.hj-shell .lm-row.atras .lm-tit:before{" + dot + "}"
+  + "body.hj-shell .lnk.danger{color:var(--muted)!important}body.hj-shell .lnk.danger:hover{color:var(--danger)!important}"
+  /* Central e Equipe: números de atraso em tinta normal com ponto (as cores por pessoa saem no Pacote C) */
+  + "body.hj-shell .p49-ruim{color:var(--fg)!important;font-weight:600!important}body.hj-shell td.p49-ruim:before,body.hj-shell small.p49-ruim:before{" + dot + "}"
+  + "body.hj-shell .p44-late{color:var(--muted)!important;font-style:normal!important}"
+  + "body.hj-shell .hja-late{color:var(--fg)!important}"
+  /* Cobranças: 'Prescrição em até 90 dias' e etiquetas de alerta em tinta normal */
+  + "body.hj-shell .cb-t.r,body.hj-shell .cb-t.w{color:var(--fg)!important;background:var(--surface-2)!important;border-color:var(--line)!important}body.hj-shell .cb-t.r:before{" + dot + "}"
+  /* Painel e dados: Fecharam / Não fecharam sem verde e vermelho */
+  + "body.hj-shell .ind.al b{color:var(--fg)!important}"
+  /* Agenda: pontinhos vermelhos nos dias e etiqueta 'prazo' em tom calmo */
+  + "body.hj-shell .cal-fat{background:var(--muted)!important}"
+  /* aviso tracejado amarelo (WhatsApp 9955) */
+  + "body.hj-shell .p28-sig{border-color:var(--line)!important;background:var(--surface-2)!important;color:var(--muted)!important}";
+  const st=document.createElement("style"); st.id="pA-css"; st.textContent=css; document.head.appendChild(st);
+})();
+/* ================= fim do Pacote A · PALETA CALMA ================= */
+/* ================= Pacote D · UMA FAIXA SÓ NO TOPO (Rodada F, 01/12/2026, modo teste) =================
+   As duas faixas que apareciam em cima de quase todas as telas ("1 post-it novo para você" e "Novidade") viram uma só,
+   discreta, numa linha: post-its novos à esquerda, a novidade à direita, com o mesmo Ver, Ver em O que mudou e ×.
+   A faixa "Protocolo pendente" (de quem tem protocolo sem confirmação) passa a aparecer só na Hoje e em Prazos,
+   num cartão neutro. Nada grava; o "já li" da novidade continua gravando onde gravava (prefs[pessoa].novidades). */
+(function(){
+  if(document.getElementById("pD-css")) return;
+  const css = ""
+  + ".pD-faixa{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;margin:0 0 12px;padding:7px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:13px;color:var(--fg)}"
+  + ".pD-faixa .pD-seg{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap}"
+  + ".pD-faixa .pD-ponto{width:6px;height:6px;border-radius:50%;background:var(--danger);display:inline-block;flex:none}"
+  + ".pD-faixa .pD-tag{font-size:11px;font-weight:600;color:var(--accent);border:1px solid var(--accent);border-radius:99px;padding:0 7px;line-height:18px}"
+  + ".pD-faixa .btn.sm{height:26px;padding:0 10px;font-size:12.5px}"
+  + ".pD-faixa .pD-x{border:0;background:transparent;color:var(--muted);font-size:16px;line-height:1;cursor:pointer;padding:0 4px}.pD-faixa .pD-x:hover{color:var(--fg)}"
+  + ".pD-faixa .pD-sep{width:1px;height:16px;background:var(--line);display:inline-block}"
+  + "body.hj-shell .pc2-faixa{background:var(--surface)!important;border:1px solid var(--line)!important;color:var(--fg)!important;position:static!important}"
+  + "body.hj-shell .pc2-faixa>b:before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--danger);margin-right:6px;vertical-align:middle}";
+  const st=document.createElement("style"); st.id="pD-css"; st.textContent=css; document.head.appendChild(st);
+})();
+/* Junta as duas faixas numa só, depois de todo mundo desenhar. */
+function pDJuntar(){
+  const c=$("#content"); if(!c) return;
+  const old=c.querySelector(".pD-faixa"); if(old) old.remove();
+  const pn=c.querySelector("#pnWrap .pn-banner");
+  const nv=c.querySelector(".p65-faixa");
+  if(!pn && !nv) return;
+  let segs=[];
+  if(pn){
+    const b=pn.querySelector("b"); const txt=b ? b.textContent.trim() : "post-it novo";
+    segs.push(`<span class="pD-seg"><span class="pD-ponto"></span><b>${esc(txt)}</b> para você <button class="btn sm" data-go="postits">Ver</button></span>`);
+    pn.remove();
+    const w=c.querySelector("#pnWrap"); if(w && !w.children.length) w.remove();
+  }
+  if(nv){
+    const ft=nv.querySelector(".p65-ft"); const x=nv.querySelector(".p65-x");
+    const titulo = ft && ft.querySelector("b") ? ft.querySelector("b").textContent.replace(/\.$/,"") : "Novidade";
+    const mais = ft && ft.querySelector("i") ? " "+ft.querySelector("i").textContent : "";
+    segs.push(`<span class="pD-seg"><span class="pD-tag">Novidade</span><span>${esc(titulo)}${esc(mais)}</span><button class="btn sm" data-go="novidades">Ver em O que mudou</button>${x?`<button class="pD-x" data-pd="fechar" data-id="${esc(x.dataset.id||"")}" title="Fechar esta novidade">×</button>`:""}</span>`);
+    nv.remove();
+  }
+  const html=`<div class="pD-faixa">${segs.join('<span class="pD-sep"></span>')}</div>`;
+  const head=c.querySelector(".p64-head");
+  if(head) head.insertAdjacentHTML("beforebegin", html);
+  else { const w=c.querySelector(".hj-wrap"); (w||c).insertAdjacentHTML("afterbegin", html); }
+}
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest('[data-pd="fechar"]'); if(!b) return;
+  e.preventDefault(); e.stopPropagation();
+  try{ if(typeof p65Fechar==="function") p65Fechar(b.dataset.id); }catch(x){}
+  const f=b.closest(".pD-faixa"); const seg=b.closest(".pD-seg"); if(seg) seg.remove();
+  if(f && !f.querySelector(".pD-seg")) f.remove(); else if(f){ const s=f.querySelector(".pD-sep"); if(s) s.remove(); }
+  try{ if(typeof hjCasaArrumar==="function") hjCasaArrumar(); }catch(x){}
+}, true);
+/* "Protocolo pendente": só na Hoje e em Prazos. */
+if(typeof pc2Faixa==="function"){
+  const pDPc2Base = pc2Faixa;
+  pc2Faixa = function(){
+    if(ui.view!=="dia" && ui.view!=="prazos"){ const o=$("#pc2Faixa"); if(o) o.remove(); return; }
+    return pDPc2Base.apply(this, arguments);
+  };
+}
+const pDRenderBase = render;
+render = function(){
+  const r = pDRenderBase.apply(this, arguments);
+  try{ pDJuntar(); }catch(e){ console.warn("pD", e); }
+  return r;
+};
+/* ================= fim do Pacote D · UMA FAIXA SÓ ================= */
+/* ================= Pacote B · AGENDA E SEMANA NA FOLHA (Rodada F, 01/12/2026, modo teste) =================
+   Agenda: o título passa a ser "Agenda" (o menu já dizia isso), caminho "Dia a dia › Agenda"; a legenda de 8 cores vira
+   4 tons calmos (Compromisso, Tarefa, Prazo, Lembrete) + "Outros"; os pontinhos vermelhos dos dias ficam cinza; os
+   filtros (pessoa, concluídas, fins de semana) ficam numa linha só, discreta.
+   Semana: as colunas da "Agenda da semana" não quebram mais uma palavra por linha (a hora vai em cima do texto e as
+   colunas têm largura mínima; em tela estreita viram 2 ou 1 coluna). Nada grava. */
+try{ P64_CRUMB.calendario = "Dia a dia › Agenda"; }catch(e){}
+try{ P71_TITULO.calendario = "Agenda"; }catch(e){}
+(function(){
+  if(document.getElementById("pB-css")) return;
+  const css = ""
+  /* Agenda */
+  + "body.hj-shell .cal-leg{gap:4px 12px!important;margin-top:12px!important;font-size:12px!important;color:var(--muted)}"
+  + "body.hj-shell .cal-leg span{color:var(--muted)!important}body.hj-shell .cal-leg span:before{width:7px!important;height:7px!important;border-radius:50%!important;opacity:.8}"
+  + "body.hj-shell .cal-leg .k-cb,body.hj-shell .cal-leg .k-adm,body.hj-shell .cal-leg .k-sala,body.hj-shell .cal-leg .k-aniv{display:none!important}"
+  + "body.hj-shell .cal-leg .k-outros{--k:var(--muted)}"
+  + "body.hj-shell .cal-fat{background:var(--muted)!important;opacity:.6}"
+  + "body.hj-shell .cal-c.hj .cal-n{background:var(--accent)!important;color:var(--accent-fg,#fff)!important;border-radius:50%!important}"
+  + "body.hj-shell .ag-fil{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:12.5px;color:var(--muted);margin:6px 0 10px}"
+  + "body.hj-shell .ag-fil select.inp{height:28px!important;font-size:12.5px!important;padding:0 8px!important;width:auto!important}"
+  + "body.hj-shell .ag-fil label.check{font-size:12.5px!important}"
+  + "body.hj-shell .ag-tipos{gap:4px!important}body.hj-shell .ag-tp{border:1px solid var(--line)!important;background:transparent!important;color:var(--muted)!important;font-weight:500!important;font-size:12px!important;padding:2px 9px!important;border-radius:99px!important}"
+  + "body.hj-shell .ag-tp:before{opacity:.7;width:6px!important;height:6px!important}body.hj-shell .ag-tp.off{opacity:.45}"
+  /* Semana · Agenda da semana */
+  + "body.hj-shell .sm-g{grid-template-columns:repeat(auto-fit,minmax(168px,1fr))!important;gap:8px!important}"
+  + "body.hj-shell .sm-g .sm-d{min-width:0;padding:8px 9px!important;border-radius:10px!important;background:var(--surface)!important}"
+  + "body.hj-shell .sm-g .cal-it{display:block!important;grid-template-columns:none!important;padding:5px 6px 5px 8px!important;margin:0 0 4px!important;border-left:2px solid var(--k)!important;border-radius:0!important;border-top:0!important}"
+  + "body.hj-shell .sm-g .cal-it .cal-h{display:block;font-size:11px;color:var(--muted);line-height:1.2;margin-bottom:1px}"
+  + "body.hj-shell .sm-g .cal-it .cal-t{display:block;min-width:0}body.hj-shell .sm-g .cal-it .cal-t b{display:block;font-size:12.5px;font-weight:500;line-height:1.3;overflow-wrap:anywhere}"
+  + "body.hj-shell .sm-g .cal-it .cal-t small{display:block;font-size:11px;color:var(--muted);overflow-wrap:anywhere}"
+  + "body.hj-shell .sm-g .cal-it .av,body.hj-shell .sm-g .cal-it .av-r,body.hj-shell .sm-g .cal-it>span:last-child:not(.cal-t){display:inline-block;margin-top:2px}"
+  + "body.hj-shell .sm-g .sm-mini{overflow-wrap:anywhere;font-size:12.5px}"
+  + "@media (max-width:640px){ body.hj-shell .sm-g{grid-template-columns:1fr!important} }";
+  const st=document.createElement("style"); st.id="pB-css"; st.textContent=css; document.head.appendChild(st);
+})();
+/* A legenda ganha "Outros" (cobrança, administrativo, sala, aniversário continuam no calendário, só saem da legenda). */
+function pBAgenda(){
+  if(ui.view!=="calendario") return;
+  const c=$("#content"); if(!c) return;
+  const leg=c.querySelector(".cal-leg"); if(leg && !leg.querySelector(".k-outros")) leg.insertAdjacentHTML("beforeend", `<span class="k-outros" title="Cobrança, administrativo, sala e aniversário">Outros</span>`);
+  const h=c.querySelector(".p64-head h1, .phead h1"); if(h && /^Calend/.test(h.textContent.trim())) h.textContent="Agenda";
+  const t=$("#hjTela"); if(t && /^Calend/.test(t.textContent.trim())) t.textContent="Agenda";
+  const cr=c.querySelector(".p64-crumb"); if(cr) cr.textContent="Dia a dia › Agenda";
+}
+const pBRenderBase = render;
+render = function(){
+  const r = pBRenderBase.apply(this, arguments);
+  try{ pBAgenda(); }catch(e){ console.warn("pB", e); }
+  return r;
+};
+/* ================= fim do Pacote B · AGENDA E SEMANA ================= */
+/* ================= Pacote C · PESSOAS EM CINZA NEUTRO; ATRASO DA EQUIPE SÓ PARA OS SÓCIOS (Rodada F, 01/12/2026, modo teste) =================
+   Equipe e Central: as iniciais de cada pessoa ficam em cinza neutro (sem a cor própria de cada um), a borda colorida
+   dos cartões sai. O atraso dos outros (tarefas atrasadas, prazos vencidos) só aparece para Gabriel, Alan e Evaldo;
+   cada pessoa continua vendo os próprios atrasos (a Ellen vê os dela). Só exibição: nenhuma permissão, nenhum dado. */
+function pCSocio(){ return ui.papel==="master" || ui.papel==="socio"; }
+(function(){
+  if(document.getElementById("pC-css")) return;
+  const css = ""
+  + "body.hj-shell .p44-p{border-left:1px solid var(--line)!important}"
+  + "body.hj-shell .p44-av{background:var(--surface-2)!important;color:var(--fg)!important;font-weight:600!important}"
+  + "body.hj-shell .p44-dot,body.hj-shell .p49-dot{background:var(--muted)!important;opacity:.7}"
+  + "body.hj-shell .p47-pd{border-left:1px solid var(--line)!important}"
+  + "body.hj-shell .p44-aav{background:var(--surface-2)!important;color:var(--muted)!important}";
+  const st=document.createElement("style"); st.id="pC-css"; st.textContent=css; document.head.appendChild(st);
+})();
+/* Cartão da pessoa: quem não é sócio só vê o próprio atraso. */
+if(typeof p44CardPessoa==="function"){
+  const pCCardBase = p44CardPessoa;
+  p44CardPessoa = function(p){
+    let h = pCCardBase.apply(this, arguments);
+    if(!pCSocio() && p && p.n!==ui.me) h = h.replace(/ · <i class="p44-late">[^<]*<\/i>/, "");
+    return h;
+  };
+}
+/* "Esperando alguém": quem não é sócio vê só o que espera a própria pessoa. */
+if(typeof p44Pendentes==="function"){
+  const pCPendBase = p44Pendentes;
+  p44Pendentes = function(){
+    const L = pCPendBase.apply(this, arguments) || [];
+    if(pCSocio()) return L;
+    return L.filter(x=>!x.quem || x.quem===ui.me);
+  };
+}
+/* ================= fim do Pacote C · PESSOAS EM CINZA ================= */
+/* ================= Pacote E · HOJE DO EVALDO: ESTEIRA DE COBRANÇAS DO GRUPO M&P (Rodada F, 01/12/2026, modo teste) =================
+   O Evaldo deixa de abrir a mesa do Alan (esteira do Jurídico). A aba "Durante o dia" dele passa a ter cinco blocos,
+   montados só com o que já existe em Cobranças e na Central: 1. Contatos de hoje (devedores no dia de contato da
+   régua) · 2. Vão subir (30 dias ou mais sem acordo) · 3. Acordos e pagamentos a confirmar · 4. Prestação de contas
+   do mês, por credor · 5. Tarefas e prazos do Evaldo. A régua mostrada é a que está no Mapa hoje (D0, D+3, D+7, D+15,
+   D+30 notificação; sobe no dia 45), marcada "régua a validar": nada da régua muda.
+   "Atendimentos e casos" some do menu de quem não tem acesso à área (só o item do menu; areaAcesso e permissões
+   ficam como estão). Começar o dia e Encerrar o dia continuam os mesmos. Nada grava. */
+const PE_REGUA_NOTA = "régua a validar · hoje no Mapa: D0, D+3, D+7, D+15 e D+30 (notificação); sobe ao judicial no dia 45";
+function pEEvaldo(){ return hjEu()==="Evaldo"; }
+function pEIni(s){ return (typeof p47Ini==="function") ? p47Ini(s) : String(s||""); }
+function pEDias(iso){ return iso ? -diasAte(iso) : null; }
+function pEAtivas(){ try{ return cbAtivas(); }catch(e){ return []; } }
+function pEMinhas(){ const eu=hjEu(); return pEAtivas().filter(c=>!c.resp || c.resp===eu); }
+/* 1. Contatos de hoje: régua em dia (ou atrasada), por devedor. */
+function pEContatos(){
+  const h=isoDia(); const out=[];
+  pEMinhas().forEach(c=>{
+    if(c.etapa!=="regua" || !c.regua || !c.regua.inicio) return;
+    CB_REGUA.forEach(r=>{ const dt=isoAdd(c.regua.inicio, r.d); if(c.regua.env[r.k] || dt>h) return; out.push({c, r, dt, atr:dt<h}); });
+  });
+  const vistos={}; return out.filter(x=>{ if(vistos[x.c.id]) return false; vistos[x.c.id]=true; return true; }).sort((a,b)=>a.dt.localeCompare(b.dt));
+}
+/* 2. Vão subir: 30 dias ou mais de régua sem acordo. */
+function pESobem(){
+  const out=[];
+  pEMinhas().forEach(c=>{ if(c.etapa!=="regua" || !c.regua || !c.regua.inicio) return; const d=pEDias(c.regua.inicio); if(d!==null && d>=30) out.push({c, d}); });
+  return out.sort((a,b)=>b.d-a.d);
+}
+/* 3. Acordos e pagamentos a confirmar (o devedor paga direto ao credor). */
+function pEConfirmar(){
+  const h=isoDia(); const out=[];
+  pEMinhas().forEach(c=>{
+    const venc=cbParcVencidas(c), hoje=cbParcHoje(c);
+    if(venc.length || hoje.length){ const p=(hoje[0]||venc[0]); out.push({c, txt:"parcela "+p.n+"/"+cbParcelas(c).length+" · "+brl(p.valor)+(hoje.length?" · vence hoje":" · vencida em "+fmtIso(venc[0].venc)), atr:!!venc.length}); return; }
+    if(c.etapa==="acordo" && c.proxData && c.proxData<=h) out.push({c, txt:(c.proxTxt||"próxima ação")+" · "+fmtIso(c.proxData), atr:c.proxData<h});
+  });
+  return out;
+}
+/* 4. Prestação de contas do mês: por credor, devedores separados. */
+function pEContas(){
+  const m=isoDia().slice(0,7); const G={};
+  pEAtivas().concat(cbAll().filter(c=>c.etapa==="pago" && !pEAtivas().includes(c))).forEach(c=>{
+    let rec=0; cbParcelas(c).forEach(p=>{ if(p.pago && String(p.pagoEm||"").slice(0,7)===m) rec+=(+p.valor||0); }); (c.pagtos||[]).forEach(p=>{ if(String(p.data||"").slice(0,7)===m) rec+=(+p.valor||0); });
+    const k=c.credor||"(sem credor)"; const g=G[k]=G[k]||{credor:k, rec:0, hon:0, dev:[]};
+    g.rec+=rec; g.hon+=rec*(cbPct(c)/100);
+    g.dev.push({c, rec, aberto:cbDevido(c), etapa:(CB_ETAPAS[c.etapa]||{}).c||c.etapa});
+  });
+  return Object.values(G).sort((a,b)=>(b.rec-a.rec)||(b.dev.length-a.dev.length));
+}
+/* 5. Tarefas e prazos do Evaldo + cobranças judiciais. */
+function pEMeus(){
+  const eu=hjEu(); const h=isoDia();
+  const T=tfLista().filter(t=>!t.done && tfDe(t,eu)).sort((a,b)=>String(a.data||a.dataComp||"9").localeCompare(String(b.data||b.dataComp||"9")));
+  const P=pzAll().map(pzN).filter(p=>!p.done && p.resp===eu).sort((a,b)=>String(a.data||"9").localeCompare(String(b.data||"9")));
+  const J=pEMinhas().filter(c=>cbJudicial(c));
+  return {T, P, J, h};
+}
+function pELinhaCb(c, txt, atr, extra){
+  return `<li>${atr?`<span class="hj-ponto"></span>`:`<span class="hj-h"></span>`}<span class="hj-x">${esc(pEIni(c.devedor))} <span class="hj-mu">· ${esc(pEIni(c.credor))}${txt?" · "+esc(txt):""}</span></span>${extra||""}<button class="hj-l" data-act="cbVer" data-id="${c.id}">Abrir</button></li>`;
+}
+function pEDurante(){
+  const C=pEContatos(), S2=pESobem(), A=pEConfirmar(), G=pEContas(), M=pEMeus();
+  const semDono=pEAtivas().filter(c=>!c.resp).length;
+  const mes=new Date().toLocaleDateString("pt-BR",{month:"long"});
+  const bloco=(n, sub, corpo)=>`<div class="hj-cd"><div class="hj-n">${n}<span class="hj-grow"></span><span>${sub||""}</span></div>${corpo}</div>`;
+  const b1 = bloco("1 · Contatos de hoje", C.length+" devedor"+(C.length===1?"":"es")+" · "+PE_REGUA_NOTA,
+    C.length ? `<ul class="hj-lista">${C.slice(0,12).map(x=>pELinhaCb(x.c, x.r.n+(x.atr?" · desde "+fmtIso(x.dt):""), x.atr, `<button class="hj-l" data-act="cbMsgRegua" data-id="${x.c.id}" data-k="${x.r.k}">Copiar mensagem</button>`)).join("")}</ul>${C.length>12?`<div class="hj-mu">+ ${C.length-12} · <button class="hj-l hj-sub" data-go="cobrancas">Abrir Cobranças</button></div>`:""}`
+    : `<div class="hj-mu">Nenhum devedor no dia de contato da régua. Para entrar aqui, a cobrança precisa estar em C4 · Régua com a data de início marcada.</div>`);
+  const b2 = bloco("2 · Vão subir", S2.length+" com 30 dias ou mais sem acordo · "+PE_REGUA_NOTA,
+    S2.length ? `<ul class="hj-lista">${S2.slice(0,10).map(x=>pELinhaCb(x.c, "há "+x.d+" dias na régua"+(x.d>=45?" · passou do dia 45":""), x.d>=45)).join("")}</ul>`
+    : `<div class="hj-mu">Ninguém chegou aos 30 dias de régua sem acordo.</div>`);
+  const b3 = bloco("3 · Acordos e pagamentos a confirmar", A.length+" para confirmar com o credor e com o devedor",
+    A.length ? `<ul class="hj-lista">${A.slice(0,12).map(x=>pELinhaCb(x.c, x.txt, x.atr)).join("")}</ul>`
+    : `<div class="hj-mu">Nenhuma parcela vencendo hoje nem acordo esperando conferência.</div>`);
+  const b4 = bloco("4 · Prestação de contas de "+mes, G.length+" credor"+(G.length===1?"":"es")+" · recebido no mês "+brl(G.reduce((s,g)=>s+g.rec,0))+" · honorários "+brl(G.reduce((s,g)=>s+g.hon,0)),
+    G.length ? G.slice(0,30).map(g=>`<details class="pE-cred"><summary><b>${esc(pEIni(g.credor))}</b><span class="hj-mu"> · ${g.dev.length} devedor${g.dev.length===1?"":"es"} · recebido ${brl(g.rec)}${g.hon?" · honorários "+brl(g.hon):""}</span></summary><ul class="hj-lista">${g.dev.map(d=>`<li><span class="hj-h"></span><span class="hj-x">${esc(pEIni(d.c.devedor))} <span class="hj-mu">· ${esc(d.etapa)} · em aberto ${brl(d.aberto)}${d.rec?" · recebido no mês "+brl(d.rec):""}</span></span><button class="hj-l" data-act="cbVer" data-id="${d.c.id}">Abrir</button></li>`).join("")}</ul></details>`).join("")+`<div class="hj-linha"><button class="hj-l" data-go="cobrancas">Abrir Cobranças</button><button class="hj-l" data-act="cbExport">Exportar planilha</button></div>`
+    : `<div class="hj-mu">Nenhuma cobrança cadastrada.</div>`);
+  const liPz=p=>`<li>${p.data&&p.data<M.h?`<span class="hj-ponto"></span>`:`<span class="hj-h">${p.data?esc(fmtIso(p.data)):""}</span>`}<span class="hj-x">${esc(p.texto||p.tipo||"prazo")}${p.processo?` <span class="hj-mu">· ${esc(p.processo)}</span>`:""}</span><button class="hj-l" data-act="pzEdit2" data-id="${p.id}">Abrir</button></li>`;
+  const b5 = bloco("5 · Tarefas e prazos do "+esc(hjEu()), M.T.length+" tarefa"+(M.T.length===1?"":"s")+" · "+M.P.length+" prazo"+(M.P.length===1?"":"s")+" · "+M.J.length+" cobrança"+(M.J.length===1?"":"s")+" judicia"+(M.J.length===1?"l":"is"),
+    `${M.T.length?`<ul class="hj-lista">${M.T.slice(0,8).map(t=>hjLinha(t)).join("")}</ul>`:`<div class="hj-mu">Nenhuma tarefa aberta no seu nome.</div>`}
+     ${M.P.length?`<div class="hj-n" style="margin-top:10px">Prazos</div><ul class="hj-lista" style="margin:0">${M.P.slice(0,8).map(liPz).join("")}</ul>`:""}
+     ${M.J.length?`<div class="hj-n" style="margin-top:10px">Cobranças judiciais</div><ul class="hj-lista" style="margin:0">${M.J.slice(0,8).map(c=>pELinhaCb(c, (CB_ETAPAS[c.etapa]||{}).n||c.etapa, false)).join("")}</ul>`:""}
+     <div class="hj-linha"><button class="hj-l" data-go="tarefas">Todas as tarefas</button><button class="hj-l" data-go="prazos">Prazos</button></div>`);
+  return `<div class="hj-wrap"><div class="hj-mu">${esc(hjDataLonga())}</div><h1 class="hj-h1">Sua mesa</h1><div class="hj-sub">A esteira de cobranças do Grupo M&amp;P, na ordem do dia: quem contatar, quem vai subir, o que confirmar, as contas do mês e o que está no seu nome.${semDono?` <span class="hj-mu">· ${semDono} cobrança${semDono>1?"s":""} sem responsável (aparece${semDono>1?"m":""} aqui até ganhar dono)</span>`:""}</div>
+    ${b1}${b2}${b3}${b4}${b5}</div>`;
+}
+/* A Hoje do Evaldo: Começar e Encerrar continuam os da mesa; só o Durante muda. */
+if(typeof hjView==="function"){
+  const pEViewBase = hjView;
+  hjView = function(){
+    if(!pEEvaldo()) return pEViewBase.apply(this, arguments);
+    if(!ui.hj.aba) ui.hj.aba=hjAbaPadrao();
+    if(ui.hj.aba!=="dia") return pEViewBase.apply(this, arguments);
+    return `<div class="hj hje hja hjv">${pEDurante()}</div>`;
+  };
+}
+/* Menu: "Atendimentos e casos" some para quem não tem acesso à área (só o item; nenhuma permissão muda). */
+function pEPodeCasos(){ try{ return (typeof areaPode!=="function") || areaPode("casos"); }catch(e){ return true; } }
+if(typeof p64Lado==="function"){
+  const pELadoBase = p64Lado;
+  p64Lado = function(){
+    const r = pELadoBase.apply(this, arguments);
+    try{ if(!pEPodeCasos()){ const A=$("#hjLado"); if(A) A.querySelectorAll('.hj-mi[data-go="casos"]').forEach(b=>b.remove()); } }catch(e){}
+    return r;
+  };
+}
+if(typeof hjMenu==="function"){
+  const pEMenuBase = hjMenu;
+  hjMenu = function(){
+    let h = pEMenuBase.apply(this, arguments);
+    if(!pEPodeCasos()) h = h.replace(/<button class="hj-mi[^"]*" data-go="casos">[^<]*<\/button>/g, "");
+    return h;
+  };
+}
+(function(){
+  if(document.getElementById("pE-css")) return;
+  const st=document.createElement("style"); st.id="pE-css";
+  st.textContent = ".pE-cred{border-top:1px solid var(--line);padding:6px 0}.pE-cred summary{cursor:pointer;font-size:13.5px;list-style:none;display:flex;gap:6px;flex-wrap:wrap;align-items:center}.pE-cred summary::-webkit-details-marker{display:none}.pE-cred summary:before{content:'›';display:inline-block;width:12px;color:var(--muted);transition:transform .15s}.pE-cred[open] summary:before{transform:rotate(90deg)}.pE-cred .hj-lista{margin:6px 0 0 18px}";
+  document.head.appendChild(st);
+})();
+/* ================= fim do Pacote E · HOJE DO EVALDO ================= */
+/* ================= Pacote G · ANOTAR (JANELINHA) NA FOLHA (Rodada F, 01/12/2026, modo teste) =================
+   A janela amarela do Anotar (index.html?modo=anotar) passa para a Folha: papel claro, cartões brancos, tinta normal,
+   petróleo no botão principal, mesma letra do Mapa. Só a aparência: tudo o que a janela lê e grava (linhas que viram
+   tarefas, lista colada, triagem, "já fiz") continua igual. No tema escuro, grafite. Nada grava. */
+(function(){
+  if(document.getElementById("pG-css")) return;
+  const L = {bg:"#f7f7f5", card:"#ffffff", ink:"#1f2328", mu:"#6b7075", line:"#e3e4e0", soft:"#eeefeb", acc:"#2f5d62", accSoft:"#e3ecec", warn:"#8a6a3a", bad:"#b4553f", ok:"#3f6b5a"};
+  const D = {bg:"#1c1d20", card:"#232428", ink:"#d9dadc", mu:"#9a9ca3", line:"#34363b", soft:"#2b2c30", acc:"#8db3b0", accSoft:"#26353a", warn:"#c9a97a", bad:"#d58c78", ok:"#8fb8a5"};
+  const r = (p)=>""
+  + `${p}.an-mini{background:var(--anbg)!important;color:var(--anink)!important;font-family:var(--f-body,"Geist",system-ui,-apple-system,"Segoe UI",sans-serif)!important}`
+  + `${p}.an-top{background:var(--ancard)!important;border-bottom:1px solid var(--anline)!important;padding:10px 12px!important}`
+  + `${p}.an-top b{color:var(--anink)!important;font-weight:600!important}${p}.an-quem{color:var(--anmu)!important;opacity:1!important}`
+  + `${p}.an-in,${p}#anLista,${p}.an-tri input,${p}.an-tri select,${p}.an-row select{background:var(--ancard)!important;border:1px solid var(--anline)!important;color:var(--anink)!important;border-radius:8px!important}`
+  + `${p}.an-in:focus{outline:2px solid var(--anacc)!important;outline-offset:0}`
+  + `${p}.an-mini .muted,${p}.an-prev.muted{color:var(--anmu)!important;opacity:1!important}`
+  + `${p}.an-chip{background:var(--ancard)!important;border:1px solid var(--anline)!important;color:var(--anmu)!important}${p}.an-chip.on{background:var(--anaccsoft)!important;color:var(--anacc)!important;border-color:var(--anacc)!important}`
+  + `${p}.an-msg.ok{color:var(--anok)!important}${p}.an-msg.warn{color:var(--anwarn)!important}`
+  + `${p}.an-tabs button{border:1px solid var(--anline)!important;color:var(--anmu)!important;background:transparent!important}${p}.an-tabs button.on{background:var(--ancard)!important;color:var(--anink)!important;font-weight:600!important}${p}.an-tabs button.an-tem:not(.on){border-color:var(--anline)!important;color:var(--anink)!important}`
+  + `${p}.an-it,${p}.an-pl{border-top:1px solid var(--anline)!important}`
+  + `${p}.an-ck{border:1.5px solid var(--anmu)!important}${p}.an-ck:hover{background:var(--anaccsoft)!important}`
+  + `${p}.an-velho{background:var(--ansoft)!important}${p}.an-velho small::after{color:var(--anwarn)!important}`
+  + `${p}.an-late,${p}.an-urg{color:var(--anink)!important}${p}.an-late:before,${p}.an-urg:before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--anbad);margin-right:5px;vertical-align:middle}${p}.an-hoje{color:var(--anink)!important}`
+  + `${p}.an-mini-b{border:1px solid var(--anline)!important;background:var(--ancard)!important;color:var(--anink)!important}${p}.an-mini-b:hover{background:var(--ansoft)!important}`
+  + `${p}.an-pri{background:var(--anacc)!important;border-color:var(--anacc)!important;color:#fff!important}${p}.an-pri:hover{filter:brightness(1.08)}`
+  + `${p}.an-lnk{color:var(--anacc)!important}`
+  + `${p}.an-help{background:var(--ancard)!important;border:1px solid var(--anline)!important}${p}.an-help code{background:var(--ansoft)!important}`
+  + `${p}.an-tag{background:var(--ansoft)!important;color:var(--anmu)!important}${p}.an-tag.ok{background:var(--anaccsoft)!important;color:var(--anacc)!important}${p}.an-tag.novo{background:var(--ansoft)!important;color:var(--anink)!important}`;
+  const vars = (t)=>`--anbg:${t.bg};--ancard:${t.card};--anink:${t.ink};--anmu:${t.mu};--anline:${t.line};--ansoft:${t.soft};--anacc:${t.acc};--anaccsoft:${t.accSoft};--anwarn:${t.warn};--anbad:${t.bad};--anok:${t.ok}`;
+  const css = `html .an-mini{${vars(L)}}html[data-theme="dark"] .an-mini{${vars(D)}}` + r("html ") + `html body.an-modo{background:${L.bg}}html[data-theme="dark"] body.an-modo{background:${D.bg}}`;
+  const st=document.createElement("style"); st.id="pG-css"; st.textContent=css; document.head.appendChild(st);
+})();
+/* ================= fim do Pacote G · ANOTAR NA FOLHA ================= */
+/* ================= Pacote H · IDEIAS DO CUMPRA-SE (Rodada F, 01/12/2026, modo teste) =================
+   1. Aviso de prazo em dois momentos: 3 dias antes e 1 dia útil antes. Um cartão "Avisos de prazo" aparece na Hoje
+      (de quem é o prazo; o Gabriel vê todos) e em Prazos, com Abrir e "Avisar no WhatsApp" (abre o WhatsApp com o
+      texto pronto; o envio é da pessoa). Lê os prazos que já existem; nada grava.
+   2. Selo "a conferir" em tudo que o agente gera (Análise do agente e Minuta do agente no caso), até uma pessoa clicar
+      "Conferi". Grava só quando a pessoa clica: {quem, em} dentro do registro da análise e dentro de casos[].minutaAgente
+      (objetos que já existem). Nenhuma seção nova.
+   3. A frase "Nada sai sem a sua revisão." perto dos botões de enviar ao cliente (mensagens prontas do caso, WhatsApp
+      da cobrança, link do WhatsApp das fichas).
+   4. Nas mensagens prontas do caso, ao ver a prévia: campo para ajustar o texto, Copiar e WhatsApp com o ajustado, e
+      "Salvar esta correção como modelo" (vira uma versão da mensagem na Biblioteca, campo versoes que já existe). */
+(function(){
+  if(document.getElementById("pH-css")) return;
+  const st=document.createElement("style"); st.id="pH-css";
+  st.textContent = ".pH-selo{display:inline-block;font-size:11px;font-weight:600;border:1px solid var(--warn,#8a6a3a);color:var(--warn,#8a6a3a);border-radius:99px;padding:0 8px;line-height:18px;margin-left:6px;vertical-align:middle}.pH-selo.ok{border-color:var(--ok,#3f6b5a);color:var(--ok,#3f6b5a)}"
+  + ".pH-rev{font-size:12px;color:var(--muted);margin:6px 0 0;display:flex;align-items:center;gap:6px}.pH-rev:before{content:'';width:6px;height:6px;border-radius:50%;background:var(--accent);display:inline-block}"
+  + ".pH-edit{margin-top:8px}.pH-edit textarea{width:100%;box-sizing:border-box;min-height:90px;font:inherit;font-size:13.5px}.pH-edit .row{gap:6px;flex-wrap:wrap;margin-top:6px;align-items:center}"
+  + ".pH-av{margin:0 0 12px}.pH-av .hj-n{margin-bottom:4px}.pH-card{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:12px 14px;margin:0 0 12px}.pH-card h3{margin:0 0 6px;font-size:14px;font-weight:600}";
+  document.head.appendChild(st);
+})();
+/* ---- 1. Avisos de prazo (3 dias e 1 dia útil antes) ---- */
+function pHMaster(){ return (typeof souMasterReal==="function") ? souMasterReal() : ui.papel==="master"; }
+function pHResp(p){ return (typeof pcResp==="function") ? pcResp(p) : (p.resp||"Alan"); }
+function pHAvisos(todosOs){
+  const h=isoDia(); const d3=isoAdd(h,3); const d1=diasUteisMais(h,1); const eu=hjEu();
+  const L=pzAll().map(pzN).filter(p=>!p.done && p.data && (p.data===d3 || p.data===d1) && (todosOs || pHMaster() || pHResp(p)===eu));
+  return L.map(p=>({p, k:p.data===d1?"1 dia útil antes":"3 dias antes"})).sort((a,b)=>a.p.data.localeCompare(b.p.data));
+}
+function pHTexto(x){ const p=x.p; return (x.k==="1 dia útil antes"?"Amanhã é o último dia útil":"Faltam 3 dias")+" para o prazo "+(p.prot&&p.prot.cod?p.prot.cod+" · ":"")+(p.processo||"")+(p.partes?" ("+((typeof p40Partes==="function")?p40Partes(p.partes):p.partes)+")":"")+" · "+fmtIso(p.data)+(p.texto?" · "+p.texto:""); }
+function pHLista(L){
+  return `<ul class="hj-lista" style="margin:0">${L.map(x=>`<li><span class="hj-h">${esc(fmtIso(x.p.data))}</span><span class="hj-x">${esc(x.k)} <span class="hj-mu">· ${esc((x.p.prot&&x.p.prot.cod?x.p.prot.cod+" · ":"")+(x.p.processo||""))}${x.p.texto?" · "+esc(String(x.p.texto).slice(0,70)):""} · ${esc(pHResp(x.p))}</span></span><button class="hj-l" data-act="pzEdit2" data-id="${x.p.id}">Abrir</button><button class="hj-l" data-ph="wa" data-id="${x.p.id}">Avisar no WhatsApp</button></li>`).join("")}</ul>`;
+}
+function pHMontar(){
+  const c=$("#content"); if(!c) return;
+  const old=c.querySelector(".pH-av"); if(old) old.remove();
+  if(ui.view==="dia"){
+    const L=pHAvisos(false); if(!L.length) return;
+    const w=c.querySelector(".hj-wrap"); if(!w) return;
+    const ref=w.querySelector(".hj-sub") || w.querySelector("h1");
+    const html=`<div class="hj-cd pH-av"><div class="hj-n">Avisos de prazo<span class="hj-grow"></span><span>3 dias antes e 1 dia útil antes</span></div>${pHLista(L)}</div>`;
+    if(ref) ref.insertAdjacentHTML("afterend", html); else w.insertAdjacentHTML("afterbegin", html);
+  } else if(ui.view==="prazos"){
+    const L=pHAvisos(true); if(!L.length) return;
+    const head=c.querySelector(".p64-head");
+    const html=`<div class="pH-card pH-av"><h3>Avisos de prazo <span class="muted" style="font-weight:400">· 3 dias antes e 1 dia útil antes</span></h3>${pHLista(L)}</div>`;
+    if(head) head.insertAdjacentHTML("afterend", html); else c.insertAdjacentHTML("afterbegin", html);
+  }
+}
+/* ---- 2. Selo "a conferir" ---- */
+function pHQuando(x){ const d=new Date(x.em||0); return String(d.getDate()).padStart(2,"0")+"/"+String(d.getMonth()+1).padStart(2,"0"); }
+function pHSelo(conf, botao){ return conf ? `<span class="pH-selo ok" title="Conferido por ${esc(conf.quem||"?")} em ${esc(pHQuando(conf))}">conferido · ${esc(conf.quem||"?")} ${esc(pHQuando(conf))}</span>` : `<span class="pH-selo">a conferir</span>${botao}`; }
+if(typeof p54Montar==="function"){
+  const pH54Base = p54Montar;
+  p54Montar = function(c){
+    pH54Base.apply(this, arguments);
+    try{
+      const root=$("#modalRoot .modal"); const h4=root && root.querySelector("#p54Sec h4"); if(!h4 || h4.querySelector(".pH-selo")) return;
+      const r=p54Registro(c); if(!r) return; const i=(c.registros||[]).indexOf(r);
+      const est=h4.querySelector("#p54Estado");
+      const html=pHSelo(r.conferido, `<button type="button" class="btn sm" data-ph="conferi" data-c="${c.id}" data-i="${i}" style="margin-left:6px">Conferi</button>`);
+      if(est) est.insertAdjacentHTML("afterend", html); else h4.insertAdjacentHTML("beforeend", html);
+    }catch(e){ console.warn("pH 54", e); }
+  };
+}
+if(typeof esSecHTML==="function"){
+  const pHSecBase = esSecHTML;
+  esSecHTML = function(c){
+    let h=pHSecBase.apply(this, arguments);
+    try{
+      const mk='<div class="p51-box"><h4 style="margin:0 0 4px">Minuta do agente';
+      if(h.indexOf(mk)<0 || !c.minutaAgente || !c.minutaAgente.url) return h;
+      const m=c.minutaAgente;
+      h=h.replace(mk, mk+" "+pHSelo(m.conferido, `<button type="button" class="btn sm" data-ph="conferiMin" data-c="${c.id}" style="margin-left:6px">Conferi</button>`));
+    }catch(e){}
+    return h;
+  };
+}
+/* ---- 3. "Nada sai sem a sua revisão." ---- */
+function pHFrase(){
+  const sec=$("#modalRoot #p78Sec"); if(sec && !sec.querySelector(".pH-rev")){ const l=sec.querySelector(".p78-lista"); if(l) l.insertAdjacentHTML("afterend", `<p class="pH-rev">Nada sai sem a sua revisão: leia a prévia antes de copiar ou abrir o WhatsApp.</p>`); }
+  document.querySelectorAll('#modalRoot a[href*="wa.me"], #content a[href*="wa.me"]').forEach(a=>{ const box=a.closest(".row")||a.parentElement; if(!box || box.querySelector(".pH-rev")) return; box.insertAdjacentHTML("beforeend", `<span class="pH-rev" style="margin:0 0 0 8px">Nada sai sem a sua revisão.</span>`); });
+}
+/* ---- 4. Ajustar a mensagem pronta e salvar a correção como modelo ---- */
+function pHEditor(m, c){
+  const u=p78Usar(m,false); const txt=p78Preencher(u.txt, p78Ctx(c));
+  return `<div class="pH-edit" id="pHEdit"><label class="muted" style="font-size:12px">Ajuste antes de enviar (só este envio, a não ser que salve como modelo)</label><textarea class="inp" id="pHTxt">${esc(txt)}</textarea>
+    <div class="row"><button type="button" class="btn sm" data-ph="copiarAj">Copiar o ajustado</button><button type="button" class="btn sm" data-ph="waAj" data-c="${c.id}">WhatsApp com o ajustado</button><button type="button" class="btn sm" data-ph="modelo" data-id="${esc(m.id)}" data-c="${c.id}">Salvar esta correção como modelo</button><span class="pH-rev" style="margin:0">Nada sai sem a sua revisão.</span></div></div>`;
+}
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest('[data-p78="ver"]'); if(!b) return;
+  setTimeout(()=>{ try{ const box=$("#p78PrevCaso"); if(!box || !box.innerHTML || box.querySelector("#pHEdit")) return; const m=p78Por(b.dataset.id), c=csGet(b.dataset.c); if(m && c) box.insertAdjacentHTML("beforeend", pHEditor(m, c)); }catch(x){ console.warn("pH ver", x); } }, 30);
+}, true);
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest("[data-ph]"); if(!b) return;
+  e.preventDefault(); e.stopPropagation();
+  const k=b.dataset.ph;
+  if(k==="wa"){ const p=pzAll().map(pzN).find(x=>x.id===b.dataset.id); if(!p) return; const x={p, k:p.data===diasUteisMais(isoDia(),1)?"1 dia útil antes":"3 dias antes"}; window.open("https://api.whatsapp.com/send?text="+encodeURIComponent(pHTexto(x)+"\n(aviso do Mapa; o envio é seu)"), "_blank", "noopener"); try{ logA("abriu o WhatsApp com o aviso de prazo "+(p.processo||"")); }catch(z){} return; }
+  if(k==="conferi"){ const c=csGet(b.dataset.c); const r=c && (c.registros||[])[+b.dataset.i]; if(!r){ toast("Não achei a análise."); return; } snap(); r.conferido={quem:ui.me||"?", em:Date.now()}; logA("conferiu a análise do agente no caso “"+(c.titulo||"")+"”"); save(); const h4=b.closest("h4"); if(h4){ const s=h4.querySelector(".pH-selo"); if(s) s.outerHTML=pHSelo(r.conferido, ""); b.remove(); } toast("Análise marcada como conferida."); return; }
+  if(k==="conferiMin"){ const c=csGet(b.dataset.c); if(!c || !c.minutaAgente){ toast("Não achei a minuta."); return; } snap(); c.minutaAgente.conferido={quem:ui.me||"?", em:Date.now()}; logA("conferiu a minuta do agente no caso “"+(c.titulo||"")+"”"); save(); const h4=b.closest("h4"); if(h4){ const s=h4.querySelector(".pH-selo"); if(s) s.outerHTML=pHSelo(c.minutaAgente.conferido, ""); b.remove(); } toast("Minuta marcada como conferida."); return; }
+  if(k==="copiarAj"){ const t=($("#pHTxt")||{}).value||""; if(!t.trim()){ toast("O texto está vazio."); return; } copyText(t, "Mensagem ajustada copiada."); return; }
+  if(k==="waAj"){ const t=($("#pHTxt")||{}).value||""; const c=csGet(b.dataset.c); const tel=c?p78Tel(c):""; if(!t.trim()){ toast("O texto está vazio."); return; } if(!tel){ toast("A pessoa não tem telefone na ficha."); return; } const num=(typeof agWa==="function")?agWa(tel):(tel.length<=11?"55"+tel:tel); window.open("https://wa.me/"+num+"?text="+encodeURIComponent(t), "_blank", "noopener"); try{ logA("abriu o WhatsApp com mensagem ajustada no caso “"+(c.titulo||"")+"”"); }catch(z){} return; }
+  if(k==="modelo"){
+    const t=($("#pHTxt")||{}).value||""; if(!t.trim()){ toast("O texto está vazio."); return; }
+    let m=p78Por(b.dataset.id); if(!m){ toast("Não achei a mensagem."); return; }
+    snap(); if(m.virtual) m=p78Gravar(m);
+    if(!Array.isArray(m.versoes)) m.versoes=[];
+    const vazio=m.versoes.findIndex(v=>!String(v||"").trim());
+    if(vazio>=0) m.versoes[vazio]=t; else m.versoes.push(t);
+    logA("salvou uma correção como modelo da mensagem “"+(m.titulo||"")+"”"); save();
+    toast("Correção salva como versão da mensagem na Biblioteca. Atenção: dados do caso que ficaram no texto viram parte do modelo; troque por {{cliente}}, {{data}} etc. na Biblioteca se quiser.");
+    return;
+  }
+}, true);
+/* ---- montagem ---- */
+const pHRenderBase = render;
+render = function(){
+  const r = pHRenderBase.apply(this, arguments);
+  try{ pHMontar(); pHFrase(); }catch(e){ console.warn("pH", e); }
+  return r;
+};
+(function(){
+  let tm=null;
+  new MutationObserver(()=>{ clearTimeout(tm); tm=setTimeout(()=>{ try{ pHFrase(); }catch(e){} }, 60); }).observe(document.getElementById("modalRoot")||document.body, {childList:true, subtree:true});
+})();
+/* ================= fim do Pacote H · IDEIAS DO CUMPRA-SE ================= */
+/* ================= Pacote I · EDITAR E + NOTA NA TAREFA, EM TODO LUGAR (Rodada F, 01/12/2026, modo teste) =================
+   Onde uma tarefa aparece (Hoje, recepção da Vera, Tarefas em lista e quadro, cartão do caso, ficha da pessoa, Agenda,
+   Meu dia), ela ganha dois botões: Editar (abre a janela da tarefa: texto, datas, responsável, pessoa e caso, com Salvar
+   e Cancelar) e + Nota (acrescenta uma linha com data e autor, sem apagar o original; se a tarefa está ligada a um caso,
+   a nota entra também no histórico do caso). A janela da tarefa mostra as notas. A Ellen edita e põe nota, mas não
+   exclui (o botão Excluir some para o papel equipe).
+   Campo novo aprovado pelo Gabriel em 01/12: tarefas[].notas = [{t, quem, texto}]. Tarefas antigas sem o campo
+   continuam iguais. Nenhuma seção nova. */
+(function(){
+  if(document.getElementById("pI-css")) return;
+  const st=document.createElement("style"); st.id="pI-css";
+  st.textContent = ".pI-acts{display:inline-flex;gap:4px;margin-left:6px;vertical-align:middle;flex:none}.pI-acts button{border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:6px;font:inherit;font-size:11.5px;line-height:1;padding:3px 7px;cursor:pointer;white-space:nowrap}.pI-acts button:hover{color:var(--fg);border-color:var(--muted)}"
+  + ".kb-card .pI-acts{display:flex;margin:6px 0 0}.p61-it+.pI-acts{margin:2px 0 4px 26px;display:flex}"
+  /* a linha de tarefa é uma grade de 4 colunas: os botões entram como 5ª coluna estreita, sem apertar o texto */
+  + ".tf-li2{grid-template-columns:20px minmax(0,1fr) auto auto 50px!important}.tf-li2 .pI-acts{margin:0;justify-self:start}.tf-li2 .pI-acts button{padding:2px 6px;font-size:11px}@media (max-width:640px){ .tf-li2{grid-template-columns:20px minmax(0,1fr) auto!important} .tf-li2 .pI-acts{grid-column:2;justify-self:start} }"
+  + ".pI-sec{margin-top:4px}.pI-notas{list-style:none;margin:0 0 6px;padding:0;display:flex;flex-direction:column;gap:4px}.pI-notas li{border-left:2px solid var(--line);padding:2px 0 2px 8px;font-size:13px}.pI-notas li small{display:block;color:var(--muted);font-size:11.5px}"
+  + ".hj-lista .pI-acts button{border:none;background:none;color:var(--hm,var(--muted));font-size:13px;padding:6px}"
+  /* Tarefas › Por cliente: os botões vão para a linha de baixo, o texto fica inteiro */
+  + ".tc-it{flex-wrap:wrap}.tc-it .tc-tx{flex:1 1 140px}.tc-it .pI-acts{flex:0 0 100%;margin:2px 0 0 26px}";
+  document.head.appendChild(st);
+})();
+function pINotas(t){ return (t && Array.isArray(t.notas)) ? t.notas : []; }
+function pITarefa(id){ return tfAll().find(x=>x.id===id) || null; }
+function pIBotoes(t, cls){
+  const n=pINotas(t).length;
+  return `<span class="pI-acts${cls?" "+cls:""}"><button type="button" data-pi="editar" data-id="${t.id}" title="Editar texto, datas, responsável, pessoa e caso">Editar</button><button type="button" data-pi="nota" data-id="${t.id}" title="Acrescenta uma nota com data e autor, sem apagar o original">+ Nota${n?" ("+n+")":""}</button></span>`;
+}
+function pIAumentar(root){
+  if(!root) return;
+  root.querySelectorAll('[data-act="tfEdit2"][data-id]').forEach(el=>{
+    if(el.dataset.pim) return; el.dataset.pim="1";
+    const t=pITarefa(el.dataset.id); if(!t) return;
+    if(el.classList.contains("kb-card")) el.insertAdjacentHTML("beforeend", pIBotoes(t, "pI-card"));
+    else if(el.classList.contains("tc-tx")){ const row=el.closest(".tc-it"); (row||el).insertAdjacentHTML("beforeend", pIBotoes(t)); }
+    else el.insertAdjacentHTML("afterend", pIBotoes(t));
+  });
+  /* papel equipe não exclui: o ✕ da lista Por cliente some (a janela da tarefa já perde o Excluir) */
+  if(ui.papel==="equipe") root.querySelectorAll(".tc-del").forEach(b=>b.remove());
+}
+/* Hoje e Encerrar o dia: as linhas da Caixa rápida ganham Editar e + Nota (o lápis antigo sai; Editar abre a janela inteira). */
+if(typeof hjLinha==="function"){
+  const pILinhaBase = hjLinha;
+  hjLinha = function(t, modo){
+    let h = pILinhaBase.apply(this, arguments);
+    if(!t || !t.id || /class="hj-cx"/.test(h)) return h;
+    h = h.replace(/<button class="hj-l" data-cx="editar"[^>]*>✎<\/button>/, "");
+    const n=pINotas(t).length;
+    return h.replace(/<\/li>\s*$/, `<button class="hj-l" data-pi="editar" data-id="${t.id}" title="Editar">Editar</button><button class="hj-l" data-pi="nota" data-id="${t.id}" title="+ Nota">+ Nota${n?" ("+n+")":""}</button></li>`);
+  };
+}
+/* Nota: janela própria. */
+function pINotaModal(t, deJanela){
+  const L=pINotas(t).slice().reverse();
+  const lista=L.length?`<ul class="pI-notas">${L.map(n=>`<li>${esc(n.texto||"")}<small>${esc(n.quem||"?")} · ${esc(fmtT(n.t||0))}</small></li>`).join("")}</ul>`:`<p class="muted" style="font-size:12.5px;margin:0 0 6px">Nenhuma nota ainda.</p>`;
+  modal("Nota na tarefa", `<p class="muted" style="margin:0 0 8px;font-size:13px">${esc(t.txt||"")}${t.pessoa&&psGet(t.pessoa)?" · "+esc(psGet(t.pessoa).nome):""}</p>
+    <div class="cb-form"><div class="df cb-span"><label>Nova nota</label><textarea class="inp" id="pITxt" style="min-height:80px" placeholder="O que aconteceu, o que foi combinado, o que falta…"></textarea></div>
+    <div class="df cb-span"><label>Notas anteriores</label>${lista}</div></div>`,
+    [{label:"Cancelar", fn:()=>{ if(deJanela) setTimeout(()=>tfModal2(tfN(t)),0); }},
+     {label:"Salvar nota", cls:"primary", fn:()=>{
+       const v=($("#pITxt").value||"").trim(); if(!v){ $("#pITxt").focus(); return false; }
+       snap();
+       if(!Array.isArray(t.notas)) t.notas=[];
+       const eu=ui.me||"?";
+       t.notas.push({t:Date.now(), quem:eu, texto:v});
+       try{ if(t.caso){ const c=csGet(t.caso); if(c){ if(!Array.isArray(c.registros)) c.registros=[]; c.registros.push({id:uid(), t:Date.now(), quem:eu, txt:"Nota na tarefa “"+(t.txt||"")+"”: "+v, tipoAnd:"andamento", data:isoDia(), link:"", ve:"todos"}); } } }catch(e){ console.warn("pI caso", e); }
+       logA("anotou na tarefa “"+(t.txt||"")+"”");
+       save(); render();
+       toast("Nota guardada"+(t.caso?" na tarefa e no histórico do caso":" na tarefa")+".", ()=>{ undo(); render(); });
+       if(deJanela) setTimeout(()=>tfModal2(tfN(t)),0);
+     }}]);
+  setTimeout(()=>{ const x=$("#pITxt"); if(x) x.focus(); }, 40);
+}
+/* Janela da tarefa: mostra as notas, botão + Nota; sem Excluir para o papel equipe. */
+if(typeof tfModal2==="function"){
+  const pIModalBase = tfModal2;
+  tfModal2 = function(t, pre){
+    pIModalBase.apply(this, arguments);
+    try{
+      if(!t || !t.id) return;
+      const root=$("#modalRoot .modal"); if(!root) return;
+      const f=root.querySelector(".cb-form"); if(f && !f.querySelector(".pI-sec")){
+        const L=pINotas(t).slice().reverse();
+        f.insertAdjacentHTML("beforeend", `<div class="df cb-span pI-sec"><label>Notas (${L.length})</label>${L.length?`<ul class="pI-notas">${L.map(n=>`<li>${esc(n.texto||"")}<small>${esc(n.quem||"?")} · ${esc(fmtT(n.t||0))}</small></li>`).join("")}</ul>`:`<p class="muted" style="font-size:12.5px;margin:0 0 6px">Nenhuma nota ainda.</p>`}<div><button type="button" class="btn sm" data-pi="nota" data-id="${t.id}" data-de="janela">+ Nota</button></div></div>`);
+      }
+      if(ui.papel==="equipe") root.querySelectorAll(".mfoot .btn").forEach(b=>{ if(b.textContent.trim()==="Excluir") b.remove(); });
+    }catch(e){ console.warn("pI modal", e); }
+  };
+}
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest('[data-pi="editar"],[data-pi="nota"]'); if(!b) return;
+  e.preventDefault(); e.stopPropagation();
+  const t=pITarefa(b.dataset.id); if(!t){ toast("Não achei a tarefa."); return; }
+  if(b.dataset.pi==="editar"){ closeModal(); tfModal2(tfN(t)); return; }
+  if(b.dataset.pi==="nota"){ pINotaModal(t, b.dataset.de==="janela"); return; }
+}, true);
+const pIRenderBase = render;
+render = function(){
+  const r = pIRenderBase.apply(this, arguments);
+  try{ pIAumentar(document.body); }catch(e){ console.warn("pI", e); }
+  return r;
+};
+/* Varre a página inteira (inclui a recepção da Vera, os painéis e as janelas), com a marca data-pi para não repetir. */
+(function(){
+  let tm=null;
+  new MutationObserver(()=>{ clearTimeout(tm); tm=setTimeout(()=>{ try{ pIAumentar(document.body); }catch(e){} }, 40); }).observe(document.body, {childList:true, subtree:true});
+})();
+/* ================= fim do Pacote I · EDITAR E + NOTA NA TAREFA ================= */
+/* ================= Pacote J · FILA ÚNICA DO DIA E PAINEL AO LADO (Rodada G, 01/12/2026, modo teste) =================
+   A aba "Durante o dia" da Hoje do Gabriel deixa de repetir o mesmo item em vários quadros. Os dois quadros
+   "O que precisa de você hoje" e "Decisões de hoje" viram uma fila só, na ordem de urgência: prazo fatal,
+   decisão, tarefa vencida, caso parado. Clicar num item abre um painel ao lado para resolver ali mesmo:
+   o que é, desde quando, pasta, cartão do caso, eproc, a análise ou a minuta ligada e as opções da decisão.
+   Resolvido um, o próximo abre sozinho, com o contador "3 de 12 resolvidos hoje".
+   A Agenda do dia passa a mostrar só o que tem horário e não repete prazo. Os quadros antigos continuam
+   inteiros dentro de "Ver as listas completas", nada some. Nenhuma seção nova e nenhum campo novo:
+   tudo grava pelos caminhos que já existem (decisão no fechamento, tarefa, prazo, andamento do caso). */
+ui.pJ = ui.pJ || {aberto:"", dia:"", feitos:0, total:0, listas:false, ver:12, filtrando:false, ev:false};
+const PJ_MAX_TF = 10, PJ_MAX_PAR = 10;
+function pJHoje(){ return isoDia(); }
+function pJEu(){ return (typeof hjEu==="function") ? hjEu() : (ui.me||""); }
+function pJGabriel(){ return (typeof p60Gabriel==="function") ? p60Gabriel() : (ui.papel==="master"); }
+function pJNomes(s){ return (typeof p60Nomes==="function") ? p60Nomes(s) : String(s||""); }
+function pJTitulo(c, t){ return (typeof p60Titulo==="function") ? p60Titulo(c, t) : String(t||""); }
+function pJIni(n){ return (typeof p47Ini==="function") ? p47Ini(n) : String(n||"").split(/\s+/).slice(0,2).map(w=>w[0]?w[0].toUpperCase()+".":"").join(" "); }
+function pJPartes(s){ return (typeof p40Partes==="function") ? p40Partes(s) : pJIni(String(s||"").split(/\s[x×]\s/)[0]); }
+function pJDiaNovo(){ const h=pJHoje(); if(ui.pJ.dia!==h){ ui.pJ.dia=h; ui.pJ.feitos=0; ui.pJ.total=0; ui.pJ.ver=12; } }
+/* O total do dia é fechado na primeira conta: resolver um item não aumenta a meta do dia. */
+function pJTotal(F){ pJDiaNovo(); const n=F.length+ui.pJ.feitos; if(!ui.pJ.total || ui.pJ.total<ui.pJ.feitos) ui.pJ.total=n; return ui.pJ.total; }
+/* Uma data escrita no texto da decisão ("fatal 30/11", "até 26/11") vira AAAA-MM-DD para saber se já venceu. */
+function pJDataNoTexto(txt){
+  const m=String(txt||"").match(/\b(\d{2})\/(\d{2})(?:\/(\d{2,4}))?\b/);
+  if(!m) return "";
+  let a = m[3] ? Number(m[3]) : new Date().getFullYear();
+  if(a<100) a+=2000;
+  const mes=Number(m[2]), dia=Number(m[1]);
+  if(mes<1 || mes>12 || dia<1 || dia>31) return "";
+  return a+"-"+m[2]+"-"+m[1];
+}
+function pJVenceu(d){ const iso=pJDataNoTexto(d && d.texto); return (iso && iso < pJHoje()) ? iso : ""; }
+/* Sim/Não só quando a decisão é mesmo uma pergunta de sim ou não. "Validar", "parecer", "definir" e afins pedem abrir antes. */
+function pJSimNao(d){
+  const t=String((d&&d.texto)||"");
+  if(!/\?/.test(t)) return false;
+  return !/(valid\w+|parecer|defin\w+|limite|honor\w+|escolh\w+|qual\b|quanto\b|quais\b|como\b)/i.test(t);
+}
+function pJFila(){
+  const H=pJHoje(), me=pJEu(); const L=[];
+  let PZ=[]; try{ PZ=pzAll().map(pzN); }catch(e){}
+  PZ.filter(p=>!p.done && p.data && p.data<=H && (!p.resp || p.resp===me)).sort((a,b)=>a.data.localeCompare(b.data))
+    .forEach(p=>L.push({id:"pz:"+p.id, k:"pz", obj:p}));
+  const D=(typeof p36Lista==="function") ? p36Lista() : [];
+  D.forEach(d=>L.push({id:"dec:"+d.id, k:"dec", obj:d}));
+  let TF=[]; try{ TF=tfLista().filter(t=>!t.done && tfDe(t,me) && (t.data||t.dataComp) && (t.data||t.dataComp)<H).sort((a,b)=>String(a.data||a.dataComp).localeCompare(String(b.data||b.dataComp))); }catch(e){}
+  TF.slice(0, PJ_MAX_TF).forEach(t=>L.push({id:"tf:"+t.id, k:"tf", obj:t}));
+  let PA=[]; try{ PA=(typeof p55Lista==="function") ? p55Lista() : []; }catch(e){}
+  PA.slice(0, PJ_MAX_PAR).forEach(c=>L.push({id:"par:"+c.id, k:"par", obj:c}));
+  L.sobraTf = Math.max(0, TF.length-PJ_MAX_TF);
+  L.sobraPar = Math.max(0, PA.length-PJ_MAX_PAR);
+  try{ L.outros = PZ.filter(p=>!p.done && p.data && p.data<=H && p.resp && p.resp!==me).length; }catch(e){ L.outros=0; }
+  return L;
+}
+function pJAchar(id){ return pJFila().find(x=>x.id===id) || null; }
+function pJCasoDe(x){
+  if(!x) return null;
+  if(x.k==="dec") return (typeof p36Caso==="function") ? p36Caso(x.obj) : null;
+  if(x.k==="tf") return x.obj.caso ? (csGet(x.obj.caso)||null) : null;
+  if(x.k==="par") return x.obj;
+  if(x.k==="pz") return (typeof p35CasoDe==="function") ? (p35CasoDe(x.obj)||null) : null;
+  return null;
+}
+function pJPasta(x, c){
+  if(x.k==="dec"){ const a=(typeof p53Acao==="function")?p53Acao(x.obj):null; const p=(c&&c.pastaUrl) || (a && typeof p53Pasta==="function" ? p53Pasta(a.link) : ""); if(p) return p; }
+  if(x.k==="pz"){ const u=(typeof protUrl==="function") ? protUrl((x.obj.prot||{}).pasta) : ""; if(u) return u; }
+  try{ if(c && typeof esPastaDe==="function") return esPastaDe(c)||""; }catch(e){}
+  return (c&&c.pastaUrl)||"";
+}
+function pJEproc(x, c){
+  try{
+    if(x.k==="pz") return protEprocUrl(x.obj)||"";
+    if(c && c.processo && typeof protEprocUrl==="function") return protEprocUrl({processo:c.processo, prot:{}})||"";
+  }catch(e){}
+  return "";
+}
+function pJRotulo(x){
+  const o=x.obj;
+  if(x.k==="pz"){
+    const P=o.prot||{}; const venc = o.data<pJHoje();
+    return {tag:"prazo fatal", tit:(P.cod?P.cod+" · ":"")+pJPartes(o.partes), sub:(venc?"venceu "+fmtIso(o.data):"vence hoje")+(o.resp?" · "+o.resp:"")};
+  }
+  if(x.k==="dec"){
+    const c=pJCasoDe(x); const v=pJVenceu(o);
+    return {tag:"decisão", tit:(o.codigo||"D?")+" · "+pJTitulo(c, String(o.texto||"")), sub:(v?"venceu "+fmtIso(v)+" · ":"")+(o.dia?"desde "+fmtIso(o.dia):"")};
+  }
+  if(x.k==="tf"){
+    const dt=o.data||o.dataComp; const p=o.pessoa?psGet(o.pessoa):null;
+    return {tag:"tarefa vencida", tit:pJNomes(String(o.txt||"")), sub:"venceu "+fmtIso(dt)+(p?" · "+pJIni(p.nome):"")};
+  }
+  const d=(typeof p55Dias==="function") ? p55Dias(o) : 0;
+  return {tag:"caso parado", tit:pJIni(esNome(o)||o.rotulo||"?")+" · "+pJTitulo(o, String(o.titulo||"")), sub:"parado há "+d+" dias"};
+}
+function pJCard(){
+  pJDiaNovo();
+  const F=pJFila(); const V=F.slice(0, ui.pJ.ver); const tot=pJTotal(F);
+  const linha=(x)=>{
+    const r=pJRotulo(x);
+    return `<li class="pJ-li k-${x.k}${ui.pJ.aberto===x.id?" on":""}" data-pj="abrir" data-i="${esc(x.id)}" tabindex="0" role="button"><span class="pJ-tag">${esc(r.tag)}</span><span class="pJ-tx"><b>${esc(r.tit)}</b><small>${esc(r.sub)}</small></span><span class="pJ-ir">resolver ›</span></li>`;
+  };
+  const rodape=[
+    F.sobraTf?`mais ${F.sobraTf} tarefa${F.sobraTf>1?"s":""} atrasada${F.sobraTf>1?"s":""} na Faxina`:"",
+    F.sobraPar?`mais ${F.sobraPar} caso${F.sobraPar>1?"s":""} parado${F.sobraPar>1?"s":""} na lista completa`:"",
+    F.outros?`${F.outros} prazo${F.outros>1?"s":""} de outra pessoa vencido${F.outros>1?"s":""} (Protocolo da semana)`:""
+  ].filter(Boolean).join(" · ");
+  return `<div class="hj-cd pJ-cd" id="pJFila"><div class="hj-n">Sua fila de hoje<span class="hj-grow"></span><span>${ui.pJ.feitos} de ${tot} resolvidos hoje</span></div>
+    <div class="pJ-mu">Prazo fatal, decisão, tarefa vencida, caso parado. Clique para resolver no painel ao lado.</div>
+    <ol class="pJ-ol">${V.map(linha).join("")||`<li class="pJ-vazio">Fila limpa. Nada esperando você agora.</li>`}</ol>
+    ${F.length>V.length?`<div class="pJ-rod"><button class="hj-l" data-pj="mais">Mostrar mais ${Math.min(12, F.length-V.length)}</button> <span class="pJ-mu">${V.length} de ${F.length} na fila</span></div>`:""}
+    ${rodape?`<div class="pJ-mu pJ-rod2">${esc(rodape)}</div>`:""}</div>`;
+}
+/* ---------- Painel ao lado ---------- */
+function pJLinks(x, c){
+  const pasta=pJPasta(x, c), ep=pJEproc(x, c);
+  const a=(x.k==="dec" && typeof p53Acao==="function") ? p53Acao(x.obj) : null;
+  const arq=(a && typeof p53EhArquivo==="function" && p53EhArquivo(a.link)) ? p53Url(a.link) : "";
+  const min=(c && c.minutaAgente && c.minutaAgente.url) ? c.minutaAgente.url : ((x.k==="pz" && typeof protUrl==="function") ? protUrl((x.obj.prot||{}).minuta) : "");
+  const principal = /valid\w+ a minuta|minuta/i.test(String((x.obj&&x.obj.texto)||"")) && min ? "min" : (arq ? "arq" : "");
+  const b=[];
+  if(min) b.push(`<a class="pJ-b${principal==="min"?" pri":""}" href="${esc(min)}" target="_blank" rel="noopener">Abrir a minuta</a>`);
+  if(arq) b.push(`<a class="pJ-b${principal==="arq"?" pri":""}" href="${esc(arq)}" target="_blank" rel="noopener">Abrir a análise</a>`);
+  if(pasta) b.push(`<a class="pJ-b" href="${esc(pasta)}" target="_blank" rel="noopener">Abrir a pasta</a>`);
+  if(ep) b.push(`<a class="pJ-b" href="${esc(ep)}" target="_blank" rel="noopener">Abrir no eproc</a>`);
+  if(c) b.push(`<button class="pJ-b${(!min&&!arq&&!principal)?" pri":""}" data-act="csAbrir" data-id="${c.id}">Abrir o cartão do caso</button>`);
+  return b.length ? `<div class="pJ-links">${b.join("")}</div>` : `<div class="pJ-mu">Sem pasta, caso ou link guardado neste item.</div>`;
+}
+function pJCorpoDec(x, c){
+  const d=x.obj; const a=(typeof p53Acao==="function") ? p53Acao(d) : null; const v=pJVenceu(d);
+  const ops = (a && a.opcoes.length) ? `<div class="pJ-sec"><div class="pJ-l">As opções da decisão</div><div class="pJ-ops">${a.opcoes.map(o=>`<button class="pJ-b" data-pj="opt" data-i="${esc(x.id)}" data-o="${esc(o.id)}">${esc(o.id)}) ${esc(o.txt)}</button>`).join("")}<input class="hj-in pJ-obs" id="p53Obs-${d.id}" placeholder="obs (ex.: 20%)"></div></div>` : "";
+  const venceu = v ? `<div class="pJ-venceu"><b>Venceu ${esc(fmtIso(v))} · ainda vale?</b><div class="pJ-mu">Nada é apagado sozinho. Encerrar grava no fechamento que não vale mais; Nova data adia a pergunta.</div><div class="pJ-linha"><button class="pJ-b" data-pj="encerrar" data-i="${esc(x.id)}">Encerrar</button><input class="hj-in pJ-data" type="date" id="p36Data-${d.id}" value="${esc((typeof p36ProxUtil==="function")?p36ProxUtil():pJHoje())}"><button class="pJ-b" data-pj="data" data-i="${esc(x.id)}">Nova data</button></div></div>` : "";
+  const sn = pJSimNao(d) ? `<button class="pJ-b pri" data-pj="sim" data-i="${esc(x.id)}">Sim</button><button class="pJ-b" data-pj="nao" data-i="${esc(x.id)}">Não</button>` : `<span class="pJ-mu">Esta não é pergunta de sim ou não: abra a análise ou a minuta e grave a frase.</span>`;
+  return `${venceu}
+    <div class="pJ-sec"><div class="pJ-l">O que é</div><p class="pJ-p">${esc(String(d.texto||""))}</p>
+      <div class="pJ-mu">${d.dia?"No fechamento desde "+esc(fmtIso(d.dia)):""}${d.caso_titulo?" · "+esc(pJTitulo(c, String(d.caso_titulo))):""}</div></div>
+    ${a&&a.resumo?`<div class="pJ-sec"><div class="pJ-l">Análise do agente</div><p class="pJ-p pJ-res">${esc(a.resumo)}</p></div>`:""}
+    <div class="pJ-sec"><div class="pJ-l">Onde olhar</div>${pJLinks(x, c)}</div>
+    ${ops}
+    <div class="pJ-sec"><div class="pJ-l">Decidir</div>
+      <input class="hj-in" id="p36Txt-${d.id}" placeholder="A decisão numa frase (vai para o fechamento)">
+      <div class="pJ-linha">${sn}<button class="pJ-b" data-pj="gravar" data-i="${esc(x.id)}">Gravar a frase</button></div></div>
+    <div class="pJ-sec"><div class="pJ-l">Delegar</div>
+      <div class="pJ-linha"><select class="hj-sel" id="p36Para-${d.id}">${(typeof P36_DONOS!=="undefined"?P36_DONOS:["Alan","Ellen","Evaldo"]).map(n=>`<option>${n}</option>`).join("")}</select><button class="pJ-b" data-pj="delegar" data-i="${esc(x.id)}">Delegar e criar a tarefa</button><span class="pJ-mu">a frase acima vira o recado</span></div></div>
+    ${v?"":`<div class="pJ-sec"><div class="pJ-l">Nova data</div><div class="pJ-linha"><input class="hj-in pJ-data" type="date" id="p36Data-${d.id}" value="${esc((typeof p36ProxUtil==="function")?p36ProxUtil():pJHoje())}"><button class="pJ-b" data-pj="data" data-i="${esc(x.id)}">Voltar a perguntar nesse dia</button></div></div>`}`;
+}
+function pJCorpoTf(x, c){
+  const t=x.obj; const dt=t.data||t.dataComp; const p=t.pessoa?psGet(t.pessoa):null;
+  const notas=(typeof pINotas==="function") ? pINotas(t) : [];
+  return `<div class="pJ-sec"><div class="pJ-l">O que é</div><p class="pJ-p">${esc(String(t.txt||""))}</p>
+      <div class="pJ-mu">Venceu ${esc(fmtIso(dt))}${p?" · "+esc(pJIni(p.nome)):""}${t.quem&&t.quem!==pJEu()?" · de "+esc(t.quem):""}${t.obs?" · "+esc(String(t.obs).slice(0,120)):""}</div></div>
+    ${notas.length?`<div class="pJ-sec"><div class="pJ-l">Notas (${notas.length})</div><ul class="pJ-notas">${notas.slice().reverse().map(n=>`<li>${esc(n.texto||"")}<small>${esc(n.quem||"?")} · ${esc(fmtT(n.t||0))}</small></li>`).join("")}</ul></div>`:""}
+    <div class="pJ-sec"><div class="pJ-l">Onde olhar</div>${pJLinks(x, c)}</div>
+    <div class="pJ-sec"><div class="pJ-l">Resolver</div><div class="pJ-linha">
+      <button class="pJ-b pri" data-pj="feito" data-i="${esc(x.id)}">Feito</button>
+      <button class="pJ-b" data-pj="editar" data-i="${esc(x.id)}">Editar</button>
+      <button class="pJ-b" data-pj="nota" data-i="${esc(x.id)}">+ Nota</button></div></div>
+    <div class="pJ-sec"><div class="pJ-l">Nova data</div><div class="pJ-linha"><input class="hj-in pJ-data" type="date" id="pJData" value="${esc((typeof p36ProxUtil==="function")?p36ProxUtil():pJHoje())}"><button class="pJ-b" data-pj="tfdata" data-i="${esc(x.id)}">Salvar a data</button></div></div>
+    <div class="pJ-sec"><div class="pJ-l">Delegar</div><div class="pJ-linha"><select class="hj-sel" id="pJPara">${(typeof P36_DONOS!=="undefined"?P36_DONOS:["Alan","Ellen","Evaldo"]).map(n=>`<option>${n}</option>`).join("")}</select><button class="pJ-b" data-pj="tfdelegar" data-i="${esc(x.id)}">Passar para a pessoa</button></div></div>`;
+}
+function pJCorpoPz(x, c){
+  const p=x.obj, P=p.prot||{};
+  return `<div class="pJ-sec"><div class="pJ-l">O que é</div><p class="pJ-p">${esc([P.cod, p.processo, pJPartes(p.partes)].filter(Boolean).join(" · "))}</p>
+      <div class="pJ-mu">Vence ${esc(fmtIso(p.data))}${p.resp?" · "+esc(p.resp):""}${P.classe?" · "+esc(P.classe):""}${P.prazo?" · prazo "+esc(P.prazo):""}</div>
+      ${P.fazer?`<p class="pJ-p">${esc(P.fazer)}</p>`:""}${p.texto?`<p class="pJ-p">${esc(String(p.texto).slice(0,300))}</p>`:""}</div>
+    <div class="pJ-sec"><div class="pJ-l">Onde olhar</div>${pJLinks(x, c)}</div>
+    <div class="pJ-sec"><div class="pJ-l">Protocolei</div>
+      <div class="pJ-linha"><input class="hj-in" id="pJEv" placeholder="Nº do evento (opcional)" inputmode="numeric"><button class="pJ-b pri" data-pj="protok" data-i="${esc(x.id)}">Marcar como protocolado</button></div>
+      <div class="pJ-mu">Grava do mesmo jeito do botão Protocolar do Protocolo da semana, no seu nome.</div></div>`;
+}
+function pJCorpoPar(x, c){
+  const o=x.obj; const d=(typeof p55Dias==="function")?p55Dias(o):0;
+  let ult=null; try{ (o.registros||[]).forEach(r=>{ if(!ult || (r.t||0)>(ult.t||0)) ult=r; }); }catch(e){}
+  return `<div class="pJ-sec"><div class="pJ-l">O que é</div><p class="pJ-p">${esc(pJTitulo(o, String(o.titulo||"")))}</p>
+      <div class="pJ-mu">Parado há ${d} dias${o.area?" · "+esc(o.area):""}${o.resp?" · "+esc(o.resp):""}</div>
+      ${ult?`<p class="pJ-p pJ-res">Último andamento (${esc(fmtT(ult.t||0))}): ${esc(String(ult.txt||ult.relato||"").slice(0,300))}</p>`:`<p class="pJ-mu">Sem andamento registrado.</p>`}</div>
+    <div class="pJ-sec"><div class="pJ-l">Onde olhar</div>${pJLinks(x, c)}</div>
+    <div class="pJ-sec"><div class="pJ-l">Destravar</div>
+      <input class="hj-in" id="pJAnd" placeholder="Escreva o andamento (vai para o histórico do caso)">
+      <div class="pJ-linha"><button class="pJ-b pri" data-pj="andamento" data-i="${esc(x.id)}">Gravar o andamento</button><button class="pJ-b" data-pj="tarefa" data-i="${esc(x.id)}">Virar tarefa para hoje</button></div></div>`;
+}
+function pJPainelHTML(x){
+  const F=pJFila(); const i=F.findIndex(y=>y.id===x.id); const c=pJCasoDe(x); const r=pJRotulo(x);
+  const corpo = x.k==="dec" ? pJCorpoDec(x, c) : x.k==="tf" ? pJCorpoTf(x, c) : x.k==="pz" ? pJCorpoPz(x, c) : pJCorpoPar(x, c);
+  return `<div class="pJ-bg" id="pJBg" data-pj="fechar"></div><aside class="pJ-lado k-${x.k}" id="pJLado" role="dialog" aria-label="Resolver: ${esc(r.tit)}">
+    <header class="pJ-h"><span class="pJ-tag">${esc(r.tag)}</span><span class="pJ-grow"></span>
+      <span class="pJ-cont">${ui.pJ.feitos} de ${pJTotal(F)} resolvidos hoje${i>=0?" · "+(i+1)+"º da fila":""}</span>
+      <button class="pJ-x" data-pj="fechar" aria-label="Fechar">✕</button></header>
+    <h2 class="pJ-tit">${esc(r.tit)}</h2><div class="pJ-sub">${esc(r.sub)}</div>
+    <div class="pJ-corpo">${corpo}</div>
+    <footer class="pJ-f"><button class="hj-l" data-pj="pular" data-i="${esc(x.id)}">Deixar para depois e abrir o próximo</button></footer></aside>`;
+}
+function pJDesenhar(){
+  const a=document.getElementById("pJLado"), bg=document.getElementById("pJBg");
+  if(a) a.remove(); if(bg) bg.remove();
+  if(!ui.pJ.aberto) return;
+  const x=pJAchar(ui.pJ.aberto); if(!x){ ui.pJ.aberto=""; return; }
+  document.body.insertAdjacentHTML("beforeend", pJPainelHTML(x));
+  document.querySelectorAll(".pJ-li").forEach(li=>li.classList.toggle("on", li.dataset.i===ui.pJ.aberto));
+}
+function pJProximo(doId){
+  const F=pJFila();
+  if(!F.length){ ui.pJ.aberto=""; pJDesenhar(); toast("Fila limpa por hoje."); return; }
+  let i=0;
+  if(doId){ const j=F.findIndex(y=>y.id===doId); i = j>=0 ? j : 0; }
+  ui.pJ.aberto=F[Math.min(i, F.length-1)].id;
+  pJDesenhar();
+}
+function pJResolvido(doId){ ui.pJ.feitos++; setTimeout(()=>{ try{ render(); }catch(e){} pJProximo(doId); }, 90); }
+/* ---------- Encaixe no visual da Hoje (Pacote 60) ---------- */
+function pJMover(root, el, destino){ if(el && destino) destino.appendChild(el); }
+function pJAjustar(){
+  const root=document.querySelector(".p60-root"); if(!root || root.dataset.pj) return;
+  root.dataset.pj="1";
+  const pm=root.querySelector(".p60-pm"); if(!pm) return;
+  pm.insertAdjacentHTML("beforebegin", pJCard());
+  pm.remove();
+  const dec=root.querySelector("#p36Dec"), par=root.querySelector("#p55Card"), aud=[...root.querySelectorAll(".hj-cd")].find(c=>/^Suas audiências/.test((c.querySelector(".hj-n")||{}).textContent||""));
+  const fila=root.querySelector("#pJFila");
+  if(fila && (dec||par||aud)){
+    fila.insertAdjacentHTML("afterend", `<details class="pJ-det"${ui.pJ.listas?" open":""}><summary>Ver as listas completas (decisões, parados no seu nome, audiências)</summary><div class="pJ-detin"></div></details>`);
+    const cx=root.querySelector(".pJ-detin");
+    pJMover(root, dec, cx); pJMover(root, par, cx); pJMover(root, aud, cx);
+  }
+}
+/* A Agenda do dia mostra só o que tem horário e não repete prazo. O calendário do mês continua mostrando tudo. */
+if(typeof p60ItensDia==="function"){
+  const pJItensBase = p60ItensDia;
+  p60ItensDia = function(k, D){
+    const L=pJItensBase.apply(this, arguments);
+    if(!ui.pJ.filtrando) return L;
+    return L.filter(x=>x.h && x.k!=="pz");
+  };
+}
+if(typeof p60ListaDia==="function"){
+  const pJListaBase = p60ListaDia;
+  p60ListaDia = function(D){
+    ui.pJ.filtrando=true;
+    let h="";
+    try{ h=pJListaBase.apply(this, arguments); }finally{ ui.pJ.filtrando=false; }
+    return h.replace(">nada marcado<", ">nada com horário<").replace(/(<div class="hj-mu">)Nada marcado neste dia\./, "$1Nada com horário neste dia. Os prazos estão na sua fila e no Protocolo da semana.");
+  };
+}
+const pJRenderBase = render;
+render = function(){
+  const r = pJRenderBase.apply(this, arguments);
+  try{ if(pJGabriel()) pJAjustar(); }catch(e){ console.warn("pJ", e); }
+  try{ pJDesenhar(); }catch(e){ console.warn("pJ lado", e); }
+  return r;
+};
+document.addEventListener("keydown", e=>{ if(e.key==="Escape" && ui.pJ.aberto){ ui.pJ.aberto=""; pJDesenhar(); } });
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest("[data-pj]"); if(!b) return;
+  const a=b.dataset.pj;
+  if(a==="abrir" && e.target.closest("a,button") && e.target.closest("a,button")!==b) return;
+  e.preventDefault();
+  const id=b.dataset.i||"";
+  const x=id?pJAchar(id):null;
+  if(a==="fechar"){ ui.pJ.aberto=""; pJDesenhar(); return; }
+  if(a==="mais"){ ui.pJ.ver+=12; render(); return; }
+  if(a==="abrir"){ ui.pJ.aberto=id; pJDesenhar(); return; }
+  if(a==="pular"){ const F=pJFila(); const i=F.findIndex(y=>y.id===id); pJProximo(F[i+1]?F[i+1].id:(F[0]||{}).id); return; }
+  if(!x){ toast("Esse item saiu da fila."); ui.pJ.aberto=""; pJDesenhar(); return; }
+  const prox=()=>{ const F=pJFila(); const i=F.findIndex(y=>y.id===id); return F[i+1] ? F[i+1].id : ""; };
+  if(x.k==="dec"){
+    const d=x.obj; const alvo=prox();
+    if(a==="sim"||a==="nao"||a==="gravar"){ p36Decidir(d, a==="sim"?true:a==="nao"?false:null); pJResolvido(alvo); return; }
+    if(a==="delegar"){ p36Delegar(d); pJResolvido(alvo); return; }
+    if(a==="data"){ p36NovaData(d); pJResolvido(alvo); return; }
+    if(a==="opt"){ p53Responder(d, b.dataset.o); pJResolvido(alvo); return; }
+    if(a==="encerrar"){
+      const patch={status:"decidido", obs:p36Obs(d, "venceu e não vale mais: encerrada por "+pJEu()), decidido_por:p36Eu(), decidido_em:new Date().toISOString()};
+      p36Gravar(d.id, patch, ()=>{ logA("encerrou a decisão vencida "+(d.codigo||"D?")); save(); toast("Decisão "+(d.codigo||"")+" encerrada no fechamento. Nada foi apagado."); });
+      pJResolvido(alvo); return;
+    }
+  }
+  if(x.k==="tf"){
+    const t=x.obj; const alvo=prox();
+    if(a==="feito"){ if(typeof cxFeito==="function") cxFeito(t.id); pJResolvido(alvo); return; }
+    if(a==="editar"){ ui.pJ.aberto=""; pJDesenhar(); if(typeof tfModal2==="function") tfModal2(typeof tfN==="function"?tfN(t):t); return; }
+    if(a==="nota"){ ui.pJ.aberto=""; pJDesenhar(); if(typeof pINotaModal==="function") pINotaModal(t, false); else toast("As notas entram pela janela da tarefa."); return; }
+    if(a==="tfdata"){
+      const i=document.getElementById("pJData"); if(!i||!i.value){ if(i) i.focus(); return; }
+      snap(); if(t.dataComp || !t.data) t.dataComp=i.value; else t.data=i.value;
+      logA("deu nova data ("+fmtIso(i.value)+") na fila de hoje: “"+(t.txt||"")+"”");
+      save(); render(); toast("Nova data: "+fmtIso(i.value)+".", ()=>{ undo(); render(); });
+      pJResolvido(alvo); return;
+    }
+    if(a==="tfdelegar"){
+      const s=document.getElementById("pJPara"); const para=s?s.value:"Alan";
+      snap(); t.resp=para; t.enc={de:pJEu(), em:Date.now()};
+      logA("passou a tarefa “"+(t.txt||"")+"” para "+para);
+      save(); render(); toast("Passou para "+para+".", ()=>{ undo(); render(); });
+      pJResolvido(alvo); return;
+    }
+  }
+  if(x.k==="pz" && a==="protok"){
+    const i=document.getElementById("pJEv"); const v=i?String(i.value||"").trim():"";
+    const alvo=prox();
+    if(typeof protConfirmar==="function") protConfirmar(x.obj, v);
+    pJResolvido(alvo); return;
+  }
+  if(x.k==="par"){
+    const c=x.obj; const alvo=prox();
+    if(a==="andamento"){
+      const i=document.getElementById("pJAnd"); const v=i?String(i.value||"").trim():"";
+      if(!v){ if(i) i.focus(); toast("Escreva o andamento."); return; }
+      snap(); if(!Array.isArray(c.registros)) c.registros=[];
+      c.registros.push({id:uid(), t:Date.now(), quem:pJEu(), txt:v, tipoAnd:"andamento", data:isoDia(), link:"", ve:"todos"});
+      logA("destravou o caso “"+(c.titulo||"")+"”: "+v);
+      save(); render(); toast("Andamento gravado no caso.", ()=>{ undo(); render(); });
+      pJResolvido(alvo); return;
+    }
+    if(a==="tarefa"){
+      const i=document.getElementById("pJAnd"); const v=i?String(i.value||"").trim():"";
+      snap();
+      const t={id:uid(), t:Date.now(), quem:pJEu(), area:c.area||"", txt:v||("Destravar: "+String(c.titulo||"").slice(0,120)), resp:pJEu(), data:"", dataComp:isoDia(), done:false, status:"pendente", obs:"", pessoa:c.pessoa||"", caso:c.id, prio:"", origem:"fila"};
+      tfAll().push(t);
+      logA("criou tarefa de hoje para destravar “"+(c.titulo||"")+"”");
+      save(); render(); toast("Tarefa criada para hoje.", ()=>{ undo(); render(); });
+      pJResolvido(alvo); return;
+    }
+  }
+}, true);
+document.addEventListener("keydown", e=>{
+  const li=e.target && e.target.closest ? e.target.closest(".pJ-li") : null;
+  if(li && (e.key==="Enter"||e.key===" ")){ e.preventDefault(); ui.pJ.aberto=li.dataset.i; pJDesenhar(); }
+});
+(function(){
+  if(document.getElementById("pJ-css")) return;
+  const st=document.createElement("style"); st.id="pJ-css";
+  st.textContent = ".pJ-cd .pJ-mu{color:var(--hm);font-size:12.5px;margin:2px 0 8px;overflow-wrap:anywhere}"
+  + ".pJ-ol{list-style:none;margin:0;padding:0}"
+  + ".pJ-li{display:flex;gap:10px;align-items:flex-start;padding:9px 6px;border-top:1px solid var(--hl);cursor:pointer;border-radius:8px}"
+  + ".pJ-li:first-child{border-top:0}.pJ-li:hover{background:var(--hs)}.pJ-li.on{background:var(--hs);box-shadow:inset 2px 0 0 var(--hac,#41716f)}"
+  + ".pJ-tag{font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;border:1px solid var(--hl);border-radius:99px;padding:1px 8px;color:var(--hm);white-space:nowrap;flex:none;margin-top:2px}"
+  + ".pJ-li.k-pz .pJ-tag{color:var(--ht);border-color:var(--hm)}"
+  + ".pJ-tx{flex:1 1 auto;min-width:0;display:block}.pJ-tx b{display:block;font-weight:500;font-size:13.5px;line-height:1.35;overflow-wrap:anywhere}"
+  + ".pJ-tx small{display:block;color:var(--hm);font-size:11.5px;margin-top:2px;overflow-wrap:anywhere}"
+  + ".pJ-ir{color:var(--hm);font-size:12px;flex:none;align-self:center;opacity:0}.pJ-li:hover .pJ-ir,.pJ-li.on .pJ-ir{opacity:1}"
+  + ".pJ-vazio{color:var(--hm);font-size:13px;padding:8px 0}.pJ-rod{margin-top:8px}.pJ-rod2{margin:6px 0 0}"
+  + ".pJ-det{margin:0 0 12px;border:1px solid var(--hl);border-radius:12px;background:var(--hc)}"
+  + ".pJ-det>summary{cursor:pointer;padding:10px 12px;font-size:13px;color:var(--hm)}.pJ-detin{padding:0 10px 2px}"
+  + ".pJ-det .hj-cd{margin:0 0 10px}"
+  + ".pJ-bg{position:fixed;inset:0;background:rgba(0,0,0,.28);z-index:60}"
+  + ".pJ-lado{position:fixed;top:0;right:0;bottom:0;width:min(470px,96vw);z-index:61;background:var(--hc,#fff);color:var(--ht);border-left:1px solid var(--hl);box-shadow:-12px 0 40px rgba(0,0,0,.18);display:flex;flex-direction:column;padding:14px 16px 10px;overflow-y:auto;overflow-x:hidden}"
+  + ".pJ-h{display:flex;align-items:center;gap:8px}.pJ-grow{flex:1}.pJ-cont{font-size:11.5px;color:var(--hm)}"
+  + ".pJ-x{border:none;background:none;color:var(--hm);font-size:16px;cursor:pointer;padding:2px 4px}"
+  + ".pJ-tit{font-size:19px;font-weight:600;letter-spacing:-.01em;margin:10px 0 2px;line-height:1.3;overflow-wrap:anywhere}"
+  + ".pJ-sub{color:var(--hm);font-size:12.5px;overflow-wrap:anywhere}"
+  + ".pJ-corpo{margin-top:10px;flex:1}.pJ-sec{margin:0 0 14px}"
+  + ".pJ-l{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--hm);margin:0 0 5px}"
+  + ".pJ-p{margin:0 0 4px;font-size:13.5px;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}"
+  + ".pJ-res{color:var(--hm)}"
+  + ".pJ-links,.pJ-linha,.pJ-ops{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:4px}"
+  + ".pJ-b{border:1px solid var(--hl);background:var(--hs);color:var(--ht);border-radius:9px;font:inherit;font-size:12.5px;padding:7px 11px;cursor:pointer;text-decoration:none;display:inline-block;white-space:normal;text-align:left}"
+  + ".pJ-b:hover{border-color:var(--hm)}.pJ-b.pri{background:var(--hac,#41716f);border-color:var(--hac,#41716f);color:#fff}"
+  + ".pJ-lado .hj-in,.pJ-lado .hj-sel{width:100%;box-sizing:border-box}.pJ-lado .pJ-data,.pJ-lado .pJ-obs,.pJ-lado .hj-sel{width:auto;max-width:100%}"
+  + ".pJ-venceu{border:1px solid var(--hl);border-radius:10px;padding:10px 12px;margin:0 0 14px;background:var(--hs)}"
+  + ".pJ-venceu b{display:block;font-size:13.5px;margin-bottom:2px}"
+  + ".pJ-notas{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}"
+  + ".pJ-notas li{border-left:2px solid var(--hl);padding:2px 0 2px 8px;font-size:13px;overflow-wrap:anywhere}.pJ-notas li small{display:block;color:var(--hm);font-size:11.5px}"
+  + ".pJ-f{border-top:1px solid var(--hl);padding-top:8px;margin-top:6px}"
+  /* nada de texto cortado nem rolagem para o lado nesta tela */
+  + ".p60-root .hj-cd{overflow-x:visible}.p60-root .hj-x,.p60-root .hj-cd b,.p60-root .p60-ol li{overflow-wrap:anywhere}"
+  + "@media (max-width:760px){ .pJ-lado{top:auto;width:100vw;max-height:88vh;border-left:0;border-top:1px solid var(--hl);border-radius:16px 16px 0 0} }";
+  document.head.appendChild(st);
+})();
+/* ================= fim do Pacote J · FILA ÚNICA DO DIA ================= */
+/* ================= Pacote K · "JÁ FOI PROTOCOLADO" EM PRAZOS › PROTOCOLO DA SEMANA (Rodada G, 01/12/2026, modo teste) =================
+   Em cada cartão da semana, os sócios (Gabriel, Alan e Evaldo) ganham o botão "Já foi protocolado": abre uma
+   janelinha com a data (hoje por padrão), o evento ou número do protocolo e uma observação, os dois últimos
+   opcionais. Confirmado, o cartão fica verde com "Protocolado · confirmado por Fulano em DD/MM", sai da faixa
+   vermelha e do "Cobrar Alan no WhatsApp" e conta no "X de 16". Cada cartão tem uma caixinha e, no alto,
+   "Marcar selecionados como protocolados". No cartão verde há "Desfazer confirmação".
+   Grava pelo mesmo caminho do "Protocolei" de sempre (prazos[].done, doneBy, prot.protEm, prot.protEv), mais o
+   nome de quem confirmou, e registra no histórico do caso e no log. A Ellen (equipe) não vê o botão; o Alan
+   continua com o Protocolar dele. Campos novos só dentro de prazos[].prot, objeto que já existe:
+   confPor, confEm e confObs. Nenhuma seção nova. */
+ui.pK = ui.pK || {sel:{}};
+function pKSocio(){ return ui.papel==="master" || ui.papel==="socio"; }
+function pKEu(){ return ui.me || "?"; }
+function pKHoje(){ return isoDia(); }
+function pKMarcados(){
+  const L=[]; try{ pzAll().forEach(p=>{ if(ui.pK.sel[p.id] && !p.done && p.prot) L.push(p); }); }catch(e){}
+  return L;
+}
+function pKRegistrar(p, txt){
+  try{
+    const c=(typeof p35CasoDe==="function") ? p35CasoDe(p) : null;
+    if(!c) return;
+    if(!Array.isArray(c.registros)) c.registros=[];
+    c.registros.push({id:uid(), t:Date.now(), quem:pKEu(), txt, tipoAnd:"andamento", data:isoDia(), link:"", ve:"todos"});
+  }catch(e){ console.warn("pK caso", e); }
+}
+function pKConfirmar(p, dados){
+  const P=p.prot; if(!P) return;
+  const quem=pKEu(), hoje=pKHoje();
+  P.protEm = dados.data || hoje;
+  if(dados.ev) P.protEv = dados.ev;
+  P.peca = true;
+  if(P.intN) P.intV = P.intN;
+  P.confPor = quem; P.confEm = hoje;
+  if(dados.obs) P.confObs = dados.obs; else delete P.confObs;
+  p.done=true; p.doneEm=Date.now(); p.doneBy=quem;
+  delete ui.pK.sel[p.id];
+  const rot=[(P.cod||""), p.processo, dados.ev?"evento "+dados.ev:"", "protocolado em "+fmtIso(P.protEm)].filter(Boolean).join(" · ");
+  pKRegistrar(p, "Protocolo confirmado por "+quem+" em "+fmtIso(hoje)+": "+rot+(dados.obs?" · "+dados.obs:""));
+  logA("confirmou o protocolo de "+(P.cod||"")+" ("+p.processo+")"+(dados.ev?" · evento "+dados.ev:"")+(dados.obs?" · "+dados.obs:""));
+}
+function pKDesfazer(p){
+  const P=p.prot; if(!P) return;
+  const quem=pKEu();
+  const antes=P.confPor||p.doneBy||"";
+  p.done=false; p.doneEm=0; p.doneBy="";
+  delete P.protEm; delete P.protEv; delete P.confPor; delete P.confEm; delete P.confObs;
+  pKRegistrar(p, "Confirmação de protocolo desfeita por "+quem+" em "+fmtIso(pKHoje())+(antes?" (tinha sido confirmada por "+antes+")":"")+": "+[(P.cod||""), p.processo].filter(Boolean).join(" · "));
+  logA("desfez a confirmação de protocolo de "+(P.cod||"")+" ("+p.processo+")");
+}
+function pKModal(L){
+  if(!L.length){ toast("Marque pelo menos um cartão."); return; }
+  const um = L.length===1 ? L[0] : null;
+  const lista = L.map(p=>`<li>${esc((p.prot.cod||"")+" · "+p.processo)} <span class="muted">· vence ${esc(fmtIso(p.data))}${p.resp?" · "+esc(p.resp):""}</span></li>`).join("");
+  modal(um?"Já foi protocolado":"Marcar "+L.length+" como protocolados",
+    `<p class="muted" style="margin:0 0 8px">Confirma que ${um?"esta peça já foi protocolada":"estas "+L.length+" peças já foram protocoladas"}. Fica no seu nome, sai da faixa vermelha e entra na conta da semana.</p>
+     <ul class="pK-lista">${lista}</ul>
+     <div class="cb-form">
+       <div class="df"><label>Data do protocolo</label><input class="inp" type="date" id="pKData" value="${esc(pKHoje())}"></div>
+       <div class="df"><label>Evento ou nº do protocolo (opcional)</label><input class="inp" id="pKEv" placeholder="ex.: 64" inputmode="numeric"></div>
+       <div class="df cb-span"><label>Observação (opcional)</label><input class="inp" id="pKObs" placeholder="ex.: protocolado pelo Alan no eproc, confirmado por telefone"></div>
+     </div>`,
+    [{label:"Cancelar"},
+     {label:um?"Confirmar":"Confirmar os "+L.length, cls:"primary", fn:()=>{
+       const data=(($("#pKData")||{}).value||"").trim() || pKHoje();
+       const ev=(($("#pKEv")||{}).value||"").trim();
+       const obs=(($("#pKObs")||{}).value||"").trim();
+       snap();
+       L.forEach(p=>pKConfirmar(p, {data, ev:(L.length===1?ev:""), obs}));
+       save(); render();
+       toast(L.length===1 ? "Protocolado, confirmado por "+pKEu()+"." : L.length+" marcados como protocolados.", ()=>{ undo(); render(); });
+     }}]);
+}
+/* A linha verde do cartão confirmado, montada do zero: quem confirmou, quando, evento e observação. */
+function pKLinhaVerde(p, cls){
+  const P=p.prot||{};
+  const partes=["✓ Protocolado", "confirmado por "+esc(P.confPor||p.doneBy||"?")+" em "+esc(fmtIso(P.confEm||P.protEm||""))];
+  if(P.protEv) partes.push("evento "+esc(P.protEv));
+  if(P.protEm && P.protEm!==P.confEm) partes.push("protocolado em "+esc(fmtIso(P.protEm)));
+  if(P.confObs) partes.push(esc(P.confObs));
+  const undo = pKSocio() ? '<button class="lnk pK-undo" data-pk="desfaz" data-id="'+p.id+'">Desfazer confirmação</button>' : "";
+  return '<div class="'+cls+'">'+partes.join(" · ")+" "+undo+'</div>';
+}
+/* ---------- Cartão da semana ---------- */
+if(typeof protCard==="function"){
+  const pKCardBase = protCard;
+  protCard = function(p){
+    let h=pKCardBase.apply(this, arguments);
+    const P=p.prot||{};
+    if(p.done){
+      if(P.confPor) h=h.replace(/<div class="pt-feito">[\s\S]*?<\/div>/, pKLinhaVerde(p, "pt-feito pK-conf"));
+      return h;
+    }
+    if(!pKSocio()) return h;
+    const ck=`<label class="pK-ck" title="Marcar para confirmar em lote"><input type="checkbox" data-pk="sel" data-id="${p.id}" ${ui.pK.sel[p.id]?"checked":""}></label>`;
+    h=h.replace('<div class="pt-h">', '<div class="pt-h">'+ck);
+    h=h.replace(/(<button class="btn sm primary pt-prot" data-pt="prot" data-id="[^"]+">Protocolar<\/button>)/, '$1<button class="btn sm pK-ja" data-pk="ja" data-id="'+p.id+'">Já foi protocolado</button>');
+    return h;
+  };
+}
+/* ---------- Barra do alto: marcar selecionados ---------- */
+if(typeof protView==="function"){
+  const pKViewBase = protView;
+  protView = function(){
+    let h=pKViewBase.apply(this, arguments);
+    if(!pKSocio()) return h;
+    const n=pKMarcados().length;
+    const bt=`<button class="btn sm${n?" primary":""} pK-lote" data-pk="lote"${n?"":" disabled"}>Marcar selecionados como protocolados${n?" ("+n+")":""}</button>`;
+    const aviso=`<div class="pK-dica">Marque a caixinha dos cartões que já foram protocolados e confirme de uma vez. Fica no seu nome, com data, evento e observação.</div>`;
+    if(h.indexOf('<div class="pt-kpis">')>=0) h=h.replace('<div class="pt-kpis">', bt+aviso+'<div class="pt-kpis">');
+    return h;
+  };
+}
+/* ---------- Painel do cartão completo ---------- */
+if(typeof protDetHTML==="function"){
+  const pKDetBase = protDetHTML;
+  protDetHTML = function(p){
+    let h=pKDetBase.apply(this, arguments);
+    const P=p.prot||{};
+    if(p.done && P.confPor) return h.replace(/<div class="pt-feito pd-feito">[\s\S]*?<\/div>/, pKLinhaVerde(p, "pt-feito pd-feito pK-conf"));
+    if(!p.done && pKSocio()) h=h.replace('<footer class="pd-f">', '<footer class="pd-f"><button class="btn sm pK-ja" data-pk="ja" data-id="'+p.id+'">Já foi protocolado</button>');
+    return h;
+  };
+}
+document.addEventListener("change", e=>{
+  const el=e.target; if(!el || !el.dataset || el.dataset.pk!=="sel") return;
+  ui.pK.sel[el.dataset.id]=!!el.checked;
+  const b=document.querySelector('[data-pk="lote"]');
+  if(b){ const n=pKMarcados().length; b.textContent="Marcar selecionados como protocolados"+(n?" ("+n+")":""); b.disabled=!n; b.classList.toggle("primary", !!n); }
+});
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest("[data-pk]"); if(!b || b.tagName==="INPUT") return;
+  const a=b.dataset.pk;
+  if(a==="sel") return;
+  e.preventDefault(); e.stopPropagation();
+  if(!pKSocio()){ toast("Quem confirma o protocolo é um sócio."); return; }
+  if(a==="lote"){ pKModal(pKMarcados()); return; }
+  const p=pzAll().find(x=>x.id===b.dataset.id); if(!p){ toast("Não achei o prazo."); return; }
+  if(a==="ja"){ pKModal([p]); return; }
+  if(a==="desfaz"){
+    snap(); pKDesfazer(p); save(); render();
+    toast("Confirmação desfeita. O cartão volta para a fila da semana.", ()=>{ undo(); render(); });
+    return;
+  }
+}, true);
+(function(){
+  if(document.getElementById("pK-css")) return;
+  const st=document.createElement("style"); st.id="pK-css";
+  st.textContent = ".pK-ck{flex:none;display:inline-flex;align-items:center;margin:0 4px 0 0}.pK-ck input{transform:scale(1.15);cursor:pointer}"
+  + ".pK-ja{margin-left:6px}"
+  + ".pK-lote{margin:0 0 6px}.pK-lote[disabled]{opacity:.55;cursor:default}"
+  + ".pK-dica{font-size:12px;color:var(--muted);margin:0 0 8px;overflow-wrap:anywhere}"
+  + ".pK-conf{overflow-wrap:anywhere}"
+  + ".pK-undo{margin-left:6px;white-space:nowrap}"
+  + ".pK-lista{margin:0 0 10px;padding-left:18px;font-size:13px;max-height:180px;overflow:auto}.pK-lista li{margin:2px 0}";
+  document.head.appendChild(st);
+})();
+/* ================= fim do Pacote K · JÁ FOI PROTOCOLADO ================= */
+/* ================= Pacote L · TRÊS CONSERTOS (Rodada G, 01/12/2026, modo teste) =================
+   1. Semana para quem não é master: continua só para leitura (já era assim), com um aviso claro de que é o
+      plano do Gabriel. Se a semana ainda não foi planejada, o item "Semana" some do menu dessa pessoa
+      (volta sozinho assim que o plano existir). Permissões e dados intactos.
+   2. Tela de entrada (login) na Folha clara desde o primeiro acesso: num aparelho que ainda não guardou
+      escolha de aparência nem de tema, o Mapa abre claro e em Folha, em vez da tela escura antiga.
+      Só o visual: o login em si (e-mail, senha, primeiro acesso, esqueci a senha) não muda.
+   3. Celular: a barra de cima deixa de cortar as abas (quebra em duas linhas e as abas rolam de lado),
+      a janela do caso cabe na tela e os textos longos da Hoje param de passar da borda.
+   Nenhuma seção nova, nenhum campo novo, nada gravado. */
+/* ---------- 1. Semana só para leitura, e fora do menu quando não há plano ---------- */
+function pLMaster(){ return (typeof smMaster==="function") ? smMaster() : (ui.papel==="master" && !ui.verComo); }
+function pLSemanaTem(){
+  try{
+    if(typeof smRec!=="function" || typeof smRefPadrao!=="function") return true;
+    const r=smRec(smRefPadrao());
+    return !!(r && (r.itens||[]).length);
+  }catch(e){ return true; }
+}
+function pLSemanaNoMenu(){ return pLMaster() || pLSemanaTem(); }
+if(typeof p28SemanaLeitura==="function"){
+  const pLLeituraBase = p28SemanaLeitura;
+  p28SemanaLeitura = function(){
+    let h=pLLeituraBase.apply(this, arguments);
+    const aviso=`<div class="pL-leitura">Esta é a semana planejada pelo Gabriel. Você vê para acompanhar; quem edita é ele. O que é seu também aparece em Tarefas e no Meu dia.</div>`;
+    if(h.indexOf('<div class="empty">')>=0) return h.replace('<div class="empty">A semana ainda não foi planejada.</div>', `<div class="empty">A semana ainda não foi planejada pelo Gabriel. Quando ela existir, aparece aqui e o item volta ao menu.</div>`);
+    return h.replace('</div></div>', '</div></div>'+aviso);
+  };
+  if(typeof viewSemana==="function"){
+    const pLSemanaBase = viewSemana;
+    viewSemana = function(){ return pLMaster() ? pLSemanaBase.apply(this, arguments) : p28SemanaLeitura(); };
+    if(typeof R2_VIEWS!=="undefined") R2_VIEWS.semana=viewSemana;
+  }
+}
+function pLTirarSemana(){
+  if(pLSemanaNoMenu()) return;
+  try{ const n=document.getElementById("nav-semana"); if(n) n.style.display="none"; }catch(e){}
+  try{ document.querySelectorAll('#hjLado .hj-mi[data-go="semana"]').forEach(b=>b.remove()); }catch(e){}
+}
+if(typeof p64Lado==="function"){
+  const pLLadoBase = p64Lado;
+  p64Lado = function(){ const r=pLLadoBase.apply(this, arguments); try{ pLTirarSemana(); }catch(e){} return r; };
+}
+if(typeof hjMenu==="function"){
+  const pLMenuBase = hjMenu;
+  hjMenu = function(){
+    let h=pLMenuBase.apply(this, arguments);
+    if(!pLSemanaNoMenu()) h=h.replace(/<button class="hj-mi[^"]*" data-go="semana">[\s\S]*?<\/button>/g, "");
+    return h;
+  };
+}
+if(typeof smRender==="function"){
+  const pLSmRenderBase = smRender;
+  smRender = function(){ pLSmRenderBase.apply(this, arguments); try{ pLTirarSemana(); }catch(e){} };
+}
+const pLRenderBase = render;
+render = function(){
+  const r = pLRenderBase.apply(this, arguments);
+  try{ pLTirarSemana(); }catch(e){ console.warn("pL", e); }
+  return r;
+};
+/* ---------- 2. Entrada na Folha clara desde o primeiro acesso ---------- */
+/* Enquanto a tela de entrada esta aberta (login, primeiro acesso, esqueci a senha), o Mapa usa a Folha clara.
+   Fechada a tela, a aparencia de sempre volta: nada e gravado e ninguem perde a aparencia que escolheu. */
+ui.pLent = ui.pLent || null;
+function pLEntradaClara(){
+  try{
+    if(ui.perfil || ui.pLent) return;
+    ui.pLent = {casa:document.documentElement.classList.contains("hj-casa"), tema:document.documentElement.getAttribute("data-theme")};
+    document.documentElement.classList.add("hj-casa");
+    document.documentElement.setAttribute("data-theme","light");
+    const tc=document.querySelector('meta[name="theme-color"]'); if(tc) tc.content="#f7f7f5";
+  }catch(e){}
+}
+function pLEntradaFim(){
+  try{
+    if(!ui.pLent) return;
+    if(!ui.pLent.casa) document.documentElement.classList.remove("hj-casa");
+    if(ui.pLent.tema) document.documentElement.setAttribute("data-theme", ui.pLent.tema);
+    ui.pLent=null;
+  }catch(e){}
+}
+if(typeof authBox==="function"){
+  const pLAuthBase = authBox;
+  authBox = function(html){ pLEntradaClara(); return pLAuthBase.apply(this, arguments); };
+}
+if(typeof authClose==="function"){
+  const pLFechaBase = authClose;
+  authClose = function(){ const r=pLFechaBase.apply(this, arguments); pLEntradaFim(); return r; };
+}
+/* ---------- 3. Celular ---------- */
+(function(){
+  if(document.getElementById("pL-css")) return;
+  const st=document.createElement("style"); st.id="pL-css";
+  st.textContent = ".pL-leitura{margin:14px 0 0;font-size:12.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:8px}"
+  /* a barra de cima quebra em duas linhas e as abas rolam de lado, em vez de ficarem cortadas */
+  + "@media (max-width:700px){"
+  + " body header.top,body.hj-shell header.top{flex-wrap:wrap!important;row-gap:6px!important;padding-left:10px!important;padding-right:10px!important}"
+  + " body header.top>span:first-child{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis}"
+  + " body header.top .hj-tabs,body.hj-shell header.top .hj-tabs{order:20;flex:1 0 100%!important;max-width:100%;overflow-x:auto;justify-content:flex-start;scrollbar-width:none;margin:0!important}"
+  + " body header.top .hj-tabs::-webkit-scrollbar{display:none}"
+  + " body.hj-shell header.top .search{flex:1 1 60px!important;min-width:0}"
+  + " body header.top .hj-pessoa,body header.top .hj-recw{flex:none}"
+  /* a janela do caso (e qualquer outra) cabe na tela */
+  + " body #modalRoot .modal{width:auto!important;min-width:0!important;max-width:calc(100vw - 14px)!important;box-sizing:border-box}"
+  + " #modalRoot .modal .cb-form{grid-template-columns:minmax(0,1fr)}"
+  + " #modalRoot .modal table{display:block;overflow-x:auto;max-width:100%}"
+  + " #modalRoot .modal *{min-width:0;max-width:100%;box-sizing:border-box}"
+  /* texto longo passa a quebrar em vez de passar da borda */
+  + " body.hj-shell #content,body #content{overflow-x:hidden}"
+  + " .hj-wrap,.hj-cd,.hj-x,.hj-tx,.hj-n,.hj-mu,.pJ-tx b,.pJ-p{overflow-wrap:anywhere;word-break:break-word}"
+  + " .hj-lista>li{flex-wrap:wrap}.hj-lista>li>.hj-x{flex:1 1 140px;min-width:0}"
+  + " .app,.app>*{min-width:0;max-width:100%}"
+  /* grades de duas colunas que viram uma só precisam de minmax(0,1fr): sem isso a coluna fica do tamanho do conteúdo e estoura */
+  + " .p76-2col,.p60-2col,.p60-3col{grid-template-columns:minmax(0,1fr)!important}"
+  + " .p76-bl,.p76-h,.p76-tl,.p76-tl *{min-width:0;max-width:100%}"
+  + " .p76-h{flex-wrap:wrap}"
+  + " .hj-acoes,.hj-linha,.pJ-linha,.pJ-links,.p64-head,.hj-n{flex-wrap:wrap}"
+  + " .hj-b,.hj-l,.btn{max-width:100%}"
+  + " .hj-mais,.hje-dica{max-width:100%;min-width:0}"
+  + "}";
+  document.head.appendChild(st);
+})();
+/* ================= fim do Pacote L · TRÊS CONSERTOS ================= */
+/* ================= Pacote M · TAREFAS: VÁRIOS RESPONSÁVEIS, QUEM VÊ E ARRUMAÇÕES (Ficha 35, 06/12/2026, modo teste) =================
+   M1 · Vários responsáveis: campo novo tarefas[].resps (lista de nomes, só quando há mais de um); tarefas[].resp continua sendo o
+        primeiro da lista ("quem responde"). As perguntas "o dono é fulano?" do Mapa passam por tfDe(); a janela da tarefa troca
+        o Responsável por caixinhas; um Feito conclui para todos e os outros donos recebem o post-it verde (marca pMAvisados).
+   M2 · Quem vê: o campo tarefas[].ve, que já existia e só valia no histórico do caso, passa a valer em todas as telas, com o
+        valor novo "lista" e a lista tarefas[].veQuem. O filtro entra em tfLista(), por onde passam as telas, a busca, o Exportar
+        e a conversa com a IA. Master vê tudo; responsáveis e quem criou sempre veem. Quem não vê não recebe nenhum sinal.
+   M3 · Arrumações: uma regra de atrasada (tfVencida), uma regra de excluir (tfPodeExcluir), botões secundários de Tarefas
+        dentro de "Mais", filtro de Área escondido enquanto nenhuma tarefa da tela tem área, botão da Plataforma antiga some.
+   Nenhuma seção nova; nada apagado ou renomeado. */
+const PM_PESSOAS = ["Gabriel","Alan","Evaldo","Ellen"];
+const PM_SOCIOS = ["Gabriel","Alan","Evaldo"];
+function tfResps(t){
+  if(!t) return [];
+  const L = (Array.isArray(t.resps) && t.resps.length) ? t.resps : [t.resp];
+  const out = [];
+  L.forEach(r=>{
+    if(r==="Sócios") PM_SOCIOS.forEach(s=>{ if(!out.includes(s)) out.push(s); });
+    else if(r && !out.includes(r)) out.push(r);
+  });
+  return out;
+}
+function tfDe(t, n){
+  if(!t || !n) return false;
+  if(n==="Sócios") return t.resp==="Sócios" || (Array.isArray(t.resps) && t.resps.includes("Sócios"));
+  return tfResps(t).includes(n);
+}
+function tfVencida(t){
+  if(!t || t.done) return false;
+  const d = t.data || t.dataComp;
+  return !!d && d < isoDia();
+}
+function tfPodeVer(t){
+  if(!t) return false;
+  if(ui.papel==="master") return true;
+  const ve = t.ve || "todos";
+  if(ve==="todos") return true;
+  const eu = ui.me;
+  if(!eu) return false;
+  if(t.quem===eu || tfDe(t, eu)) return true;
+  if(ve==="socios") return ui.papel==="socio";
+  if(ve==="lista") return Array.isArray(t.veQuem) && t.veQuem.includes(eu);
+  return false;
+}
+function tfPodeExcluir(t){
+  if(ui.papel==="master") return true;
+  if(ui.papel!=="socio") return false;
+  return typeof permPode==="function" ? permPode("excluir") : true;
+}
+/* quem pode mudar o "Quem vê": quem criou e os sócios */
+function pMPodeVe(t, novo){
+  if(novo) return true;
+  if(ui.papel==="master" || ui.papel==="socio") return true;
+  return !!ui.me && t.quem===ui.me;
+}
+
+/* ---------- tfLista só devolve o que a pessoa pode ver ---------- */
+const pMListaBase = tfLista;
+tfLista = function(){ return pMListaBase.apply(this, arguments).filter(tfPodeVer); };
+
+/* ---------- resp e resps sempre de acordo: quem passa a tarefa (Encaminhar, lote, esteira) troca o primeiro da lista ---------- */
+const pMNBase = tfN;
+tfN = function(t){
+  pMNBase(t);
+  try{
+    if(Array.isArray(t.resps)){
+      let L = t.resps.filter(Boolean);
+      if(t.resp && t.resp!=="Sócios" && L[0]!==t.resp) L[0] = t.resp;
+      L = L.filter((x,i)=>L.indexOf(x)===i);
+      if(L.length<=1) delete t.resps; else t.resps = L;
+    }
+  }catch(e){ console.warn("pM tfN", e); }
+  return t;
+};
+
+/* ---------- iniciais de todos os donos ---------- */
+const pMInicBase = respInic;
+respInic = function(r){
+  if(!Array.isArray(r)) return pMInicBase(r);
+  if(r.length<=1) return pMInicBase(r[0]||"");
+  return `<span class="pM-avs" title="Compartilhada: ${esc(r.join(", "))}">${r.slice(0,3).map(x=>pMInicBase(x)).join("")}${r.length>3?`<span class="av-mini">+${r.length-3}</span>`:""}</span>`;
+};
+
+/* ---------- janela da tarefa: Responsáveis e Quem vê ---------- */
+function pMRespHtml(t, novo){
+  const leg = t.resp==="Sócios" && !(Array.isArray(t.resps) && t.resps.length);
+  const marc = leg ? [] : tfResps(t);
+  const caixas = PM_PESSOAS.map(n=>`<label class="pM-ck"><input type="checkbox" name="pMResp" value="${n}" ${marc.includes(n)?"checked":""}> ${n}</label>`).join("")
+    + (leg ? `<label class="pM-ck"><input type="checkbox" name="pMResp" value="Sócios" checked> Sócios (antigo)</label>` : "");
+  const ve = t.ve || "todos"; const vq = Array.isArray(t.veQuem) ? t.veQuem : [];
+  const eu = ui.me || ""; const criador = novo ? eu : (t.quem || "");
+  const rotEu = (novo || criador===eu) ? "Só eu" : "Só quem criou" + (criador ? " (" + criador + ")" : "");
+  const pode = pMPodeVe(t, novo);
+  const opts = [["todos","Todos"],["socios","Só sócios"],["eu",rotEu],["lista","Escolher pessoas"]];
+  return `<div class="df cb-span pM-resp"><label>Responsáveis</label><div class="pM-cks" id="pMResp">${caixas}</div><small class="muted">Pode marcar mais de um. Quem já respondia continua primeiro; um Feito conclui para todos.</small></div>
+    <div class="df cb-span pM-ve"><label>Quem vê</label><div class="pM-cks"><select class="inp" id="pMVe" style="width:auto" ${pode?"":"disabled"}>${opts.map(([k,n])=>`<option value="${k}" ${ve===k?"selected":""}>${esc(n)}</option>`).join("")}</select>
+    <span class="pM-cks" id="pMVq" ${ve==="lista"?"":"hidden"}>${PM_PESSOAS.map(n=>`<label class="pM-ck"><input type="checkbox" name="pMVq" value="${n}" ${vq.includes(n)?"checked":""} ${pode?"":"disabled"}> ${n}</label>`).join("")}</span></div>
+    <small class="muted">${pode ? "Responsáveis e quem criou sempre veem. O Gabriel vê tudo." : "Só quem criou (" + esc(criador||"?") + ") ou um sócio muda quem vê."}</small></div>`;
+}
+function pMRespLer(t, novo){
+  const marc = [...document.querySelectorAll('#modalRoot input[name="pMResp"]:checked')].map(x=>x.value);
+  if(!marc.length){ toast("Marque pelo menos um responsável."); return null; }
+  let L = marc.slice();
+  if(t.resp && L.includes(t.resp)) L = [t.resp].concat(L.filter(x=>x!==t.resp));
+  const out = {resps:L};
+  const sel = document.querySelector("#modalRoot #pMVe");
+  if(sel && !sel.disabled){
+    out.ve = sel.value;
+    if(out.ve==="lista"){
+      out.veQuem = [...document.querySelectorAll('#modalRoot input[name="pMVq"]:checked')].map(x=>x.value);
+      if(!out.veQuem.length){ toast("Escolha quem vê, ou deixe Todos."); return null; }
+    }
+  }
+  return out;
+}
+function pMRespGravar(t, r){
+  if(!t || !r) return;
+  t.resp = r.resps[0];
+  if(r.resps.length>1) t.resps = r.resps.slice(); else delete t.resps;
+  if(r.ve!==undefined && !(r.ve==="todos" && t.ve===undefined)){
+    t.ve = r.ve;
+    if(r.ve==="lista") t.veQuem = r.veQuem.slice(); else delete t.veQuem;
+  }
+}
+document.addEventListener("change", e=>{
+  const s = e.target;
+  if(s && s.id==="pMVe"){ const q = document.getElementById("pMVq"); if(q) q.hidden = s.value!=="lista"; }
+});
+
+/* ---------- um Feito para todos: os outros donos recebem o post-it verde (quem criou já recebe pelo Pacote 79) ---------- */
+function pMAvisarDonos(){
+  const eu = ui.me; if(!eu) return 0;
+  let n = 0; const agora = Date.now();
+  tfAll().forEach(t=>{
+    if(!t.done || t.doneBy!==eu || !Array.isArray(t.resps) || t.resps.length<2) return;
+    if(!t.doneEm || agora - t.doneEm > 10*60e3) return;
+    const ja = Array.isArray(t.pMAvisados) ? t.pMAvisados : [];
+    const alvo = tfResps(t).filter(x=>x!==eu && x!==t.quem && !ja.includes(x));
+    if(!alvo.length) return;
+    const p = t.pessoa ? psGet(t.pessoa) : null; const nome = p ? String(p.nome||"").trim().split(/\s+/)[0] : "";
+    alvo.forEach(x=>{
+      pnAll().push({id:uid(), t:agora, quem:eu, pagina:"hoje", cliente:"", passo:"", para:x, texto:"Tarefa que vocês dividiam, concluída por "+eu+": "+(t.txt||"")+(nome?" · "+nome:""), cor:"verde", feito:false, feitoPor:"", feitoEm:0, pessoa:t.pessoa||"", lidoPor:[], solto:false, x:0, y:0, min:false, vis:[x], caso:t.caso||""});
+      n++;
+    });
+    t.pMAvisados = ja.concat(alvo);
+  });
+  if(n){ try{ logA("avisou as outras pessoas da tarefa que concluiu"); }catch(e){} }
+  return n;
+}
+const pMSaveBase = save;
+save = function(){
+  try{
+    tfAll().forEach(t=>{ if(Array.isArray(t.resps)) tfN(t); });
+    pMAvisarDonos();
+  }catch(e){ console.warn("pM save", e); }
+  return pMSaveBase.apply(this, arguments);
+};
+
+/* ---------- uma regra de excluir também no Por cliente ---------- */
+const pMTcExclBase = tcExcluir;
+tcExcluir = function(id){
+  const t = tfAll().find(x=>x.id===id);
+  if(t && !tfPodeExcluir(t)){ toast("Excluir não está liberado para você."); return; }
+  return pMTcExclBase.apply(this, arguments);
+};
+
+/* ---------- barra de Tarefas: "Mais", Área só quando houver área, sem a Plataforma antiga ---------- */
+function pMArrumar(){
+  const c = document.getElementById("content"); if(!c) return;
+  c.querySelectorAll('[data-act="tfLegado"]').forEach(b=>b.remove());
+  if(!tfPodeExcluir({})) c.querySelectorAll(".tc-del").forEach(b=>b.remove());
+  const area = document.getElementById("tfFArea");
+  if(area && !area.value && !tfLista().some(t=>t.area)){
+    const l = area.closest("label") || area; l.hidden = true;
+  }
+  const sec = c.querySelector(".p64-sec") || c.querySelector(".phead .row");
+  if(!sec || sec.querySelector(".pM-mais")) return;
+  const alvos = [...sec.querySelectorAll('[data-act="agRecList"],[data-act="agModList"],[data-act="agArquivadas"],[data-tc="lista"],[data-p70="tarefas"]')];
+  if(alvos.length<2) return;
+  const d = document.createElement("details"); d.className = "pM-mais";
+  d.innerHTML = `<summary class="btn">Mais</summary><div class="pM-pop"></div>`;
+  const pop = d.querySelector(".pM-pop");
+  alvos.forEach(b=>{ b.classList.remove("btn"); b.classList.add("pM-it"); pop.appendChild(b); });
+  sec.appendChild(d);
+}
+document.addEventListener("click", e=>{
+  const aberto = document.querySelector("details.pM-mais[open]");
+  if(aberto && !aberto.contains(e.target)) aberto.open = false;
+  else if(aberto && e.target.closest && e.target.closest(".pM-it")) setTimeout(()=>{ aberto.open = false; }, 0);
+});
+const pMRenderBase = render;
+render = function(){
+  const r = pMRenderBase.apply(this, arguments);
+  try{ if(ui.view==="tarefas") pMArrumar(); }catch(e){ console.warn("pM", e); }
+  return r;
+};
+(function(){ const st=document.createElement("style"); st.id="pMcss"; st.textContent=`
+.pM-cks{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center}
+.pM-cks[hidden]{display:none}
+.pM-ck{display:inline-flex;gap:6px;align-items:center;font-size:14px;font-weight:400;cursor:pointer;margin:0}
+.pM-resp small,.pM-ve small{display:block;margin-top:4px;font-size:12px}
+.pM-avs{display:inline-flex;gap:2px;align-items:center}
+.pM-mais{position:relative;display:inline-block}
+.pM-mais>summary{list-style:none;cursor:pointer}
+.pM-mais>summary::-webkit-details-marker{display:none}
+.pM-pop{position:absolute;right:0;top:calc(100% + 4px);z-index:40;min-width:190px;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.12);padding:6px;display:flex;flex-direction:column;gap:2px}
+.pM-it{font:inherit;font-size:14px;text-align:left;background:transparent;border:0;border-radius:6px;padding:7px 10px;cursor:pointer;color:var(--fg);display:flex;align-items:center;gap:6px;white-space:nowrap}
+.pM-it:hover,.pM-it:focus-visible{background:var(--surface-2);outline:none}
+`; document.head.appendChild(st); })();
+/* ================= fim do Pacote M · TAREFAS ================= */
 /* ================= INÍCIO ================= */
 render();
 updUndo();
