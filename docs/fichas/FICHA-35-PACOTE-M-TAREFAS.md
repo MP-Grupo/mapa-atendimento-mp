@@ -1,4 +1,4 @@
-# Ficha 34 · Pacote M · Tarefas: vários responsáveis, quem vê e arrumações (06/12/2026)
+# Ficha 35 · Pacote M · Tarefas: vários responsáveis, quem vê e arrumações (06/12/2026)
 
 **Pedida por:** Gabriel, 06/12/2026. Ele pediu tarefa com mais de uma pessoa, poder esconder uma tarefa da Ellen ou de qualquer outro, e uma revisão da tela Tarefas inteira. Revisão em `docs/estudo/REVISAO-TAREFAS-06-12.md`. Ele aprovou a direção ("gostei, dá para ter todas essas opções"), decidiu as seis questões no chat e escreveu **"aprovado"** para começar.
 
