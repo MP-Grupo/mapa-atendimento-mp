@@ -21830,6 +21830,252 @@ document.addEventListener("click", e=>{
 .pN-ficha{margin:0 0 14px}
 `; document.head.appendChild(st); })();
 /* ================= fim do Pacote N · TAREFAS, AJUSTES DO GABRIEL ================= */
+/* ================= Pacote O · TAREFAS MAIS FÁCEIS: JANELA NOVA, AJUSTES DO GABRIEL E CARTÕES (Ficha 37, 06/12/2026, modo teste) =================
+   Janela da tarefa reorganizada, sem trocar nenhum campo (os mesmos ids; o Salvar de sempre lê tudo):
+   Título · Quem faz (pessoas em botões) · Fazer em e Data fatal com atalhos (Hoje, Amanhã, +3 dias úteis, Segunda) ·
+   Ligada a (pessoa e caso lado a lado) · Quem vê · "Mais detalhes" recolhido (Situação, Prioridade, Área, Descrição; abre sozinho
+   quando a tarefa usa algum) · Notas · botão Feito no rodapé.
+   Ajustes do Gabriel (só o master real vê): quem criou e quando, quem concluiu e quando, prazo ligado, situação especial
+   (para triar, arquivada) e o texto e o autor de cada nota, inclusive as feitas por outras pessoas. Cada mudança fica em
+   tarefas[].edits (valor de antes, quem, quando, marca ajuste) e no log. Nada é apagado.
+   Cartões (Lista, Quadro, Por cliente): os botões aparecem ao passar o mouse (no celular ficam sempre), com Amanhã e Passar;
+   clicar na data muda o "fazer em" ali mesmo; clicar nas iniciais troca quem faz. Nenhuma seção nova. */
+function pOEu(){ return ui.me || "?"; }
+function pOMaster(){ return typeof souMasterReal==="function" ? souMasterReal() : ui.papel==="master"; }
+function pOProxSeg(){ const d=new Date(); d.setHours(12,0,0,0); do{ d.setDate(d.getDate()+1); }while(d.getDay()!==1); return isoDia(d); }
+function pODataAtalho(k){
+  const h=isoDia();
+  if(k==="hoje") return h;
+  if(k==="amanha") return agSoma(h, 1);
+  if(k==="3u") return esSomaUteis(h, 3);
+  if(k==="seg") return pOProxSeg();
+  return "";
+}
+const PO_ATALHOS = [["hoje","Hoje"],["amanha","Amanhã"],["3u","+3 dias úteis"],["seg","Segunda"]];
+function pOAtalhosHtml(alvo){ return `<span class="pO-chips">${PO_ATALHOS.map(([k,n])=>`<button type="button" class="pO-chip" data-po-d="${k}" data-alvo="${alvo}">${n}</button>`).join("")}</span>`; }
+function pODtLocal(ms){ if(!ms) return ""; const d=new Date(ms); if(isNaN(d)) return ""; return isoDia(d)+"T"+pad2(d.getHours())+":"+pad2(d.getMinutes()); }
+function pODtMs(v){ if(!v) return 0; const d=new Date(v); return isNaN(d) ? 0 : d.getTime(); }
+function pOPessoasOpts(atual, vazio){
+  const L=PM_PESSOAS.slice(); if(atual && !L.includes(atual)) L.push(atual);
+  return (vazio?`<option value="">${esc(vazio)}</option>`:"")+L.map(n=>`<option ${n===atual?"selected":""}>${esc(n)}</option>`).join("");
+}
+
+/* ---------- janela ---------- */
+function pOReorganizar(t, novo){
+  const root=document.querySelector("#modalRoot .modal"); if(!root) return;
+  const f=root.querySelector(".cb-form"); if(!f || f.dataset.po) return; f.dataset.po="1";
+  const df=id=>{ const el=f.querySelector("#"+id); return el ? el.closest(".df") : null; };
+  const tit=df("tf2Txt"), comp=df("tf2Comp"), fat=df("tf2Fatal"), resp=f.querySelector(".pM-resp"), ve=f.querySelector(".pM-ve");
+  const st=df("tf2St"), pr=df("tf2Prio"), pes=df("tf2Pes"), cs=df("tf2Caso"), ar=df("tf2Area"), obs=df("tf2Obs"), notas=f.querySelector(".pI-sec");
+  if(comp){ const l=comp.querySelector("label"); if(l) l.textContent="Fazer em"; comp.insertAdjacentHTML("beforeend", pOAtalhosHtml("tf2Comp")); }
+  if(fat){ fat.insertAdjacentHTML("beforeend", pOAtalhosHtml("tf2Fatal")); }
+  if(resp){ const l=resp.querySelector("label"); if(l) l.textContent="Quem faz"; resp.classList.add("pO-pessoas"); }
+  const liga=document.createElement("div"); liga.className="df cb-span pO-liga"; liga.innerHTML=`<label>Ligada a</label><div class="pO-liga-g"></div>`;
+  const g=liga.querySelector(".pO-liga-g"); [pes, cs].forEach(x=>{ if(x){ g.appendChild(x); } });
+  const det=document.createElement("details"); det.className="cb-span pO-mais";
+  const usa = (t && ((t.prio||"")!=="" || (t.area||"")!=="" || String(t.obs||"").trim()!=="" || (t.status||"")==="andamento"));
+  if(usa) det.open=true;
+  det.innerHTML=`<summary>Mais detalhes <span class="muted">situação, prioridade, área e descrição</span></summary><div class="pO-mais-g"></div>`;
+  const mg=det.querySelector(".pO-mais-g"); [st, pr, ar, obs].forEach(x=>{ if(x) mg.appendChild(x); });
+  const ordem=[tit, resp, comp, fat, liga, ve, det, notas];
+  ordem.forEach(x=>{ if(x) f.appendChild(x); });
+  [...f.children].forEach(x=>{ if(!ordem.includes(x)) f.appendChild(x); });
+  if(!novo && t && !t.done){
+    const foot=root.querySelector(".mfoot"); const salvar=[...root.querySelectorAll(".mfoot .btn")].find(b=>/^Salvar$|^Criar tarefa$/.test(b.textContent.trim()));
+    if(foot && salvar && !foot.querySelector("[data-po=feito]")){
+      salvar.insertAdjacentHTML("beforebegin", `<button type="button" class="btn" data-po="feito">Feito</button>`);
+    }
+  }
+  if(!novo && t && t.id && pOMaster()) f.insertAdjacentHTML("beforeend", pOAjustesHtml(t));
+}
+function pOAjustesHtml(t){
+  const N=pINotas(t);
+  const sit = t.arq ? "arq" : t.triar ? "triar" : "";
+  const P=pzAll().filter(p=>!p.done || p.id===t.prazo).slice().sort((a,b)=>String(a.data||"9").localeCompare(String(b.data||"9")));
+  return `<div class="cb-span pO-aj" id="pOAj" data-id="${t.id}">
+    <div class="pO-aj-h"><b>Ajustes do Gabriel</b><span class="pO-tag">só você vê</span></div>
+    <div class="pO-aj-g">
+      <label>Criada por<select class="inp" id="pOQuem">${pOPessoasOpts(t.quem||"")}</select></label>
+      <label>Criada em<input class="inp" type="datetime-local" id="pOCriada" value="${esc(pODtLocal(t.t))}"></label>
+      ${t.done?`<label>Concluída por<select class="inp" id="pOFeitoPor">${pOPessoasOpts(t.doneBy||"", "—")}</select></label>
+      <label>Concluída em<input class="inp" type="datetime-local" id="pOFeitoEm" value="${esc(pODtLocal(t.doneEm))}"></label>`:`<p class="muted pO-span">Ainda não concluída: quem concluiu e quando aparecem aqui depois do Feito.</p>`}
+      <label>Prazo ligado<select class="inp" id="pOPrazo"><option value="">nenhum</option>${P.map(p=>`<option value="${p.id}" ${t.prazo===p.id?"selected":""}>${esc((p.data?fmtIso(p.data)+" · ":"")+String(p.caso||p.processo||"").slice(0,60))}</option>`).join("")}</select></label>
+      <label>Situação especial<select class="inp" id="pOSit"><option value="" ${sit===""?"selected":""}>normal</option><option value="triar" ${sit==="triar"?"selected":""}>para triar</option><option value="arq" ${sit==="arq"?"selected":""}>arquivada</option></select></label>
+      ${t.enc?`<p class="muted pO-span">Encaminhada por ${esc(t.enc.quem||"?")}${t.enc.em?" em "+esc(fmtT(t.enc.em)):""}.</p>`:""}
+    </div>
+    ${N.length?`<div class="pO-aj-n"><span class="muted">Notas da tarefa (texto e autor de cada uma, de qualquer pessoa)</span>${N.map((n,i)=>`<div class="pO-nota"><textarea class="inp" data-po-nota="${i}">${esc(n.texto||"")}</textarea><select class="inp" data-po-nquem="${i}">${pOPessoasOpts(n.quem||"")}</select><small class="muted">${esc(fmtT(n.t||0))}</small></div>`).join("")}</div>`:""}
+    <small class="muted">Toda mudança fica no histórico da tarefa e no log, com o valor de antes. Nada é apagado.</small>
+  </div>`;
+}
+function pOLerAjustes(){
+  const box=document.getElementById("pOAj"); if(!box) return null;
+  const v=id=>{ const el=document.getElementById(id); return el ? el.value : undefined; };
+  return {id:box.dataset.id, quem:v("pOQuem"), criada:v("pOCriada"), feitoPor:v("pOFeitoPor"), feitoEm:v("pOFeitoEm"), prazo:v("pOPrazo"), sit:v("pOSit"),
+    notas:[...box.querySelectorAll("[data-po-nota]")].map(x=>({i:+x.dataset.poNota, texto:x.value, quem:(box.querySelector(`[data-po-nquem="${x.dataset.poNota}"]`)||{}).value}))};
+}
+function pOAplicarAjustes(A){
+  if(!A) return 0;
+  const t=tfAll().find(x=>x.id===A.id); if(!t) return 0;
+  const antes={}; const muda=(campo, novo, velho, set)=>{ if(novo===undefined) return; if(String(novo??"")===String(velho??"")) return; antes[campo]=velho===undefined?"":velho; set(novo); };
+  muda("quem", A.quem, t.quem, v=>{ t.quem=v; });
+  const cm=pODtMs(A.criada); if(A.criada!==undefined && cm && Math.abs(cm-(t.t||0))>=60000) { antes.t=t.t||0; t.t=cm; }
+  if(t.done){
+    muda("doneBy", A.feitoPor, t.doneBy||"", v=>{ t.doneBy=v; });
+    const fm=pODtMs(A.feitoEm); if(A.feitoEm!==undefined && fm && Math.abs(fm-(t.doneEm||0))>=60000){ antes.doneEm=t.doneEm||0; t.doneEm=fm; }
+  }
+  muda("prazo", A.prazo, t.prazo||"", v=>{ if(v) t.prazo=v; else delete t.prazo; });
+  const sitAntes = t.arq ? "arq" : t.triar ? "triar" : "";
+  if(A.sit!==undefined && A.sit!==sitAntes){
+    antes.situacao=sitAntes||"normal";
+    t.triar = A.sit==="triar";
+    if(A.sit==="arq"){ t.arq=true; t.arqBy=pOEu(); t.arqEm=Date.now(); } else if(t.arq){ t.arq=false; }
+  }
+  const N=pINotas(t);
+  (A.notas||[]).forEach(n=>{ const o=N[n.i]; if(!o) return;
+    if(String(n.texto)!==String(o.texto||"")){ (antes.notas=antes.notas||[]).push({i:n.i, texto:o.texto||""}); o.texto=n.texto; }
+    if(n.quem && n.quem!==o.quem){ (antes.notas=antes.notas||[]).push({i:n.i, quem:o.quem||""}); o.quem=n.quem; }
+  });
+  const k=Object.keys(antes).length; if(!k) return 0;
+  if(!Array.isArray(t.edits)) t.edits=[];
+  t.edits.push({em:Date.now(), quem:pOEu(), antes, ajuste:true});
+  logA("ajustou a tarefa “"+String(t.txt||"").slice(0,80)+"” ("+Object.keys(antes).join(", ")+")");
+  return k;
+}
+/* o Salvar de sempre grava os campos normais; logo depois aplico os Ajustes do Gabriel lidos antes do clique */
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest("#modalRoot .mfoot .btn"); if(!b) return;
+  if(b.dataset.po==="feito"){
+    e.preventDefault(); e.stopPropagation();
+    const s=document.getElementById("tf2St"); if(s) s.value="concluida";
+    const salvar=[...document.querySelectorAll("#modalRoot .mfoot .btn")].find(x=>x.textContent.trim()==="Salvar"); if(salvar) salvar.click();
+    return;
+  }
+  if(b.textContent.trim()!=="Salvar" || !document.getElementById("pOAj")) return;
+  const A=pOLerAjustes(); if(!A) return;
+  setTimeout(()=>{ try{ if(pOAplicarAjustes(A)){ save(); render(); toast("Tarefa salva, com os seus ajustes registrados no histórico."); } }catch(x){ console.warn("pO ajustes", x); } }, 0);
+}, true);
+document.addEventListener("click", e=>{
+  const c=e.target.closest && e.target.closest("[data-po-d]"); if(!c) return;
+  e.preventDefault();
+  const el=document.getElementById(c.dataset.alvo); if(!el) return;
+  el.value=pODataAtalho(c.dataset.poD); el.dispatchEvent(new Event("change",{bubbles:true}));
+  c.parentElement.querySelectorAll(".pO-chip").forEach(x=>x.classList.toggle("on", x===c));
+});
+const pOModalBase = tfModal2;
+tfModal2 = function(t, pre){
+  const r=pOModalBase.apply(this, arguments);
+  try{ pOReorganizar(t || null, !t || !t.id); }catch(e){ console.warn("pO janela", e); }
+  return r;
+};
+
+/* ---------- cartões ---------- */
+function pOLinhaId(el){
+  const row=el.closest(".tf-li2,.tc-it,.kb-card"); if(!row) return "";
+  if(row.dataset.id) return row.dataset.id;
+  const x=row.querySelector('[data-act="tfEdit2"][data-id]'); return x ? x.dataset.id : "";
+}
+function pOFecharPop(){ document.querySelectorAll(".pO-pop").forEach(x=>x.remove()); }
+function pOAbrirPop(alvo, html){
+  pOFecharPop();
+  const r=alvo.getBoundingClientRect(); const p=document.createElement("div"); p.className="pO-pop"; p.innerHTML=html;
+  p.style.top=(window.scrollY+r.bottom+4)+"px"; p.style.left=Math.max(8, Math.min(window.scrollX+r.left, window.scrollX+document.documentElement.clientWidth-240))+"px";
+  document.body.appendChild(p);
+}
+function pODataPop(alvo, id){
+  pOAbrirPop(alvo, `<div class="pO-pop-t">Fazer em</div>${PO_ATALHOS.map(([k,n])=>`<button type="button" class="pO-it" data-po-set="data" data-v="${k}" data-id="${id}">${n}</button>`).join("")}<label class="pO-it pO-dt"><input type="date" class="inp" data-po-set="dataLivre" data-id="${id}"></label>`);
+}
+function pOPessoasPop(alvo, id){
+  const t=tfAll().find(x=>x.id===id); if(!t) return;
+  const R=tfResps(t);
+  pOAbrirPop(alvo, `<div class="pO-pop-t">Quem faz</div>${PM_PESSOAS.map(n=>`<label class="pO-it"><input type="checkbox" data-po-p="${n}" ${R.includes(n)?"checked":""}> ${n}</label>`).join("")}<button type="button" class="btn sm primary" data-po-set="pessoas" data-id="${id}" style="margin-top:6px">Aplicar</button>`);
+}
+function pOAplicarData(id, iso, como){
+  const t=tfAll().find(x=>x.id===id); if(!t || !iso) return;
+  snap(); t.dataComp=iso;
+  logA("mudou o fazer em de “"+String(t.txt||"").slice(0,80)+"” para "+fmtIso(iso)+(como?" ("+como+")":""));
+  save(); render(); toast("Fazer em "+fmtIso(iso)+".", ()=>{ undo(); render(); });
+}
+document.addEventListener("click", e=>{
+  const pop=e.target.closest && e.target.closest(".pO-pop");
+  if(pop){
+    const b=e.target.closest("[data-po-set]"); if(!b || b.tagName==="INPUT") return;
+    const id=b.dataset.id;
+    if(b.dataset.poSet==="data"){ pOFecharPop(); pOAplicarData(id, pODataAtalho(b.dataset.v), b.textContent.trim()); }
+    if(b.dataset.poSet==="pessoas"){
+      const L=[...pop.querySelectorAll("[data-po-p]:checked")].map(x=>x.dataset.poP); if(!L.length){ toast("Marque pelo menos uma pessoa."); return; }
+      const t=tfAll().find(x=>x.id===id); if(!t) return;
+      pOFecharPop(); snap();
+      const ord = t.resp && L.includes(t.resp) ? [t.resp].concat(L.filter(x=>x!==t.resp)) : L;
+      t.resp=ord[0]; if(ord.length>1) t.resps=ord; else delete t.resps;
+      logA("trocou quem faz “"+String(t.txt||"").slice(0,80)+"”: "+ord.join(", "));
+      save(); render(); toast("Quem faz: "+ord.join(", ")+".", ()=>{ undo(); render(); });
+    }
+    return;
+  }
+  if(!document.querySelector("#content.pO-tf")) { pOFecharPop(); return; }
+  const q=e.target.closest && e.target.closest("#content .pO-q");
+  if(q){ e.preventDefault(); e.stopPropagation();
+    const id=q.dataset.id; const t=tfAll().find(x=>x.id===id); if(!t) return;
+    if(q.dataset.po==="amanha") pOAplicarData(id, pODataAtalho("amanha"), "Amanhã");
+    if(q.dataset.po==="passar") pOPessoasPop(q, id);
+    return;
+  }
+  const dt=e.target.closest && e.target.closest("#content.pO-tf .tf-d, #content.pO-tf .tc-dt, #content.pO-tf .kb-dates");
+  if(dt){ const id=pOLinhaId(dt); if(id){ e.preventDefault(); e.stopPropagation(); pODataPop(dt, id); return; } }
+  const av=e.target.closest && e.target.closest("#content.pO-tf .av-mini, #content.pO-tf .pM-avs");
+  if(av){ const id=pOLinhaId(av); if(id){ e.preventDefault(); e.stopPropagation(); pOPessoasPop(av, id); return; } }
+  pOFecharPop();
+}, true);
+document.addEventListener("change", e=>{
+  const i=e.target; if(!i || i.dataset.poSet!=="dataLivre" || !i.value) return;
+  const id=i.dataset.id; pOFecharPop(); pOAplicarData(id, i.value, "data escolhida");
+});
+function pOCartoes(){
+  const c=document.getElementById("content"); if(!c) return;
+  c.classList.toggle("pO-tf", ui.view==="tarefas");
+  if(ui.view!=="tarefas") return;
+  c.querySelectorAll(".pI-acts").forEach(a=>{
+    if(a.querySelector(".pO-q")) return;
+    const ed=a.querySelector('[data-pi="editar"]'); if(!ed) return; const id=ed.dataset.id;
+    const t=tfAll().find(x=>x.id===id); if(!t || t.done) return;
+    ed.insertAdjacentHTML("beforebegin", `<button type="button" class="pO-q" data-po="amanha" data-id="${id}" title="Fazer amanhã">Amanhã</button><button type="button" class="pO-q" data-po="passar" data-id="${id}" title="Trocar quem faz">Passar</button>`);
+  });
+  c.querySelectorAll(".tf-d, .tc-dt, .kb-dates").forEach(x=>{ if(!x.title) x.title="Clique para mudar o fazer em"; });
+}
+const pORenderBase = render;
+render = function(){
+  const r=pORenderBase.apply(this, arguments);
+  try{ pOCartoes(); }catch(e){ console.warn("pO cartões", e); }
+  return r;
+};
+(function(){ const st=document.createElement("style"); st.id="pOcss"; st.textContent=`
+#modalRoot .pO-pessoas .pM-ck{border:1px solid var(--line);border-radius:99px;padding:4px 12px;cursor:pointer;user-select:none}
+#modalRoot .pO-pessoas .pM-ck input{position:absolute;opacity:0;pointer-events:none}
+#modalRoot .pO-pessoas .pM-ck:has(input:checked){background:var(--accent-soft,rgba(13,92,99,.12));border-color:var(--accent,#0d5c63);color:var(--accent,#0d5c63);font-weight:600}
+#modalRoot .pO-pessoas .pM-ck:has(input:focus-visible){outline:2px solid var(--accent,#0d5c63);outline-offset:2px}
+.pO-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.pO-chip{font:inherit;font-size:12px;border:1px solid var(--line);background:transparent;border-radius:6px;padding:3px 8px;cursor:pointer;color:var(--fg)}
+.pO-chip:hover,.pO-chip.on{border-color:var(--accent,#0d5c63);color:var(--accent,#0d5c63)}
+.pO-liga-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.pO-liga-g>.df{margin:0}
+.pO-mais{border-top:1px solid var(--line);padding-top:8px}.pO-mais>summary{cursor:pointer;font-size:14px;font-weight:600}.pO-mais>summary .muted{font-weight:400;font-size:12.5px}
+.pO-mais-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:8px}.pO-mais-g>.df.cb-span,.pO-mais-g>.df:has(textarea){grid-column:1/-1}
+.pO-aj{border:2px solid var(--accent,#0d5c63);border-radius:8px;padding:10px 12px;margin-top:6px}
+.pO-aj-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.pO-tag{font-size:11px;padding:2px 8px;border-radius:99px;background:var(--accent-soft,rgba(13,92,99,.12));color:var(--accent,#0d5c63)}
+.pO-aj-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 12px}.pO-aj-g label{display:flex;flex-direction:column;gap:3px;font-size:12.5px;color:var(--muted)}.pO-span{grid-column:1/-1;margin:0;font-size:12.5px}
+.pO-aj-n{display:flex;flex-direction:column;gap:6px;margin-top:10px;font-size:12.5px}.pO-nota{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:6px;align-items:start}.pO-nota textarea{min-height:44px}.pO-nota small{grid-column:1/-1}
+.pO-aj>small{display:block;margin-top:8px;font-size:12px}
+.pO-q{font:inherit;font-size:12px;border:1px solid var(--line);background:transparent;border-radius:6px;padding:2px 8px;cursor:pointer;color:var(--fg)}
+.pO-q:hover{border-color:var(--accent,#0d5c63);color:var(--accent,#0d5c63)}
+@media (hover:hover){ #content.pO-tf .tf-li2 .pI-acts,#content.pO-tf .tc-it .pI-acts,#content.pO-tf .kb-card .pI-acts{display:none}
+  #content.pO-tf .tf-li2:hover .pI-acts,#content.pO-tf .tc-it:hover .pI-acts,#content.pO-tf .kb-card:hover .pI-acts,#content.pO-tf .tf-li2:focus-within .pI-acts,#content.pO-tf .tc-it:focus-within .pI-acts,#content.pO-tf .kb-card:focus-within .pI-acts{display:inline-flex} }
+#content.pO-tf .tf-d,#content.pO-tf .tc-dt,#content.pO-tf .kb-dates,#content.pO-tf .av-mini,#content.pO-tf .pM-avs{cursor:pointer}
+.pO-pop{position:absolute;z-index:2000;min-width:200px;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.14);padding:6px;display:flex;flex-direction:column;gap:2px}
+.pO-pop-t{font-size:12px;color:var(--muted);padding:4px 8px}
+.pO-it{font:inherit;font-size:14px;text-align:left;background:transparent;border:0;border-radius:6px;padding:7px 10px;cursor:pointer;color:var(--fg);display:flex;gap:8px;align-items:center}
+.pO-it:hover{background:var(--surface-2)}.pO-dt .inp{width:100%}
+@media (max-width:640px){ .pO-liga-g,.pO-mais-g,.pO-aj-g{grid-template-columns:minmax(0,1fr)} .pO-nota{grid-template-columns:minmax(0,1fr)} }
+`; document.head.appendChild(st); })();
+/* ================= fim do Pacote O · TAREFAS MAIS FÁCEIS ================= */
 /* ================= INÍCIO ================= */
 render();
 updUndo();
