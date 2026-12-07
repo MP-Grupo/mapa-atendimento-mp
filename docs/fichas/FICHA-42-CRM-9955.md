@@ -1,6 +1,6 @@
 # Ficha 42 · CRM WhatsApp 9955 no Mapa (evolução do Pacote 18)
 
-Ramo: `pacote-42-crm-9955` (sai do `main` `e5b43de`). Só o `index.html`. **Nada publicado; nada gravado no banco.**
+Ramo: `pacote-42-crm-9955`. Só o `index.html`. **Publicada em 07/12/2026 às 19h22, merge `11a5590`.** Cópia antes: `2026-12-07-1915.json`. Teste com a cópia real: 53 seções antes e depois, sem erro. Desfazer: `git revert -m 1 11a5590`.
 Origem: Ficha 42 v2 do cofre (`0 - CEREBRO/04 - PROJETOS/FICHA-42-CRM-9955-NO-MAPA-v2.md`), aprovada no chat em 07/12/2026.
 
 ## O que muda (só para o Gabriel; Ellen, Alan e Evaldo não veem)
