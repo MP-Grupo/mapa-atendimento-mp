@@ -22494,6 +22494,538 @@ tfModal2 = function(t, pre){
   return r;
 };
 /* ================= fim do Pacote R · TELA TAREFAS ARRUMADA ================= */
+/* ================= Pacote 87 · PASSAR AO JURÍDICO: LIBERAÇÃO POR DECISÃO, CONFIRMAÇÃO EM VERMELHO E MENSAGEM PRONTA (Rodada E, item 14, 01/12/2026, modo teste) =================
+   1) A Ellen aperta "Passar ao jurídico" com item faltando: em vez de só o aviso "só o Gabriel libera", o Mapa cria a
+      decisão DP# nas Decisões de hoje do Gabriel ("liberar mesmo assim?": a) liberar, escrevendo o motivo na obs;
+      b) esperar completar). Se ele responde "liberar", o Mapa faz a passagem na hora, com o motivo dele registrado
+      (regra do Pacote 50: só o Gabriel libera, com motivo), avisa quem recebe e a Ellen.
+   2) Quem recebe confirma que assumiu em até 1 dia útil (Pacote 50); sem confirmação, o alerta aparece em vermelho na
+      Central de controle.
+   3) A mensagem "O jurídico vai conduzir o seu caso" (Pacote 78) fica pronta para a Ellen: cartão "Avisar o cliente da
+      passagem" na Hoje dela (clássica e bloco 16h30), com Copiar, WhatsApp e "Avisei" (campo novo avisouCliente em
+      passagem). Nada grava sozinho fora da resposta do Gabriel. */
+const p87PassarBase = p41Passar;
+p41Passar = function(c){
+  c=csGet(c.id)||c;
+  try{
+    const falta=p41Falta(c); const master=(typeof p50Master==="function")?p50Master():false;
+    if(falta.length && !master && typeof p77Lista==="function"){
+      if((c.perguntas||[]).some(q=>q.tipo==="passagem" && q.status==="pendente")){ toast("O pedido de liberação já está com o Gabriel."); return false; }
+      snap(); const eu=ui.me||"?"; const agora=Date.now();
+      const q={id:uid(), t:agora, dia:isoDia(), de:eu, para:"Gabriel", codigo:p77Codigo("Passagem"), texto:"Passar ao jurídico com item faltando ("+falta.join(", ")+")? Liberar mesmo assim?", opcoes:[{id:"a",txt:"liberar mesmo assim (escreva o motivo na obs)"},{id:"b",txt:"esperar completar o pacote"}], status:"pendente", resposta:"", respPor:"", respEm:0, tipo:"passagem", conduz:(typeof p41Conduz==="function")?p41Conduz(c):""};
+      p77Lista(c).push(q);
+      if(!Array.isArray(c.registros)) c.registros=[];
+      c.registros.push({id:uid(), t:agora, quem:eu, txt:q.codigo+" · pedido de liberação da passagem ao jurídico: "+q.texto, tipoAnd:"andamento", data:isoDia(), link:"", ve:"todos"});
+      pnAll().push({id:uid(), t:agora, quem:eu, pagina:"hoje", cliente:"", passo:"", para:"Gabriel", texto:q.codigo+" · "+String(c.titulo||"").slice(0,50)+"\n"+q.texto, cor:"azul", feito:false, feitoPor:"", feitoEm:0, pessoa:c.pessoa||"", lidoPor:[], solto:false, x:0, y:0, min:false, vis:["Gabriel"], caso:c.id});
+      logA("pediu ao Gabriel a liberação "+q.codigo+" da passagem ao jurídico de “"+(c.titulo||"")+"”");
+      save(); render(); try{ closeModal(); csModalEs(c); }catch(e){}
+      toast("Pedido de liberação enviado ao Gabriel ("+q.codigo+"). Quando ele liberar, a passagem é feita e você recebe um recado.");
+      return false;
+    }
+  }catch(e){ console.warn("p87", e); }
+  return p87PassarBase.apply(this, arguments);
+};
+/* a resposta do Gabriel "liberar" faz a passagem com o motivo dele */
+if(typeof p77Responder==="function"){
+  const p87RespBase = p77Responder;
+  p77Responder = function(c, q, resposta, modo){
+    const r=p87RespBase.apply(this, arguments);
+    try{
+      if(q && q.tipo==="passagem" && modo!=="adiada" && /^opção a/i.test(String(resposta||""))){
+        const motivo=(String(resposta).split("· obs:")[1]||"liberado pelo Gabriel pela decisão "+q.codigo).trim();
+        const tmp=document.createElement("input"); tmp.type="hidden"; tmp.id="p50Motivo"; tmp.value=motivo; document.body.appendChild(tmp);
+        let ok=false; try{ ok=p41Passar(c)!==false; } finally { tmp.remove(); }
+        if(ok && q.de){ pnAll().push({id:uid(), t:Date.now(), quem:ui.me||"Gabriel", pagina:"hoje", cliente:"", passo:"", para:q.de, texto:q.codigo+" · passagem ao jurídico liberada e feita: "+String(c.titulo||"").slice(0,50)+"\nMotivo: "+motivo, cor:"verde", feito:false, feitoPor:"", feitoEm:0, pessoa:c.pessoa||"", lidoPor:[], solto:false, x:0, y:0, min:false, vis:[q.de], caso:c.id}); save(); render(); toast("Passagem liberada e feita; "+q.de+" foi avisada."); }
+      }
+    }catch(e){ console.warn("p87 resp", e); }
+    return r;
+  };
+}
+/* Central: caso recebido e não confirmado em vermelho */
+if(typeof p49Alertas==="function"){
+  const p87AlBase = p49Alertas;
+  p49Alertas = function(){ let h=p87AlBase.apply(this, arguments); try{ h=h.split("Caso recebido e não confirmado").join('<span class="p87-vermelho">Caso recebido e não confirmado</span>'); }catch(e){} return h; };
+}
+/* mensagem pronta para a Ellen: avisar o cliente da passagem */
+function p87Pendentes(){ return csAll().filter(c=>c.passagem && c.passagem.em && !(c.passagem.avisouCliente) && !csFim(c)).sort((a,b)=>String(b.passagem.em).localeCompare(String(a.passagem.em))); }
+function p87MsgId(){ try{ const m=p78Todas().find(x=>/jur[ií]dico vai conduzir/i.test(x.titulo||"")); return m?m.id:""; }catch(e){ return ""; } }
+function p87Html(){
+  const L=p87Pendentes(); const mid=p87MsgId(); if(!L.length) return "";
+  return `<div class="hj-cd" id="p87Card"><div class="hj-n">Avisar o cliente: o jurídico vai conduzir<span class="hj-grow"></span><span>${L.length} para avisar</span></div><ul class="hj-lista" style="margin-top:4px">${L.slice(0,8).map(c=>{ const tel=(typeof p78Tel==="function")?p78Tel(c):""; const quem=(c.passagem&&c.passagem.conduz)||c.respJur||""; return `<li><span class="hj-h">${esc(fmtIso(c.passagem.em))}</span><span class="hj-x">${esc((typeof p60Titulo==="function")?p60Titulo(c,c.titulo):c.titulo)}${esNome(c)?` <span class="hj-mu">· ${esc(esPrimeiro(c))}</span>`:""}${quem?` <span class="hj-mu">· conduz: ${esc(quem)}</span>`:""}</span><span class="p36-acts">${mid?`<button class="hj-l" data-p78="copiar" data-id="${esc(mid)}" data-c="${c.id}">Copiar</button>${tel?`<button class="hj-l" data-p78="wa" data-id="${esc(mid)}" data-c="${c.id}">WhatsApp</button>`:""}`:""}<button class="hj-l" data-p87="avisei" data-id="${c.id}">Avisei</button><button class="hj-l" data-act="csAbrir" data-id="${c.id}">Abrir</button></span></li>`; }).join("")}</ul></div>`;
+}
+document.addEventListener("click", e=>{ const b=e.target.closest && e.target.closest('[data-p87="avisei"]'); if(!b) return; e.preventDefault(); e.stopPropagation(); const c=csGet(b.dataset.id); if(!c || !c.passagem) return; snap(); c.passagem.avisouCliente={em:isoDia(), quem:ui.me||"?"}; if(!Array.isArray(c.registros)) c.registros=[]; c.registros.push({id:uid(), t:Date.now(), quem:ui.me||"?", txt:"Cliente avisado de que o jurídico vai conduzir o caso", tipoAnd:"andamento", data:isoDia(), link:"", ve:"todos"}); logA("avisou o cliente da passagem ao jurídico em “"+(c.titulo||"")+"”"); save(); render(); toast("Marcado como avisado."); }, true);
+if(typeof hjeDurante==="function"){
+  const p87HjeBase = hjeDurante;
+  hjeDurante = function(){ let h=p87HjeBase.apply(this, arguments); try{ const card=p87Html(); const m=`<div class="hj-cd"><div class="hj-n">Agenda do Gabriel</div>`; if(card && h.indexOf(m)>=0 && h.indexOf('id="p87Card"')<0) h=h.replace(m, card+m); }catch(e){} return h; };
+}
+if(typeof p76Bloco==="function"){
+  const p87BlocoBase = p76Bloco;
+  p76Bloco = function(i, cards, T){ const el=p87BlocoBase.apply(this, arguments); try{ if(P76_BLOCOS[i] && P76_BLOCOS[i].id==="passagem"){ const k=cards.findIndex(c=>c.id==="p87Card"); if(k>=0){ const card=cards.splice(k,1)[0]; card.classList.add("p76-mov"); el.querySelector(".p76-body").insertAdjacentElement("afterbegin", card); } } }catch(e){} return el; };
+}
+(function(){ const st=document.createElement("style"); st.id="p87css"; st.textContent=`
+.p87-vermelho{color:var(--danger);font-weight:600}
+`; document.head.appendChild(st); })();
+/* ================= fim do Pacote 87 · PASSAR AO JURÍDICO ================= */
+/* ================= Pacote 88 · STATUS AO CLIENTE: CASOS SEM STATUS HÁ 30 DIAS (Rodada E, item 15, 01/12/2026, modo teste) =================
+   Lista dos casos ativos sem nenhum registro visível ao cliente há 30 dias ou mais, com o Texto de status (Pacote 57) já
+   montado: cartão "Status ao cliente" na Hoje da Ellen (todos os casos; Hoje clássica e bloco 11h Lembretes) e na Hoje
+   do Gabriel e do Alan (só os casos que cada um conduz). Botões: Copiar status, WhatsApp (link com o texto; quem envia
+   é a pessoa) e "Enviei" (campo novo statusEm no caso + registro no histórico, que zera a contagem). Nada grava sozinho. */
+function p88Ultimo(c){ let t=0; (Array.isArray(c.registros)?c.registros:[]).forEach(r=>{ if(r && (!r.ve || r.ve==="todos") && Number(r.t)>t) t=Number(r.t); }); if(Number(c.statusEm)>t) t=Number(c.statusEm); return t || Number(c.movidoEm) || Number(c.t) || 0; }
+function p88Lista(so){ return csAll().filter(c=>!csFim(c) && !c.soWhats && (!so || c.respJur===so || c.resp===so || (c.passagem&&c.passagem.conduz===so))).map(c=>({c, dias:Math.floor((Date.now()-p88Ultimo(c))/864e5)})).filter(x=>x.dias>=30).sort((a,b)=>b.dias-a.dias); }
+function p88Texto(c){ try{ return p57Status(c); }catch(e){ return ""; } }
+function p88Html(so){
+  const L=p88Lista(so); if(!L.length) return "";
+  return `<div class="hj-cd" id="p88Card"><div class="hj-n">Status ao cliente · sem novidade há 30 dias<span class="hj-grow"></span><span>${L.length} caso${L.length>1?"s":""}</span></div><ul class="hj-lista" style="margin-top:4px">${L.slice(0,10).map(x=>{ const c=x.c; const tel=(typeof p78Tel==="function")?p78Tel(c):""; return `<li><span class="hj-h">${x.dias}d</span><span class="hj-x">${esc((typeof p60Titulo==="function")?p60Titulo(c,c.titulo):c.titulo)}${esNome(c)?` <span class="hj-mu">· ${esc(esPrimeiro(c))}</span>`:""} <span class="hj-mu">· ${esc(csColNome(c))}</span></span><span class="p36-acts"><button class="hj-l" data-p88="copiar" data-id="${c.id}">Copiar status</button>${tel?`<button class="hj-l" data-p88="wa" data-id="${c.id}">WhatsApp</button>`:""}<button class="hj-l" data-p88="enviei" data-id="${c.id}">Enviei</button><button class="hj-l" data-act="csAbrir" data-id="${c.id}">Abrir</button></span></li>`; }).join("")}</ul>${L.length>10?`<div class="hj-mu">+ ${L.length-10} casos</div>`:""}</div>`;
+}
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest("[data-p88]"); if(!b) return;
+  e.preventDefault(); e.stopPropagation();
+  const c=csGet(b.dataset.id); if(!c) return; const k=b.dataset.p88;
+  if(k==="copiar"){ const t=p88Texto(c); if(!t){ toast("Não consegui montar o status."); return; } copyText(t, "Status copiado."); logA("copiou o Texto de status de “"+(c.titulo||"")+"”"); save(); return; }
+  if(k==="wa"){ const t=p88Texto(c); const tel=(typeof p78Tel==="function")?p78Tel(c):""; if(!t||!tel){ toast("Sem telefone na ficha."); return; } const num=(typeof agWa==="function")?agWa(tel):(tel.length<=11?"55"+tel:tel); window.open("https://wa.me/"+num+"?text="+encodeURIComponent(t), "_blank", "noopener"); logA("abriu no WhatsApp o status de “"+(c.titulo||"")+"”"); save(); toast("WhatsApp aberto. Depois de enviar, clique em Enviei."); return; }
+  if(k==="enviei"){ snap(); c.statusEm=Date.now(); if(!Array.isArray(c.registros)) c.registros=[]; c.registros.push({id:uid(), t:Date.now(), quem:ui.me||"?", txt:"Status enviado ao cliente", tipoAnd:"andamento", data:isoDia(), link:"", ve:"todos"}); logA("enviou o status ao cliente de “"+(c.titulo||"")+"”"); save(); render(); toast("Registrado. A contagem dos 30 dias recomeça."); return; }
+}, true);
+if(typeof hjeDurante==="function"){
+  const p88HjeBase = hjeDurante;
+  hjeDurante = function(){ let h=p88HjeBase.apply(this, arguments); try{ const card=p88Html(""); const m=`<div class="hj-cd"><div class="hj-n">Agenda do Gabriel</div>`; if(card && h.indexOf(m)>=0 && h.indexOf('id="p88Card"')<0) h=h.replace(m, card+m); }catch(e){} return h; };
+}
+if(typeof p76Bloco==="function"){
+  const p88BlocoBase = p76Bloco;
+  p76Bloco = function(i, cards, T){ const el=p88BlocoBase.apply(this, arguments); try{ if(P76_BLOCOS[i] && P76_BLOCOS[i].id==="lembretes"){ const k=cards.findIndex(c=>c.id==="p88Card"); if(k>=0){ const card=cards.splice(k,1)[0]; card.classList.add("p76-mov"); el.querySelector(".p76-body").appendChild(card); } } }catch(e){} return el; };
+}
+/* Gabriel e Alan: só os casos que cada um conduz, no alto da Hoje */
+const p88RenderBase = render;
+render = function(){
+  const r=p88RenderBase.apply(this, arguments);
+  try{ if(ui.view==="dia" && ui.hj && (ui.hj.aba||"")==="dia" && (ui.me==="Gabriel" || ui.me==="Alan" || ui.me==="Evaldo") && !document.getElementById("p88Card")){ const h=p88Html(ui.me); if(h){ const ref=document.getElementById("p85Aud") || document.querySelector("#content .hj-wrap > .hj-sub, #content .hj-wrap .p60-cab.hj-sub"); if(ref) ref.insertAdjacentHTML("afterend", h); } } }catch(e){}
+  return r;
+};
+/* ================= fim do Pacote 88 · STATUS AO CLIENTE ================= */
+/* ================= Pacote 90 · ENCERRAMENTO DO CASO: LISTA DE CONFERÊNCIA E PEDIDO DE INDICAÇÃO (Rodada E, item 17, 01/12/2026, modo teste) =================
+   Quando o caso está numa etapa final (Concluído ou Não fechou) ou é movido para ela, o caso aberto mostra a "Lista de
+   encerramento": honorários finais acertados · valores repassados ao cliente · originais devolvidos · pasta arquivada ·
+   prazos zerados (esta última conferida pelo Mapa: nenhum prazo aberto ligado ao caso). Cada item marcado grava quem e
+   quando (campo novo "encerramento" no caso). Ao marcar o último, nasce a tarefa para a Ellen "Pedir indicação, avaliação
+   ou feedback" (+10 dias úteis) e aparece o campo "Feedback do cliente": o que ela registrar vai para o histórico do
+   cliente (ficha da pessoa, Pacote 28) e para o caso, e conclui a tarefa. Nada grava sozinho fora desses cliques. */
+const P90_ITENS=[["honorarios","Honorários finais acertados"],["repasse","Valores repassados ao cliente (ou nada a repassar)"],["originais","Documentos originais devolvidos"],["pasta","Pasta arquivada (05 Encerrado)"],["prazos","Prazos zerados (nenhum prazo aberto ligado ao caso)"]];
+function p90Final(c){ try{ if(csFim(c)) return true; const col=esColDe(c); return !!(col && (col.fim || /conclu|não fechou|nao fechou/i.test(col.nome||""))); }catch(e){ return false; } }
+function p90PrazosAbertos(c){ return pzAll().filter(p=>!p.done && (p.casoId===c.id)); }
+function p90Enc(c){ if(!c.encerramento || typeof c.encerramento!=="object") c.encerramento={itens:{}}; if(!c.encerramento.itens) c.encerramento.itens={}; return c.encerramento; }
+function p90Completo(c){ const E=p90Enc(c); return P90_ITENS.every(([k])=>k==="prazos" ? (!!E.itens.prazos || !p90PrazosAbertos(c).length) : !!E.itens[k]); }
+function p90Html(c){
+  const E=p90Enc(c); const ab=p90PrazosAbertos(c); const completo=p90Completo(c); const fb=(E.feedback||null);
+  return `<div class="cb-sec p90-sec" id="p90Sec"><h4 style="margin:0 0 6px">Lista de encerramento ${completo?`<span class="p90-ok">completa${E.em?" · "+esc(fmtIso(E.em)):""}</span>`:`<span class="muted" style="font-weight:400">· confira os 5 itens antes de arquivar</span>`}</h4>
+    <ul class="p90-lista">${P90_ITENS.map(([k,n])=>{ const v=E.itens[k]; const auto=(k==="prazos" && !ab.length); return `<li><label class="check"><input type="checkbox" data-p90="item" data-id="${c.id}" data-k="${k}" ${v||auto?"checked":""} ${auto?"disabled":""}> ${esc(n)}</label>${v?`<small class="muted">${esc(v.quem||"")} · ${esc(fmtIso(v.em||""))}</small>`:auto?`<small class="muted">conferido pelo Mapa</small>`:(k==="prazos"?`<small class="p90-aviso">${ab.length} prazo${ab.length>1?"s":""} aberto${ab.length>1?"s":""} ligado${ab.length>1?"s":""} ao caso</small>`:"")}</li>`; }).join("")}</ul>
+    ${completo?`<div class="p90-fb"><b>Feedback do cliente</b>${fb?`<div class="muted" style="margin-top:4px">${esc(fb.txt||"")} <small>· ${esc(fb.quem||"")} ${esc(fmtIso(fb.em||""))}</small></div>`:`<div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap"><input class="inp" id="p90Fb" placeholder="Indicação, avaliação ou feedback que o cliente deu" style="flex:1 1 240px"><button class="btn sm primary" data-p90="fb" data-id="${c.id}">Registrar no histórico do cliente</button></div><div class="muted" style="font-size:12px;margin-top:4px">A tarefa "Pedir indicação, avaliação ou feedback" foi criada para a Ellen (+10 dias úteis).</div>`}</div>`:""}</div>`;
+}
+function p90Montar(c){
+  const root=$("#modalRoot .modal"); if(!root || root.querySelector("#p90Sec") || !p90Final(c)) return;
+  const ref=root.querySelector("#p57Sec") || root.querySelector(".cb-form"); if(!ref) return;
+  ref.insertAdjacentHTML("beforebegin", p90Html(c));
+}
+const p90ModalBase = csModal;
+csModal = function(c, pre){ p90ModalBase.apply(this, arguments); try{ if(c && c.id) p90Montar(csGet(c.id)||c); }catch(e){ console.warn("p90", e); } };
+document.addEventListener("change", e=>{
+  const t=e.target; if(!t || !t.matches || !t.matches('input[data-p90="item"]')) return;
+  const c=csGet(t.dataset.id); if(!c) return; const k=t.dataset.k; snap(); const E=p90Enc(c);
+  if(t.checked) E.itens[k]={quem:ui.me||"?", em:isoDia()}; else delete E.itens[k];
+  logA((t.checked?"marcou":"desmarcou")+" “"+(P90_ITENS.find(x=>x[0]===k)||["",""])[1]+"” no encerramento de “"+(c.titulo||"")+"”");
+  if(p90Completo(c) && !E.em){
+    E.em=isoDia(); E.quem=ui.me||"?";
+    /* Ficha 41 (06/12): as tarefas de encerramento nascem quando a Ellen diz se o resultado foi bom (bloco da Mesa) */
+    if(!Array.isArray(c.registros)) c.registros=[];
+    c.registros.push({id:uid(), t:Date.now(), quem:ui.me||"?", txt:"Lista de encerramento completa (honorários, repasse, originais, pasta, prazos)", tipoAnd:"andamento", data:isoDia(), link:"", ve:"todos"});
+    toast("Encerramento conferido. Agora diga se o resultado foi bom para o cliente: o Mapa prepara as mensagens certas.");
+  }
+  save(); try{ closeModal(); csModalEs(c); }catch(x){ render(); }
+});
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest('[data-p90="fb"]'); if(!b) return;
+  e.preventDefault(); e.stopPropagation();
+  const c=csGet(b.dataset.id); if(!c) return; const txt=(($("#p90Fb")||{}).value||"").trim(); if(!txt){ toast("Escreva o que o cliente disse."); return; }
+  snap(); const E=p90Enc(c); E.feedback={txt, quem:ui.me||"?", em:isoDia()};
+  const p=c.pessoa?psGet(c.pessoa):null; if(p){ if(!Array.isArray(p.hist)) p.hist=[]; p.hist.push({id:uid(), t:Date.now(), quem:ui.me||"?", data:isoDia(), tipo:"Feedback", txt:"Encerramento de “"+(c.titulo||"")+"”: "+txt}); }
+  if(!Array.isArray(c.registros)) c.registros=[];
+  c.registros.push({id:uid(), t:Date.now(), quem:ui.me||"?", txt:"Feedback do cliente registrado: "+txt, tipoAnd:"andamento", data:isoDia(), link:"", ve:"todos"});
+  tfAll().filter(x=>x.caso===c.id && x.origem==="p90-feedback" && !x.done).forEach(x=>{ x.done=true; x.status="concluida"; x.doneEm=Date.now(); x.doneBy=ui.me||"?"; });
+  logA("registrou o feedback do cliente no encerramento de “"+(c.titulo||"")+"”");
+  save(); try{ closeModal(); csModalEs(c); }catch(x){ render(); }
+  toast("Registrado no histórico do cliente e no caso.");
+}, true);
+/* ao mover para a etapa final: lembrete da lista */
+const p90MoverBase = esMover;
+esMover = function(c, destId){ const antes=c&&c.coluna; const r=p90MoverBase.apply(this, arguments); try{ const c2=csGet(c.id)||c; if(c2 && c2.coluna!==antes && p90Final(c2) && !p90Completo(c2)) toast("Caso na etapa final: abra o caso e confira a lista de encerramento (5 itens)."); }catch(e){} return r; };
+(function(){ const st=document.createElement("style"); st.id="p90css"; st.textContent=`
+.p90-lista{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}.p90-lista li{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.p90-ok{font-size:12px;font-weight:500;color:var(--accent)}.p90-aviso{color:var(--danger)}
+.p90-fb{margin-top:10px;padding:8px 10px;border:1px dashed var(--line);border-radius:8px;font-size:13px}
+`; document.head.appendChild(st); })();
+/* ================= fim do Pacote 90 · ENCERRAMENTO DO CASO ================= */
+/* ================= Pacote 91 · COBRANÇAS: REGISTRAR CONTATO COM O DEVEDOR EM 1 CLIQUE (Rodada E, item 18, 01/12/2026, modo teste) =================
+   Na cobrança aberta (agrupada por credor, uma cobrança por devedor), a seção "Contato e andamento" ganha os botões de um
+   clique: canal (WhatsApp · Ligação · E-mail · Presencial) e resultado (Sem resposta · Prometeu pagar · Negociando ·
+   Recusou · Pagou). Clicar num resultado registra o contato com a data de hoje, o canal escolhido e quem registrou
+   (campo novo "contatos" na cobrança) e também a linha de sempre no histórico. A lista dos últimos contatos aparece
+   logo abaixo, e o cartão do credor mostra a data do último contato de cada devedor. Nada grava sozinho. */
+const P91_CANAIS=[["whats","WhatsApp"],["lig","Ligação"],["email","E-mail"],["pres","Presencial"]];
+const P91_RES=[["sem","Sem resposta"],["prometeu","Prometeu pagar"],["negociando","Negociando"],["recusou","Recusou"],["pagou","Pagou"]];
+ui.p91 = ui.p91 || {canal:"whats"};
+function p91Nome(lista, k){ return (lista.find(x=>x[0]===k)||["",k])[1]; }
+function p91Contatos(c){ if(!Array.isArray(c.contatos)) c.contatos=[]; return c.contatos; }
+function p91Html(c){
+  const L=p91Contatos(c).slice().sort((a,b)=>(b.t||0)-(a.t||0)).slice(0,5);
+  return `<div class="p91-box" id="p91Box"><div class="muted" style="font-size:12px">Registrar contato em 1 clique: escolha o canal e clique no resultado.</div>
+    <div class="p91-row"><span class="muted">Canal</span>${P91_CANAIS.map(([k,n])=>`<button type="button" class="btn sm${ui.p91.canal===k?" primary":""}" data-p91="canal" data-k="${k}">${esc(n)}</button>`).join("")}</div>
+    <div class="p91-row"><span class="muted">Resultado</span>${P91_RES.map(([k,n])=>`<button type="button" class="btn sm" data-p91="res" data-id="${c.id}" data-k="${k}">${esc(n)}</button>`).join("")}</div>
+    ${L.length?`<ul class="p91-lista">${L.map(x=>`<li><span class="muted">${esc(fmtIso(x.data||""))}</span> ${esc(p91Nome(P91_CANAIS,x.canal))} · <b>${esc(p91Nome(P91_RES,x.resultado))}</b> <span class="muted">· ${esc(x.quem||"")}</span></li>`).join("")}</ul>`:""}</div>`;
+}
+const p91VerBase = cbVer;
+cbVer = function(id){
+  const r=p91VerBase.apply(this, arguments);
+  try{ const c=cbGet(id); const root=$("#modalRoot .modal"); if(!c || !root || root.querySelector("#p91Box")) return r; const h4=[...root.querySelectorAll("h4")].find(x=>/Contato e andamento/.test(x.textContent)); if(h4) h4.insertAdjacentHTML("afterend", p91Html(c)); }catch(e){ console.warn("p91", e); }
+  return r;
+};
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest("[data-p91]"); if(!b) return;
+  e.preventDefault(); e.stopPropagation();
+  if(b.dataset.p91==="canal"){ ui.p91.canal=b.dataset.k; const box=$("#p91Box"); if(box) box.querySelectorAll('[data-p91="canal"]').forEach(x=>x.classList.toggle("primary", x.dataset.k===ui.p91.canal)); return; }
+  if(b.dataset.p91==="res"){
+    const c=cbGet(b.dataset.id); if(!c) return; snap();
+    const k=b.dataset.k; const canal=ui.p91.canal||"whats";
+    p91Contatos(c).push({id:uid(), t:Date.now(), data:isoDia(), canal, resultado:k, quem:ui.me||"?"});
+    cbHist(c, "Contato por "+p91Nome(P91_CANAIS,canal)+": "+p91Nome(P91_RES,k));
+    logA("registrou contato com o devedor ("+p91Nome(P91_CANAIS,canal)+" · "+p91Nome(P91_RES,k)+") na cobrança de "+(c.credor||""));
+    save(); render(); try{ cbVer(c.id); }catch(x){}
+    toast("Contato registrado: "+p91Nome(P91_CANAIS,canal)+" · "+p91Nome(P91_RES,k)+".");
+  }
+}, true);
+/* cartão do credor: último contato por devedor */
+function p91Ultimo(c){ const L=p91Contatos(c); if(!L.length) return null; return L.slice().sort((a,b)=>(b.t||0)-(a.t||0))[0]; }
+const p91CliBase = viewCbClientes;
+viewCbClientes = function(){
+  let h=p91CliBase.apply(this, arguments);
+  try{
+    cbCredores().forEach(x=>{ const ult=x.L.map(p91Ultimo).filter(Boolean).sort((a,b)=>(b.t||0)-(a.t||0))[0]; if(!ult) return; const marca=`<span class="cb-t">${x.L.length} cobrança(s) no total</span>`; const idx=h.indexOf(`data-n="${esc(x.nome)}"`); if(idx<0) return; const j=h.indexOf(marca, idx); if(j<0) return; h=h.slice(0,j)+`<span class="cb-t">último contato ${esc(fmtIso(ult.data||""))} · ${esc(p91Nome(P91_RES,ult.resultado))}</span>`+h.slice(j); });
+  }catch(e){}
+  return h;
+};
+(function(){ const st=document.createElement("style"); st.id="p91css"; st.textContent=`
+.p91-box{margin:8px 0;padding:8px 10px;border:1px dashed var(--line);border-radius:8px;display:flex;flex-direction:column;gap:6px}
+.p91-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-size:12.5px}
+.p91-lista{list-style:none;margin:4px 0 0;padding:0;font-size:12.5px;display:flex;flex-direction:column;gap:2px}
+`; document.head.appendChild(st); })();
+/* ================= fim do Pacote 91 · COBRANÇAS: CONTATO EM 1 CLIQUE ================= */
+/* ================= Pacote 93 · CENTRAL DE CONTROLE · PAINEL DA ELLEN (Rodada E, item 20, 01/12/2026, modo teste) =================
+   Aba nova "Ellen" na Central de controle (só o Gabriel vê): atrasados dela (tarefas vencidas no nome dela), o último
+   Fechamento do dia que ela mandou (recado), quantos itens ela fez por dia nesta semana (tarefas concluídas e registros
+   nos casos) e as decisões que ela mandou e esperam resposta (DE#, DD#, DS#, DP#). Só leitura; nada grava. */
+function p93Semana(){ const d=new Date(); const w=d.getDay(); const seg=new Date(d); seg.setDate(d.getDate()-((w+6)%7)); seg.setHours(0,0,0,0); const out=[]; for(let i=0;i<7;i++){ const x=new Date(seg); x.setDate(seg.getDate()+i); if(x>d) break; out.push({iso:isoDia(x), nome:["Dom","Seg","Ter","Qua","Qui","Sex","Sáb"][x.getDay()]}); } return out; }
+function p93Painel(){
+  const eu="Ellen"; const h=isoDia();
+  const atr=tfLista().filter(t=>!t.done && t.resp===eu && cxData(t) && cxData(t)<h).sort((a,b)=>cxData(a).localeCompare(cxData(b)));
+  const fech=pnAll().filter(p=>p.quem===eu && p.para==="Gabriel" && /Fechamento do dia|Resumo do dia/i.test(p.texto||"")).sort((a,b)=>(b.t||0)-(a.t||0))[0];
+  const dias=p93Semana().map(d=>{ const f=tfLista().filter(t=>t.done && t.doneBy===eu && t.doneEm && isoDia(new Date(t.doneEm))===d.iso).length; let r=0; csAll().forEach(c=>(Array.isArray(c.registros)?c.registros:[]).forEach(x=>{ if(x && x.quem===eu && (x.data===d.iso || (x.t && isoDia(new Date(x.t))===d.iso))) r++; })); return Object.assign(d,{f,r}); });
+  const max=Math.max(1, ...dias.map(d=>d.f+d.r));
+  const dec=(typeof p77Todas==="function") ? p77Todas().filter(({q})=>q.de===eu && q.status==="pendente") : [];
+  return `<div class="p93-grid">
+    <section class="p49-sec"><h3>Atrasados da Ellen <span class="muted">· ${atr.length}</span></h3>${atr.length?`<ul class="hj-lista" style="margin:0">${atr.slice(0,12).map(t=>`<li><span class="hj-h">${esc(fmtIso(cxData(t)))}</span><span class="hj-x">${esc(t.txt||"")}${t.pessoa&&psGet(t.pessoa)?` <span class="hj-mu">· ${esc(String(psGet(t.pessoa).nome||"").trim().split(/\s+/)[0])}</span>`:""}</span>${t.caso?`<button class="hj-l" data-act="csAbrir" data-id="${t.caso}">Caso</button>`:""}</li>`).join("")}</ul>${atr.length>12?`<div class="muted">+ ${atr.length-12}</div>`:""}`:`<div class="muted">Nada atrasado no nome dela.</div>`}</section>
+    <section class="p49-sec"><h3>Último Fechamento do dia recebido</h3>${fech?`<div class="muted" style="font-size:12px">${esc(fmtT(fech.t))}</div><pre class="p93-pre">${esc(fech.texto||"")}</pre>`:`<div class="muted">Nenhum fechamento recebido ainda. Ela manda pela Hoje › Encerrar o dia.</div>`}</section>
+    <section class="p49-sec"><h3>Feitos por dia nesta semana <span class="muted">· tarefas concluídas + registros nos casos</span></h3><div class="p93-barras">${dias.map(d=>`<div class="p93-dia"><div class="p93-b" style="height:${Math.round((d.f+d.r)*64/max)+4}px" title="${d.f} tarefas · ${d.r} registros"></div><b>${d.f+d.r}</b><small>${esc(d.nome)}</small></div>`).join("")}</div></section>
+    <section class="p49-sec"><h3>Decisões que ela mandou e esperam você <span class="muted">· ${dec.length}</span></h3>${dec.length?`<ul class="hj-lista" style="margin:0">${dec.map(({c,q})=>`<li><span class="hj-h">${esc(q.codigo)}</span><span class="hj-x">${esc(String(q.texto||"").slice(0,110))} <span class="hj-mu">· ${esc(String(c.titulo||"").slice(0,40))} · desde ${esc(fmtIso(q.dia||""))}</span></span><button class="hj-l" data-act="csAbrir" data-id="${c.id}">Responder</button></li>`).join("")}</ul>`:`<div class="muted">Nenhuma pergunta esperando.</div>`}</section>
+  </div>`;
+}
+const p93ViewBase = p49View;
+p49View = function(){
+  const aba=ui.p49.aba||"semana";
+  if(aba!=="ellen"){ let h=p93ViewBase.apply(this, arguments); try{ h=h.replace('data-k="acessos">Acessos</button>', 'data-k="acessos">Acessos</button><button class="p47-tab" data-p49="aba" data-k="ellen">Ellen</button>'); }catch(e){} return h; }
+  ui.p49.aba="semana"; let h=""; try{ h=p93ViewBase.apply(this, arguments); } finally { ui.p49.aba="ellen"; }
+  try{
+    h=h.replace('data-k="acessos">Acessos</button>', 'data-k="acessos">Acessos</button><button class="p47-tab on" data-p49="aba" data-k="ellen">Ellen</button>').replace('class="p47-tab on" data-p49="aba" data-k="semana"', 'class="p47-tab" data-p49="aba" data-k="semana"');
+    const i=h.indexOf('<div class="p47-tabs">'); const j=h.indexOf('</div>', i); if(i>=0 && j>=0) h=h.slice(0, j+6)+p93Painel();
+  }catch(e){ console.warn("p93", e); }
+  return h;
+};
+(function(){ const st=document.createElement("style"); st.id="p93css"; st.textContent=`
+.p93-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:12px}
+.p93-grid .p49-sec{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:14px 16px}
+.p93-grid h3{font-size:15px;margin:0 0 8px}
+.p93-pre{white-space:pre-wrap;font:inherit;font-size:13px;margin:6px 0 0;max-height:260px;overflow:auto}
+.p93-barras{display:flex;gap:10px;align-items:flex-end;height:110px;padding-top:6px}
+.p93-dia{display:flex;flex-direction:column;align-items:center;gap:3px;flex:1}
+.p93-b{width:100%;max-width:38px;background:color-mix(in srgb, var(--accent) 35%, transparent);border-radius:6px 6px 2px 2px}
+.p93-dia b{font-size:13px}.p93-dia small{font-size:11px;color:var(--muted)}
+@media (max-width:1000px){.p93-grid{grid-template-columns:1fr}}
+`; document.head.appendChild(st); })();
+/* ================= fim do Pacote 93 · PAINEL DA ELLEN NA CENTRAL ================= */
+/* ================= Pacote Mesa · MESA DA ELLEN: SETOR DE ATENDIMENTO NO MAPA (Ficha 41 = Ficha 37 do cofre, 06/12/2026, modo teste) =================
+   No alto da Hoje da Ellen (vista "dia"), antes dos blocos do dia:
+   1) faixa das 8 estações do setor (Entrada, Triagem, Documentos, Proposta, Fechamento, Passagem, Cobrança, Pós-venda) com a
+      contagem de cada uma; Cobrança fica vermelha quando há envio da régua atrasado;
+   2) "Hoje faço": uma lista só, nesta ordem: URGENTE → relatório de sexta → cobrança → documentos → novos do 9955 → encerramentos,
+      cada item com Copiar (modelo aprovado em 06/12) e o botão de feito de sempre;
+   3) painel de passagem ao jurídico com os 9 itens; o botão Passar só libera com 9 de 9 (sem isso, vai ao Gabriel como liberação).
+   Ajustes nos pacotes da Rodada E reaproveitados: 87 (9 itens da passagem), 88 (relatório de sexta e URGENTE no mesmo dia),
+   90 (avaliação no Google só se o resultado foi bom, contato de 6 meses), 91/C4 (quem faz cada passo da régua de cobrança).
+   Campos novos, só dentro de objetos que já existem: casos[].urgente, casos[].encerramento.bom; o relatório de sexta usa o
+   casos[].statusEm que já existia (Pacote 88). Nenhuma seção nova; nada apagado ou renomeado; nenhuma permissão. */
+const MZ_SEXTA_INICIO = "2026-12-11";
+const MZ_TXT = {
+  ola: "Olá! Aqui é a Ellen, da equipe do Gabriel. Seja bem-vindo(a)! Me conta em poucas palavras o que aconteceu, para eu organizar seu atendimento? Pode ser por áudio.",
+  sextaCom: "Olá, {n}! Atualização de sexta do seu processo: [o que andou: foi concluso para despacho / foi ao oficial de justiça / …]. Seguimos acompanhando. Qualquer dúvida, estamos aqui.",
+  sextaSem: "Olá, {n}! Atualização de sexta: nesta semana não houve movimentação no seu processo. Seguimos acompanhando e avisamos assim que andar.",
+  urgente: "Olá, {n}! Atualização do seu processo: [o que andou]. Seguimos acompanhando. Qualquer dúvida, estamos aqui.",
+  encerra: "Olá, {n}! Seu caso foi concluído: [resultado em uma frase simples]. Obrigado pela confiança no nosso trabalho. Se precisar de algo, é só chamar aqui.",
+  avalia: "Se puder, sua avaliação ajuda muito outras pessoas a nos encontrarem: [link do Google]. E se conhecer alguém que precise de ajuda, pode indicar. Vamos cuidar com o mesmo carinho.",
+  seisMeses: "Olá, {n}! Passando para saber como você está. Se surgir qualquer questão, estamos à disposição."
+};
+ui.mz = ui.mz || {pass:"", abre:{}};
+function mzNome(c){ let n=String((typeof esNome==="function"?esNome(c):"")||"").trim().split(/\s+/)[0]||""; if(n && n.length>2 && /^[A-ZÀ-Ý]+$/.test(n)) n=n[0]+n.slice(1).toLowerCase(); return n||"[Nome]"; }
+function mzTexto(k, c){ return (MZ_TXT[k]||"").replace(/\{n\}/g, c?mzNome(c):"[Nome]"); }
+function mzSocioOuEllen(){ return ui.papel==="master" || ui.papel==="socio" || ui.me==="Ellen"; }
+function mzCol(c){ try{ return esColDe(c)||{}; }catch(e){ return {}; } }
+function mzNaCol(k){ const col=esK(k); return col ? csAll().filter(c=>!csFim(c) && c.coluna===col.id) : []; }
+
+/* ---------- 87 · os 9 itens da passagem ao jurídico (aprovados em 06/12) ---------- */
+P41_ITENS.splice(0, P41_ITENS.length,
+  {k:"contrato", n:"Contrato assinado", d:"ZapSign, Juridique ou gov.br (item da etapa Fechamento)"},
+  {k:"procuracao", n:"Procuração assinada", d:"item da etapa Fechamento"},
+  {k:"boleto", n:"Pagamento ou entrada confirmado no Asaas", d:"item da etapa Fechamento"},
+  {k:"docsBasicos", n:"Documentos básicos", d:"RG ou CNH e comprovante de residência"},
+  {k:"documentos", n:"Documentos do tipo de caso", d:"conforme a lista aprovada"},
+  {k:"relato", n:"Resumo do caso em 5 linhas", d:"o que aconteceu, o que o cliente quer, área"},
+  {k:"prazo", n:"Prazo ou audiência, se houver", d:"sempre \"a conferir no eproc\""},
+  {k:"partes", n:"Outras partes listadas e conflito checado", d:"conflito de interesses conferido"},
+  {k:"pasta", n:"Pasta do cliente no Drive com tudo dentro", d:"link da pasta ligado ao caso"}
+);
+const mzAutoBase = p41Auto;
+p41Auto = function(c){
+  const a=mzAutoBase.apply(this, arguments)||{};
+  try{
+    const fech=esK("FECH"); const ok=fech?esChk(c, fech):[];
+    a.procuracao = ok.includes("Procuração assinada");
+    const D=esDocs(c); const bas=D.filter(d=>/\b(rg|cnh|cpf|identidade|comprovante de resid)/i.test(String(d.txt||"")));
+    a.docsBasicos = bas.length>0 && bas.every(d=>d.ok);
+  }catch(e){}
+  return a;
+};
+function mzPassagem(c){ const {st}=p41Estado(c); const n=P41_ITENS.filter(i=>st[i.k]).length; return {st, n, total:P41_ITENS.length}; }
+
+/* ---------- 88 · relatório de sexta e URGENTE no mesmo dia ---------- */
+function mzSextaRef(){ const d=new Date(); d.setHours(12,0,0,0); while(d.getDay()!==5) d.setDate(d.getDate()-1); return isoDia(d); }
+function mzMs(iso){ return new Date(iso+"T00:00:00").getTime(); }
+function mzAtivo(c){ const col=mzCol(c); return !csFim(c) && !c.soWhats && (col.esteira==="B" || col.esteira==="C"); }
+function mzMovDesde(c, desde){ return (Array.isArray(c.registros)?c.registros:[]).some(r=>r && (!r.ve || r.ve==="todos") && Number(r.t)>desde && !/^Status enviado ao cliente/.test(String(r.txt||""))); }
+function mzDoCaso(c, so){ return !so || c.respJur===so || c.resp===so || (c.passagem && c.passagem.conduz===so); }
+function mzRelatorio(so){
+  const out=[]; const ref=mzSextaRef(); const ativo=ref>=MZ_SEXTA_INICIO; const desde=mzMs(ref);
+  csAll().filter(c=>mzAtivo(c) && mzDoCaso(c, so)).forEach(c=>{
+    const st=Number(c.statusEm)||0;
+    if(c.urgente && mzMovDesde(c, st)) out.push({c, tipo:"urgente", mov:true});
+    else if(ativo && st<desde) out.push({c, tipo:"sexta", mov:mzMovDesde(c, Math.max(st, desde-7*864e5))});
+  });
+  return {ref, ativo, lista:out.sort((a,b)=>(a.tipo==="urgente"?0:1)-(b.tipo==="urgente"?0:1) || (b.mov-a.mov))};
+}
+p88Lista = function(so){ return mzRelatorio(so).lista.map(x=>Object.assign(x, {dias:Math.floor((Date.now()-(Number(x.c.statusEm)||Number(x.c.movidoEm)||Number(x.c.t)||0))/864e5)})); };
+function mzLinhaRel(x){
+  const c=x.c;
+  return `<li><span class="hj-x">${x.tipo==="urgente"?`<span class="mz-urg">URGENTE</span>`:""}${esc(p76Titulo?p76Titulo(c):(c.titulo||""))} <span class="hj-mu">· ${esc(mzNome(c))}${x.mov?" · andou":" · sem movimentação"}</span></span>
+    <button class="hj-l" data-mz="copiar" data-t="${x.tipo==="urgente"?"urgente":"sextaSem"}" data-id="${c.id}">${x.tipo==="urgente"?"Copiar aviso":"Copiar sem novidade"}</button>${x.tipo==="sexta"?`<button class="hj-l" data-mz="copiar" data-t="sextaCom" data-id="${c.id}">Copiar andou</button>`:""}<button class="hj-l" data-p88="enviei" data-id="${c.id}">Enviei</button></li>`;
+}
+p88Html = function(so){
+  const R=mzRelatorio(so); if(!R.lista.length) return "";
+  return `<div class="hj-cd" id="p88Card"><div class="hj-n">Relatório de sexta${R.ativo?" · "+esc(fmtIso(R.ref)):""}<span class="hj-grow"></span><span>${R.lista.length} cliente${R.lista.length>1?"s":""}</span></div>
+    <div class="hj-mu" style="margin:2px 0 4px">Mensagem curta, sem informação sensível. Quem passa o andamento é o Alan; prazo sempre "a conferir no eproc".</div>
+    ${so ? mzRelResumo(R) : `<ul class="hj-lista">${R.lista.slice(0,40).map(mzLinhaRel).join("")}</ul>`}</div>`;
+};
+/* Gabriel, Alan e Evaldo: quem envia é a Ellen; no Hoje deles ficam os URGENTES em lista e a sexta numa linha que abre */
+function mzRelResumo(R){
+  const urg=R.lista.filter(x=>x.tipo==="urgente"); const sex=R.lista.filter(x=>x.tipo!=="urgente");
+  return `${urg.length?`<ul class="hj-lista">${urg.map(mzLinhaRel).join("")}</ul>`:""}${sex.length?`<details class="mz-det"><summary>${sex.length} cliente${sex.length>1?"s":""} no relatório de sexta (a Ellen envia) · ver a lista</summary><ul class="hj-lista">${sex.slice(0,60).map(mzLinhaRel).join("")}</ul></details>`:""}`;
+}
+
+/* ---------- 90 · resultado bom: avaliação só nesse caso; contato de 6 meses sempre ---------- */
+const mzP90HtmlBase = p90Html;
+p90Html = function(c){
+  let h=mzP90HtmlBase.apply(this, arguments);
+  try{
+    if(!p90Completo(c)) return h;
+    const E=p90Enc(c);
+    const bloco = E.bom===undefined
+      ? `<div class="mz-bom"><b>O resultado foi bom para o cliente?</b> <button type="button" class="btn sm" data-mz="bom" data-v="1" data-id="${c.id}">Sim</button><button type="button" class="btn sm" data-mz="bom" data-v="0" data-id="${c.id}">Não</button><div class="muted" style="font-size:12px;margin-top:4px">Avaliação no Google só se foi bom. O contato de 6 meses é sempre.</div></div>`
+      : `<div class="mz-bom"><span class="muted">Resultado ${E.bom?"bom":"não foi bom"} · </span><button type="button" class="hj-l" data-mz="copiar" data-t="encerra" data-id="${c.id}">Copiar encerramento</button>${E.bom?`<button type="button" class="hj-l" data-mz="copiar" data-t="avalia" data-id="${c.id}">Copiar avaliação e indicação</button>`:""}<button type="button" class="hj-l" data-mz="copiar" data-t="seisMeses" data-id="${c.id}">Copiar "como você está?" (6 meses)</button></div>`;
+    h=h.replace(/<\/h4>/, "</h4>"+bloco);
+    h=h.replace('A tarefa "Pedir indicação, avaliação ou feedback" foi criada para a Ellen (+10 dias úteis).', E.bom===undefined ? "As tarefas nascem quando você responder se o resultado foi bom." : "Tarefas criadas para a Ellen: encerramento"+(E.bom?" com avaliação e indicação":"")+" e o contato de 6 meses.");
+  }catch(e){}
+  return h;
+};
+function mzResultado(c, bom){
+  snap(); const E=p90Enc(c); E.bom=!!bom; const eu=ui.me||"?";
+  const base={quem:eu, area:c.area||"", resp:"Ellen", prio:"", data:"", pessoa:c.pessoa||"", caso:c.id, status:"pendente", done:false, obs:"Encerramento de “"+(c.titulo||"")+"”", origem:"p90-feedback"};
+  tfAll().push(Object.assign({id:uid(), t:Date.now(), txt:"Mandar a mensagem de encerramento"+(bom?", pedir avaliação no Google e indicação":"")+": "+(c.titulo||""), dataComp:isoDia()}, base));
+  const seis=new Date(); seis.setMonth(seis.getMonth()+6);
+  tfAll().push(Object.assign({id:uid(), t:Date.now()+1, txt:"Contato de 6 meses (\"como você está?\"): "+(c.titulo||""), dataComp:isoDia(seis)}, base, {origem:"p90-seismeses"}));
+  logA("marcou o resultado do caso “"+(c.titulo||"")+"” como "+(bom?"bom":"não bom")+" no encerramento");
+  save(); try{ closeModal(); csModalEs(c); }catch(x){ render(); }
+  toast(bom?"Tarefas criadas: encerramento com avaliação e o contato de 6 meses.":"Tarefas criadas: encerramento e o contato de 6 meses.");
+}
+
+/* ---------- 91 / C4 · quem faz cada passo da régua (06/12) ---------- */
+(function(){ const R={d0:"D0 · Primeiro contato (atendimento)", d3:"D+3 · Ellen: mensagem gentil e reenvio do link", d7:"D+7 · Ellen: 2ª mensagem, novo vencimento ou parcelamento", d15:"D+15 · Ellen liga primeiro; sem acordo, passa ao Gabriel", d30:"D+30 · Gabriel decide: acordo ou notificação extrajudicial"}; CB_REGUA.forEach(r=>{ if(R[r.k]) r.n=R[r.k]; }); })();
+
+/* ---------- URGENTE no caso ---------- */
+function mzUrgNoCaso(c){
+  if(!c || !c.id || !mzSocioOuEllen()) return;
+  const root=document.querySelector("#modalRoot .modal"); if(!root || root.querySelector(".mz-urgbox")) return;
+  const html=`<label class="check mz-urgbox"><input type="checkbox" data-mz="urgente" data-id="${c.id}" ${c.urgente?"checked":""}> <b>Acompanhar no dia (URGENTE)</b> <small class="muted">· avisar o cliente no mesmo dia em que o processo andar, sem esperar a sexta</small></label>`;
+  const ref=root.querySelector(".pN-ve-box") || root.querySelector(".ad-comp") || root.querySelector(".cb-form");
+  if(ref) ref.insertAdjacentHTML("beforebegin", html);
+}
+["csModal","csModalEs"].forEach(nome=>{
+  if(nome==="csModal" && typeof csModal==="function"){ const b=csModal; csModal=function(c){ const r=b.apply(this, arguments); try{ mzUrgNoCaso(c && c.id ? csGet(c.id) : null); }catch(e){} return r; }; }
+  if(nome==="csModalEs" && typeof csModalEs==="function"){ const b=csModalEs; csModalEs=function(c){ const r=b.apply(this, arguments); try{ mzUrgNoCaso(c && c.id ? csGet(c.id) : null); }catch(e){} return r; }; }
+});
+
+/* ---------- a Mesa ---------- */
+function mzEstacoes(){
+  const ent=mzNaCol("CTT").length + csAll().filter(c=>c.soWhats && !csFim(c)).length;
+  const tri=mzNaCol("AGC").length;
+  let doc=[]; try{ doc=p37Pendentes(); }catch(e){}
+  const pro=mzNaCol("VIAB").length + mzNaCol("RET").length;
+  const fec=mzNaCol("FECH");
+  let semConf=[]; try{ semConf=p50SemConfirmar(); }catch(e){}
+  const prontos=fec.filter(c=>mzPassagem(c).n===P41_ITENS.length).length;
+  let cob=[]; try{ cob=pEContatos(); }catch(e){}
+  const R=mzRelatorio("");
+  let enc=0; try{ enc=csAll().filter(c=>csFim(c) && p90Final(c) && (!p90Completo(c) || p90Enc(c).bom===undefined) && (Number(c.movidoEm)||0) > Date.now()-60*864e5).length; }catch(e){}
+  return [
+    ["Entrada", ent, "Contato e só no WhatsApp", false],
+    ["Triagem", tri, "agendamento e consulta", false],
+    ["Documentos", doc.filter(x=>x.devida).length, doc.length+" com pedido aberto", false],
+    ["Proposta", pro, "viabilidade e retorno", false],
+    ["Fechamento", fec.length, "contrato, procuração, Asaas", false],
+    ["Passagem", prontos+semConf.length, semConf.length+" aguardando confirmação", semConf.some(x=>x.atrasado)],
+    ["Cobrança", cob.length, cob.filter(x=>x.atr).length+" atrasado(s)", cob.some(x=>x.atr)],
+    ["Pós-venda", R.lista.length+enc, "relatório, urgentes, encerramentos", R.lista.some(x=>x.tipo==="urgente")]
+  ];
+}
+function mzItem(tag, titulo, sub, botoes, cls){ return `<li class="mz-it${cls?" "+cls:""}"><span class="mz-tag">${esc(tag)}</span><span class="mz-tx">${titulo}${sub?` <span class="hj-mu">· ${sub}</span>`:""}</span><span class="mz-bt">${botoes}</span></li>`; }
+function mzGrupo(chave, tag, titulo, linhas){
+  if(!linhas.length) return "";
+  if(linhas.length<=4) return linhas.join("");
+  const ab=!!ui.mz.abre[chave];
+  return mzItem(tag, `<b>${esc(titulo)}</b>`, linhas.length+" itens", `<button class="hj-l" data-mz="abre" data-k="${chave}">${ab?"Fechar":"Abrir"}</button>`)+(ab?`<li class="mz-sub"><ul class="mz-lista">${linhas.join("")}</ul></li>`:"");
+}
+function mzHojeFaco(){
+  const L=[]; const tit=c=>esc(typeof p76Titulo==="function"?p76Titulo(c):(c.titulo||""));
+  const R=mzRelatorio("");
+  const urg=R.lista.filter(x=>x.tipo==="urgente"), sex=R.lista.filter(x=>x.tipo==="sexta");
+  urg.forEach(x=>L.push(mzItem("URGENTE", tit(x.c), esc(mzNome(x.c))+" · o processo andou", `<button class="hj-l" data-mz="copiar" data-t="urgente" data-id="${x.c.id}">Copiar aviso</button><button class="hj-l" data-p88="enviei" data-id="${x.c.id}">Enviei</button>`, "urg")));
+  L.push(mzGrupo("sexta", "Sexta", "Relatório de sexta"+(R.ativo?" · "+fmtIso(R.ref):""), sex.map(x=>mzItem("Sexta", tit(x.c), esc(mzNome(x.c))+(x.mov?" · andou":" · sem movimentação"), `<button class="hj-l" data-mz="copiar" data-t="sextaSem" data-id="${x.c.id}">Copiar sem novidade</button><button class="hj-l" data-mz="copiar" data-t="sextaCom" data-id="${x.c.id}">Copiar andou</button><button class="hj-l" data-p88="enviei" data-id="${x.c.id}">Enviei</button>`))));
+  let cob=[]; try{ cob=pEContatos(); }catch(e){}
+  L.push(mzGrupo("cob", "Cobrança", "Régua de cobrança", cob.map(x=>mzItem("Cobrança", esc(String(x.c.devedor||"")), esc(x.r.n)+(x.atr?" · atrasado desde "+esc(fmtIso(x.dt)):" · hoje"), `<button class="hj-l" data-act="cbMsgRegua" data-id="${x.c.id}" data-k="${x.r.k}">Copiar</button><button class="hj-l" data-act="cbReguaEnv" data-id="${x.c.id}" data-k="${x.r.k}">Marcar enviado</button>`, x.atr?"atr":""))));
+  let doc=[]; try{ doc=p37Pendentes().filter(x=>x.devida); }catch(e){}
+  L.push(mzGrupo("doc", "Documentos", "Documentos a cobrar", doc.map(x=>mzItem("Documentos", tit(x.c), esc(mzNome(x.c))+" · pedido há "+x.dias+" dia(s)", `<button class="hj-l" data-p37="msg" data-id="${x.c.id}">Copiar mensagem</button><button class="hj-l" data-p37="cobrei" data-id="${x.c.id}">Cobrei hoje</button>`))));
+  const novos=csAll().filter(c=>c.soWhats && !csFim(c));
+  L.push(mzGrupo("novos", "Novo", "Novos vindos do 9955", novos.map(c=>mzItem("Novo", tit(c), (mzNome(c)==="[Nome]"?"cliente ainda sem cadastro":esc(mzNome(c)))+" · "+(typeof eqParado==="function"?eqParado(c):0)+" dia(s)", `<button class="hj-l" data-mz="copiar" data-t="ola" data-id="${c.id}">Copiar boas-vindas</button><button class="hj-l" data-act="csAbrir" data-id="${c.id}">Abrir</button>`))));
+  let enc=[]; try{ enc=csAll().filter(c=>csFim(c) && p90Final(c) && (!p90Completo(c) || p90Enc(c).bom===undefined) && (Number(c.movidoEm)||0) > Date.now()-60*864e5); }catch(e){}
+  L.push(mzGrupo("enc", "Encerrar", "Encerramentos", enc.map(c=>mzItem("Encerrar", tit(c), esc(mzNome(c))+(p90Completo(c)?" · falta dizer se o resultado foi bom":" · conferir a lista de encerramento"), `<button class="hj-l" data-act="csAbrir" data-id="${c.id}">Abrir o caso</button>`))));
+  const corpo=L.filter(Boolean).join("");
+  return corpo ? `<ul class="mz-lista">${corpo}</ul>` : `<div class="hj-mu">Nada pendente na Mesa agora.</div>`;
+}
+function mzPainelPassagem(){
+  const fec=mzNaCol("FECH"); let sc=[]; try{ sc=p50SemConfirmar(); }catch(e){}
+  if(!fec.length && !sc.length) return `<div class="hj-mu">Nenhum caso em Fechamento.</div>`;
+  if(!fec.some(c=>c.id===ui.mz.pass)) ui.mz.pass=fec[0]?fec[0].id:"";
+  const sel=fec.find(c=>c.id===ui.mz.pass);
+  const lista=fec.map(c=>{ const P=mzPassagem(c); return `<button type="button" class="mz-pc${c.id===ui.mz.pass?" on":""}" data-mz="pass" data-id="${c.id}">${esc(typeof p76Titulo==="function"?p76Titulo(c):(c.titulo||""))} <b>${P.n} de ${P.total}</b></button>`; }).join("");
+  let det="";
+  if(sel){
+    const P=mzPassagem(sel); const ok=P.n===P.total;
+    det=`<ul class="mz-chk">${P41_ITENS.map(i=>`<li><label class="check"><input type="checkbox" data-mz="pchk" data-id="${sel.id}" data-k="${i.k}" ${P.st[i.k]?"checked":""}> ${esc(i.n)} <small class="muted">· ${esc(i.d)}</small></label></li>`).join("")}</ul>
+      <div class="mz-pf">${ok?`<button type="button" class="btn primary" data-mz="passar" data-id="${sel.id}">Passar ao jurídico (9 de 9)</button>`:`<button type="button" class="btn" data-mz="liberar" data-id="${sel.id}">Faltam ${P.total-P.n}: pedir liberação ao Gabriel</button>`}<span class="hj-mu">Depois: quem recebe confirma em 1 dia útil, e a Ellen cria o grupo do WhatsApp (cliente, Gabriel e quem conduz) pelo M&P Atendimento.</span></div>`;
+  }
+  const conf=sc.length?`<div class="mz-sc"><b>Aguardando confirmação</b>${sc.map(x=>`<span class="${x.atrasado?"mz-atr":""}">${esc(typeof p76Titulo==="function"?p76Titulo(x.c):(x.c.titulo||""))} · ${x.atrasado?"passou do prazo":"até "+esc(fmtIso(x.ate))}</span>`).join("")}</div>`:"";
+  return `<div class="mz-pcs">${lista}</div>${det}${conf}`;
+}
+function mzMesaHtml(){
+  const E=mzEstacoes();
+  const dia=new Date().toLocaleDateString("pt-BR",{weekday:"long", day:"numeric", month:"long"});
+  return `<section class="mz-mesa" id="mzMesa">
+    <div class="mz-h"><h2>Mesa da Ellen</h2><span class="hj-mu">${esc(dia)}</span></div>
+    <div class="mz-faixa">${E.map(([n,v,s,al],i)=>`<div class="mz-est${al?" al":""}${v?"":" zero"}" title="${esc(s)}"><span class="mz-num">${i+1}</span><b>${v}</b><span>${esc(n)}</span></div>`).join("")}</div>
+    <div class="mz-cols"><div class="mz-col"><h3>Hoje faço</h3>${mzHojeFaco()}</div><div class="mz-col"><h3>Passagem ao jurídico</h3>${mzPainelPassagem()}</div></div>
+  </section>`;
+}
+function mzMontar(){
+  if(ui.view!=="dia" || !(typeof hjEllen==="function" && hjEllen())) return;
+  if(ui.hj && (ui.hj.aba||"")!=="dia") return;
+  const c=document.getElementById("content"); if(!c) return;
+  /* o relatório de sexta da Ellen agora mora na Mesa (grupo Sexta); o cartão antigo do Pacote 88 sai só da tela dela */
+  const velho=c.querySelector("#p88Card"); if(velho) velho.remove();
+  if(c.querySelector("#mzMesa")) return;
+  const w=c.querySelector(".hj-wrap") || c;
+  const cab=w.querySelector(":scope > .p60-cab, :scope > .hj-sub, :scope > .hj-cab");
+  if(cab) cab.insertAdjacentHTML("afterend", mzMesaHtml()); else w.insertAdjacentHTML("afterbegin", mzMesaHtml());
+}
+document.addEventListener("click", e=>{
+  const b=e.target.closest && e.target.closest("[data-mz]"); if(!b || b.tagName==="INPUT") return;
+  const a=b.dataset.mz;
+  if(a==="copiar"){ e.preventDefault(); e.stopPropagation(); const c=csGet(b.dataset.id); const t=mzTexto(b.dataset.t, c); if(!t) return; copyText(t, "Mensagem copiada. Complete o que estiver entre colchetes antes de enviar."); return; }
+  if(a==="abre"){ e.preventDefault(); ui.mz.abre[b.dataset.k]=!ui.mz.abre[b.dataset.k]; render(); return; }
+  if(a==="pass"){ e.preventDefault(); ui.mz.pass=b.dataset.id; render(); return; }
+  if(a==="passar"){ e.preventDefault(); const c=csGet(b.dataset.id); if(!c) return; if(mzPassagem(c).n!==P41_ITENS.length){ toast("Faltam itens: só passa com 9 de 9."); return; } p41Modal(c); return; }
+  if(a==="liberar"){ e.preventDefault(); const c=csGet(b.dataset.id); if(c) p41Passar(c); return; }
+  if(a==="bom"){ e.preventDefault(); e.stopPropagation(); const c=csGet(b.dataset.id); if(c) mzResultado(c, b.dataset.v==="1"); return; }
+}, true);
+document.addEventListener("change", e=>{
+  const i=e.target; if(!i || !i.dataset || !i.dataset.mz) return;
+  if(i.dataset.mz==="pchk"){ const c=csGet(i.dataset.id); if(!c) return; snap(); if(!c.passagem || typeof c.passagem!=="object") c.passagem={}; if(!c.passagem.itens || typeof c.passagem.itens!=="object") c.passagem.itens={}; c.passagem.itens[i.dataset.k]=i.checked; const it=P41_ITENS.find(x=>x.k===i.dataset.k); logA((i.checked?"marcou":"desmarcou")+" “"+(it?it.n:i.dataset.k)+"” na passagem de “"+(c.titulo||"")+"”"); save(); render(); return; }
+  if(i.dataset.mz==="urgente"){ const c=csGet(i.dataset.id); if(!c) return; snap(); if(i.checked) c.urgente=true; else delete c.urgente; logA((i.checked?"marcou":"desmarcou")+" o acompanhamento no dia (URGENTE) de “"+(c.titulo||"")+"”"); save(); toast(i.checked?"Caso marcado URGENTE: o aviso entra na Mesa no dia em que o processo andar.":"Marca URGENTE retirada."); return; }
+});
+/* 88: o "Enviei" agora vale para o relatório semanal e para o aviso URGENTE; o aviso antigo falava em 30 dias */
+const mzToastBase = toast;
+toast = function(msg){
+  if(msg==="Registrado. A contagem dos 30 dias recomeça.") msg="Registrado. O próximo relatório deste cliente volta na sexta que vem.";
+  return mzToastBase.apply(this, [msg].concat([].slice.call(arguments, 1)));
+};
+const mzRenderBase = render;
+render = function(){
+  const r=mzRenderBase.apply(this, arguments);
+  try{ mzMontar(); }catch(e){ console.warn("Mesa", e); }
+  return r;
+};
+(function(){ const st=document.createElement("style"); st.id="mzcss"; st.textContent=`
+.mz-mesa{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:0 0 16px;background:var(--surface)}
+.mz-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:10px}.mz-h h2{margin:0;font-size:18px}
+.mz-faixa{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:6px;margin-bottom:14px}
+.mz-est{border:1px solid var(--line);border-radius:10px;padding:8px 6px;display:flex;flex-direction:column;align-items:center;gap:2px;text-align:center;min-width:0}
+.mz-est b{font-size:20px;line-height:1.1}.mz-est span{font-size:12px;color:var(--muted);overflow-wrap:normal;word-break:normal}.mz-est .mz-num{font-size:10.5px}
+.mz-est.zero b{color:var(--muted)}
+.mz-est.al{border-color:var(--danger)}.mz-est.al b{color:var(--danger)}
+.mz-cols{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px}.mz-col h3{margin:0 0 8px;font-size:15px}
+.mz-lista{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.mz-it{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
+.mz-tag{font-size:11px;font-weight:600;padding:1px 7px;border-radius:99px;background:var(--surface-2);color:var(--muted);flex:none}
+.mz-it.urg .mz-tag,.mz-urg{background:color-mix(in srgb,var(--danger) 14%,transparent);color:var(--danger)}
+.mz-urg{font-size:10.5px;font-weight:700;padding:1px 6px;border-radius:99px;margin-right:6px}
+.mz-it.atr .mz-tx .hj-mu{color:var(--danger)}
+.mz-tx{flex:1 1 200px;min-width:0;overflow-wrap:anywhere}.mz-bt{display:inline-flex;gap:4px;flex-wrap:wrap}
+.mz-sub{list-style:none;padding-left:14px}
+.mz-pcs{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}
+.mz-pc{font:inherit;font-size:13.5px;text-align:left;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:transparent;cursor:pointer;color:var(--fg);display:flex;justify-content:space-between;gap:8px}
+.mz-pc.on{border-color:var(--accent,#0d5c63)}
+.mz-chk{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-direction:column;gap:4px;font-size:13.5px}
+.mz-pf{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.mz-sc{display:flex;flex-direction:column;gap:3px;margin-top:10px;font-size:13px}.mz-atr{color:var(--danger)}
+.mz-urgbox{display:block;margin:6px 0 8px;font-size:13.5px}
+.mz-det summary{cursor:pointer;font-size:13.5px;color:var(--muted);padding:4px 0}
+.mz-bom{margin:6px 0 8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:13.5px}
+@media (max-width:900px){ .mz-cols{grid-template-columns:minmax(0,1fr)} }
+@media (max-width:560px){ .mz-mesa{padding:12px 10px} .mz-faixa{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px} .mz-est{padding:6px 2px} .mz-est b{font-size:17px} .mz-est span{font-size:10.5px} .mz-est .mz-num{display:none} }
+`; document.head.appendChild(st); })();
+/* ================= fim do Pacote Mesa · MESA DA ELLEN ================= */
 /* ================= INÍCIO ================= */
 render();
 updUndo();
