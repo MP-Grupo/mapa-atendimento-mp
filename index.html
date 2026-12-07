@@ -8338,6 +8338,324 @@ function crmMenu(){
  document.head.appendChild(st); })();
 const crmRenderBase = render;
 render = function(){ crmRenderBase(); try{ crmMenu(); if(typeof mnAplicar==="function") mnAplicar(); }catch(e){ console.warn("crm", e); } };
+
+/* ================= Pacote 42 · CRM 9955 modelado no JuriChat (07/12/2026, Ficha 42 v2) ================= */
+/* Evolui a tela do Pacote 18. Só o master vê. Campos novos ficam dentro de S.crm.contatos[]; nenhuma seção nova. */
+/* Mensagens reais vêm de central_mensagens / central_contatos (Kapso, só leitura, só 9955). Telefone nunca vai para o documento. */
+CRM_RESP.splice(0, CRM_RESP.length,
+  {k:"Boas-vindas", t:"Olá! Aqui é do setor de atendimento do Gabriel. Para começarmos, me conta seu nome completo e como podemos te ajudar? Pode ser por escrito ou por áudio."},
+  {k:"Encaminhar ao atendimento", t:"Obrigado, {n}! Para agendarmos seu horário e darmos sequência, é só chamar a gente aqui: 👉 wa.me/554796485629"},
+  {k:"Agendar consulta", t:"{n}, vamos marcar a nossa conversa. Tenho [dia] às [hora] ou [dia] às [hora]. Qual fica melhor?"},
+  {k:"Pedir documentos", t:"{n}, para adiantarmos, se tiver em mãos, me envia uma foto do seu RG ou CNH e de um comprovante de residência."},
+  {k:"Andamento", t:"{n}, vou conferir o andamento do seu processo e te retorno."},
+  {k:"Retomar contato", t:"Oi, {n}! Passando para saber se ainda posso te ajudar. Fico à disposição."},
+  {k:"Em reunião", t:"Olá, {n}! O Gabriel está em reunião no momento e não consegue responder agora. Já deixei avisado e ele te retorna assim que possível."}
+);
+CRM_FILTROS.splice(0, CRM_FILTROS.length, ["todos","Abertos"],["aguarda","Esperando você"],["responder","A responder"],["promessas","Promessas"],["fu","Follow-up"],["ellen","Com a Ellen"],["fim","Encerrados"]);
+const CRM_CLASSES = ["A classificar","Lead","Cliente ativo","Parceiro","Institucional","Pessoal","Ruído"];
+const CRM_PRIO = {alta:"Alta", media:"Média", baixa:"Baixa"};
+const CRM_AREAS = ["Família e sucessões","Trabalhista","Previdenciário (INSS)","Empresarial / Holding","Cível e contratos","Criminal","Tributário","Cobrança (Grupo M&P)","Negócios do Grupo M&P","Outro"];
+function crmUi42(){ const u=crmUi(); if(!u.tipo) u.tipo="todos"; return u; }
+function crmEncerrado(c){ return !!c.encerrado || c.etapa>=4; }
+crmFim = function(c){ return crmEncerrado(c); };
+function crmPromAbertas(c){ return (Array.isArray(c.promessas)?c.promessas:[]).filter(p=>p && !p.feita); }
+function crmPromVencida(c){ const h=isoDia(); return crmPromAbertas(c).some(p=>p.ate && p.ate<=h); }
+function crmRetVencido(c){ return !!c.retornar && c.retornar<=isoDia(); }
+function crmHoras(t){ return t ? Math.floor((Date.now()-t)/36e5) : 0; }
+function crmEsperaTxt(t){ const h=crmHoras(t); if(h<1) return "agora há pouco"; if(h<24) return "há "+h+" h"; const d=Math.floor(h/24); return "há "+d+(d>1?" dias":" dia"); }
+
+/* ---------- Mensagens reais do 9955 (Kapso → central_*), só leitura ---------- */
+function crmWa(){ if(!ui.crmWa) ui.crmWa={estado:"nada", contatos:[], msgs:[], em:0}; return ui.crmWa; }
+async function crmWaCarregar(forcar){
+  const w=crmWa();
+  if(!crmMaster() || typeof SB==="undefined" || !SB) return;
+  if(w.estado==="carregando") return;
+  if(!forcar && w.em && Date.now()-w.em<60000) return;
+  w.estado="carregando";
+  try{
+    const r1=await SB.from("central_contatos").select("id,wa_id,nome").eq("numero_id","9955");
+    const r2=await SB.from("central_mensagens").select("wa_message_id,contato_wa_id,direcao,tipo,texto,midia,enviada_em").eq("numero_id","9955").order("enviada_em",{ascending:false}).limit(800);
+    if(r1.error||r2.error) throw (r1.error||r2.error);
+    w.contatos=r1.data||[]; w.msgs=(r2.data||[]).slice().reverse(); w.estado="ok"; w.em=Date.now();
+  }catch(e){ w.estado="erro"; w.em=Date.now(); console.warn("crm 9955", e); }
+  if(ui.view==="crm"){ const l=$("#crmList"), f=$("#crmFicha"), k=$("#crmKpis"), a=$("#crmAviso"); if(l) l.innerHTML=crmListaHtml(); if(f) f.innerHTML=crmFichaHtml(); if(k) k.innerHTML=crmKpis(); if(a) a.outerHTML=crmAvisoHtml(); }
+}
+function crmWaContato(c){ const w=crmWa(); return c && c.centralId ? w.contatos.find(x=>x.id===c.centralId)||null : null; }
+function crmWaMsgs(c){ const k=crmWaContato(c); if(!k) return []; return crmWa().msgs.filter(m=>m.contato_wa_id===k.wa_id); }
+function crmWaInfo(c){
+  const M=crmWaMsgs(c); if(!M.length) return null;
+  const ult=M[M.length-1]; let nl=0;
+  for(let i=M.length-1;i>=0;i--){ if(M[i].direcao!=="entrada") break; nl++; }
+  return {ult, naoLidas:nl, esperando: ult.direcao==="entrada", t: ult.enviada_em ? new Date(ult.enviada_em).getTime() : 0};
+}
+function crmWaSoltos(){
+  const w=crmWa(), lig=new Set(crmLista().map(c=>c.centralId).filter(Boolean));
+  return w.contatos.filter(k=>!lig.has(k.id)).map(k=>{ const M=w.msgs.filter(m=>m.contato_wa_id===k.wa_id); return {k, M, ult:M[M.length-1]}; }).filter(x=>x.M.length);
+}
+function crmAvisoHtml(){
+  const w=crmWa();
+  if(w.estado==="ok" && (w.contatos.length || w.msgs.length)) return `<div id="crmAviso"></div>`;
+  const txt = w.estado==="erro" ? "Não consegui ler as mensagens do 9955 agora. Os cartões continuam funcionando." : "9955 ainda não conectado na Kapso: as conversas reais aparecem aqui quando o número for ligado. Até lá, os cartões funcionam como antes.";
+  return `<div id="crmAviso" class="crm-aviso">${esc(txt)}</div>`;
+}
+
+/* ---------- Filtros ---------- */
+crmPassa = function(c){
+  const u=crmUi42();
+  if(u.tipo==="conversas" && c.grupo) return false;
+  if(u.tipo==="grupos" && !c.grupo) return false;
+  if(u.filtro==="fim"){ if(!crmFim(c)) return false; }
+  else {
+    if(crmFim(c)) return false;
+    const wi=crmWaInfo(c), esp = c.aguarda || (wi && wi.esperando);
+    if(u.filtro==="aguarda" && !esp) return false;
+    if(u.filtro==="responder" && !crmRetVencido(c)) return false;
+    if(u.filtro==="promessas" && !crmPromAbertas(c).length) return false;
+    if(u.filtro==="fu" && !crmFuVenc(c)) return false;
+    if(u.filtro==="ellen" && c.etapa!==3) return false;
+  }
+  const q=(u.q||"").trim().toLowerCase();
+  if(!q) return true;
+  const msgs=crmWaMsgs(c).map(m=>m.texto||"").join(" ");
+  return (c.nome+" "+c.ass+" "+(c.classe||"")+" "+(c.area||"")+" "+msgs+" "+(c.hist||[]).map(h=>h.txt).join(" ")).toLowerCase().includes(q);
+};
+crmOrdem = function(a,b){
+  const pr={alta:3, media:2, baixa:1};
+  const sa=(a.aguarda||(crmWaInfo(a)||{}).esperando?4:0)+(crmRetVencido(a)?2:0)+(crmPromVencida(a)?2:0)+(pr[a.prio]||0);
+  const sb2=(b.aguarda||(crmWaInfo(b)||{}).esperando?4:0)+(crmRetVencido(b)?2:0)+(crmPromVencida(b)?2:0)+(pr[b.prio]||0);
+  if(sa!==sb2) return sb2-sa;
+  return (b.ult||0)-(a.ult||0);
+};
+
+/* ---------- Topo: números do dia ---------- */
+crmKpis = function(){
+  const L=crmLista(), A=L.filter(c=>!crmFim(c)), u=crmUi42();
+  const esp=A.filter(c=>c.aguarda||(crmWaInfo(c)||{}).esperando).length;
+  const k=[
+    ["aguarda", esp, "Esperando você"],
+    ["responder", A.filter(crmRetVencido).length, "Retornar hoje ou atrasado"],
+    ["promessas", A.filter(c=>crmPromAbertas(c).length).length, "Com promessa sua em aberto"],
+    ["todos", A.length, "Conversas abertas"]
+  ];
+  return `<div class="crm-kpis">${k.map(([f,n,l])=>`<button class="crm-kpi${u.filtro===f?" on":""}${(f!=="todos"&&n)?" alerta":""}" data-crm="filtro" data-f="${f}"><span class="crm-n">${n}</span><span class="crm-l">${esc(l)}</span></button>`).join("")}</div>`;
+};
+
+/* ---------- Lista (coluna da esquerda) ---------- */
+crmListaHtml = function(){
+  const u=crmUi42(), L=crmLista().filter(crmPassa).sort(crmOrdem);
+  const soltos = (u.filtro==="todos"||u.filtro==="aguarda") && u.tipo!=="grupos" ? crmWaSoltos() : [];
+  const sol = soltos.map(x=>`<button class="crm-it crm-solto" data-crm="vincularNovo" data-k="${esc(x.k.id)}">
+    <span class="crm-av">?</span>
+    <span class="crm-mid"><span class="crm-nm">${esc(x.k.nome||"Contato novo")}</span><span class="crm-sm">${esc(crmMsgResumo(x.ult))}</span><span class="crm-tags"><span class="crm-tag t-urgente">Conversa nova · ainda sem cartão</span></span></span>
+    <span class="crm-rt"><span>${esc(crmQuando(x.ult&&x.ult.enviada_em?new Date(x.ult.enviada_em).getTime():0))}</span></span></button>`).join("");
+  if(!L.length && !sol){
+    const vazio = crmLista().length ? "Nada neste filtro." : "Nenhum contato ainda. Clique em “+ Novo contato” quando alguém chamar no 9955.";
+    return `<p class="muted crm-vazio">${esc(vazio)}</p>`;
+  }
+  return sol + L.map(c=>{
+    const wi=crmWaInfo(c), esp=c.aguarda||(wi&&wi.esperando), tEsp = wi&&wi.esperando ? wi.t : (c.aguarda ? (c.ult||0) : 0);
+    const atras = esp && crmHoras(tEsp)>=24;
+    return `<button class="crm-it${c.id===u.sel?" sel":""}${atras?" atras":""}" data-crm="abrir" data-id="${c.id}">
+    <span class="crm-av">${esc(c.ini||crmIni(c.nome))}</span>
+    <span class="crm-mid"><span class="crm-nm">${esc(c.nome)}${c.grupo?`<span class="crm-tag">Grupo</span>`:""}</span>
+      <span class="crm-sm">${esc(wi?crmMsgResumo(wi.ult):c.ass)}</span>
+      <span class="crm-tags"><span class="crm-tag t-cls">${esc(c.classe||"A classificar")}</span>${c.prio==="alta"?`<span class="crm-tag t-urgente">Prioridade alta</span>`:""}${crmPromAbertas(c).length?`<span class="crm-tag t-fu">Promessa${crmPromVencida(c)?" vencida":""}</span>`:""}${crmRetVencido(c)&&!crmFim(c)?`<span class="crm-tag t-fu">Retornar até ${esc(fmtIso(c.retornar))}</span>`:""}${crmFuVenc(c)&&!crmFim(c)?`<span class="crm-tag t-fu">${esc(crmFuTxt(c))}</span>`:""}</span>
+      ${esp?`<span class="crm-esp${atras?" r":""}">Esperando você ${esc(crmEsperaTxt(tEsp))}</span>`:""}</span>
+    <span class="crm-rt"><span>${esc(crmQuando(wi?wi.t:c.ult))}</span>${wi&&wi.naoLidas?`<span class="crm-nl">${wi.naoLidas}</span>`:`<span class="crm-dono" title="${esc(c.dono)}">${esc((c.dono||"?")[0])}</span>`}</span>
+  </button>`; }).join("");
+};
+function crmMsgResumo(m){
+  if(!m) return "";
+  if(m.texto) return (m.direcao==="entrada"?"":"Você: ")+String(m.texto).slice(0,90);
+  const t={audio:"Áudio",image:"Imagem",video:"Vídeo",document:"Documento",sticker:"Figurinha",location:"Localização"}[m.tipo]||"Mensagem";
+  return (m.direcao==="entrada"?"":"Você: ")+t;
+}
+
+/* ---------- Conversa + ficha (coluna da direita) ---------- */
+function crmConversaHtml(c){
+  const M=crmWaMsgs(c);
+  const internas=(c.hist||[]).filter(h=>h.interna);
+  if(!M.length && !internas.length) return `<p class="muted crm-hint">${c.centralId?"Sem mensagens lidas do 9955 ainda.":"Este cartão ainda não está ligado a uma conversa do 9955. Quando o número estiver conectado, use “Ligar à conversa”."}</p>`;
+  const itens = M.map(m=>({t:m.enviada_em?new Date(m.enviada_em).getTime():0, m})).concat(internas.map(h=>({t:h.t, h}))).sort((a,b)=>a.t-b.t).slice(-60);
+  return `<div class="crm-conv">${itens.map(x=>{
+    if(x.h) return `<div class="crm-bub interna"><b>Anotação interna · ${esc(x.h.quem)}</b> ${esc(x.h.txt)}<time>${esc(fmtT(x.t))}</time></div>`;
+    const m=x.m, mid=m.midia||{};
+    const corpo = m.tipo==="audio" ? `<span class="crm-audio">▶ Áudio</span><span class="crm-transc">${m.texto?esc(m.texto):"Transcrição: chega na 2ª entrega"}</span>` : (m.texto?esc(m.texto):esc(crmMsgResumo(m)));
+    return `<div class="crm-bub ${m.direcao==="entrada"?"in":"out"}">${corpo}<time>${esc(fmtT(x.t))}${m.direcao==="saida_app"?" · pelo celular":""}</time></div>`;
+  }).join("")}</div>`;
+}
+function crmPessoaOpts(sel){ return `<option value="">— nenhuma —</option>`+psAll().filter(p=>p && !p.apagado).slice().sort((a,b)=>String(a.nome||"").localeCompare(String(b.nome||""))).map(p=>`<option value="${esc(p.id)}" ${p.id===sel?"selected":""}>${esc(p.nome||"")}</option>`).join(""); }
+function crmCasosHtml(c){
+  if(!c.pessoaId) return `<p class="muted crm-hint">Ligue a uma Pessoa do Mapa para ver os casos dela aqui.</p>`;
+  const C=csAll().filter(x=>x && x.pessoa===c.pessoaId);
+  if(!C.length) return `<p class="muted crm-hint">Nenhum caso desta pessoa no Mapa.</p>`;
+  return `<ul class="crm-casos">${C.map(x=>{ const h=Array.isArray(x.hist)?x.hist:[]; const u=h.length?h.reduce((m,y)=>(y.t||0)>(m.t||0)?y:m,h[0]):null; return `<li><button class="btn sm" data-act="csAbrir" data-id="${esc(x.id)}">${esc(String(x.titulo||"Caso").slice(0,48))}</button><span class="muted">${esc(csColNome(x))}${csFim(x)?" · encerrado":""}${u&&u.txt?" · último: "+esc(String(u.txt).slice(0,70)):""}</span></li>`; }).join("")}</ul>`;
+}
+crmFichaHtml = function(){
+  const u=crmUi42(), c=crmGet(u.sel);
+  if(!c) return `<div class="crm-ficha-vazia"><h2>Escolha uma conversa</h2><p class="muted">Clique num contato à esquerda para ver a conversa, a ficha e o “Enviar para…”.</p></div>`;
+  const nomeMsg = /\./.test(c.nome) ? "tudo bem" : c.nome;
+  const hist=(c.hist||[]).filter(h=>!h.interna).slice().reverse();
+  const P=Array.isArray(c.promessas)?c.promessas:[];
+  const h=isoDia();
+  return `<div class="crm-fh"><span class="crm-av g">${esc(c.ini||crmIni(c.nome))}</span>
+      <div class="crm-fh-t"><h2>${esc(c.nome)}</h2><div class="muted">${esc(c.ass)}${c.ult?" · último movimento "+esc(crmQuando(c.ult)):""}</div></div>
+      <div class="row crm-acts"><button class="btn sm" data-crm="editar">Editar</button><button class="btn sm" data-crm="aguarda">${c.aguarda?"Marcar respondido":"Marcar esperando"}</button>${crmFim(c)?`<button class="btn sm" data-crm="reabrir">Reabrir</button>`:`<button class="btn sm" data-crm="encerrar">Encerrar</button>`}<button class="btn sm primary" data-crm="enviarPara">Enviar para…</button></div></div>
+    <div class="crm-cols">
+      <div class="crm-colA">
+        <div class="crm-sec"><h3>Conversa</h3>${crmConversaHtml(c)}
+          <div class="crm-modos"><button class="crm-modo${u.modo!=="interna"?" on":""}" data-crm="modo" data-m="resp">Rascunho de resposta</button><button class="crm-modo${u.modo==="interna"?" on":""}" data-crm="modo" data-m="interna">Anotação interna</button></div>
+          ${u.modo==="interna"?`<div class="row crm-nota"><input class="inp" id="crmInterna" placeholder="Só a equipe vê. O cliente nunca recebe isto."><button class="btn" data-crm="interna">Anotar</button></div>`:`
+          <div class="crm-chips">${CRM_RESP.map((r,i)=>`<button class="crm-chip" data-crm="resp" data-i="${i}" data-n="${esc(nomeMsg)}">${esc(r.k)}</button>`).join("")}</div>
+          <textarea class="inp crm-txt" id="crmTxt" placeholder="Escolha uma resposta pronta ou escreva aqui">${esc(u.txt||"")}</textarea>
+          <div class="row crm-crow"><button class="btn primary" data-crm="copiar">Copiar e responder no celular</button></div>`}
+        </div>
+        <div class="crm-sec"><h3>Histórico</h3>
+          <div class="row crm-nota"><input class="inp" id="crmNota" placeholder="Anotar o que aconteceu (sem CPF, telefone ou valores)"><button class="btn" data-crm="nota">Anotar</button></div>
+          ${hist.length?`<ul class="crm-hist">${hist.map(x=>`<li><time>${esc(fmtT(x.t))}</time><span><b>${esc(x.quem)}</b> ${esc(x.txt)}</span></li>`).join("")}</ul>`:`<p class="muted">Sem registros.</p>`}</div>
+      </div>
+      <div class="crm-colB">
+        <div class="crm-sec"><h3>Ficha do contato</h3>
+          <div class="df"><label>Classificação</label><select class="inp" data-crmc="classe">${CRM_CLASSES.map(x=>`<option ${ (c.classe||"A classificar")===x?"selected":""}>${esc(x)}</option>`).join("")}</select></div>
+          <div class="crm-g2"><div class="df"><label>Prioridade</label><select class="inp" data-crmc="prio"><option value="">—</option>${Object.entries(CRM_PRIO).map(([k,v])=>`<option value="${k}" ${c.prio===k?"selected":""}>${v}</option>`).join("")}</select></div>
+          <div class="df"><label>Retornar até</label><input class="inp${crmRetVencido(c)&&!crmFim(c)?" crm-venc":""}" type="date" data-crmc="retornar" value="${esc(c.retornar||"")}"></div></div>
+          <div class="crm-g2"><div class="df"><label>Responsável</label><select class="inp" data-crmc="dono">${CRM_DONOS.map(d=>`<option ${c.dono===d?"selected":""}>${esc(d)}</option>`).join("")}</select></div>
+          <div class="df"><label>Área</label><select class="inp" data-crmc="area"><option value="">—</option>${CRM_AREAS.map(a=>`<option ${c.area===a?"selected":""}>${esc(a)}</option>`).join("")}</select></div></div>
+          <div class="crm-g2"><div class="df"><label>Etiqueta</label><select class="inp" data-crmc="tag">${Object.entries(CRM_TAGS).map(([k,v])=>`<option value="${k}" ${c.tag===k?"selected":""}>${esc(v)}</option>`).join("")}</select></div>
+          <div class="df"><label>Próximo follow-up</label><input class="inp" type="date" data-crmc="fu" value="${esc(c.fu||"")}"></div></div>
+          <label class="crm-ck"><input type="checkbox" data-crmc="grupo" ${c.grupo?"checked":""}> É um grupo</label>
+        </div>
+        <div class="crm-sec"><h3>Promessas</h3>
+          ${P.length?`<ul class="crm-prom">${P.map((p,i)=>`<li class="${p.feita?"feita":(p.ate&&p.ate<=h?"venc":"")}"><label><input type="checkbox" data-crm="promFeita" data-i="${i}" ${p.feita?"checked":""}> ${esc(p.txt)}</label><span class="muted">${p.ate?"até "+esc(fmtIso(p.ate)):""}</span></li>`).join("")}</ul>`:`<p class="muted crm-hint">Nada prometido em aberto.</p>`}
+          <div class="row crm-nota"><input class="inp" id="crmPromTxt" placeholder="O que você prometeu"><input class="inp crm-dt" type="date" id="crmPromAte"><button class="btn" data-crm="promAdd">+</button></div>
+        </div>
+        <div class="crm-sec"><h3>No Mapa</h3>
+          <div class="df"><label>Pessoa</label><select class="inp" data-crmc="pessoaId">${crmPessoaOpts(c.pessoaId||"")}</select></div>
+          ${crmCasosHtml(c)}
+          ${crmWa().contatos.length?`<div class="df"><label>Conversa do 9955</label><select class="inp" data-crmc="centralId"><option value="">— não ligada —</option>${crmWa().contatos.map(k=>`<option value="${esc(k.id)}" ${k.id===c.centralId?"selected":""}>${esc(k.nome||"Contato")}</option>`).join("")}</select></div>`:""}
+        </div>
+      </div>
+    </div>
+    <div class="crm-rodape"><span class="muted">Só iniciais ou primeiro nome. Telefone nunca é gravado no Mapa. A resposta sai sempre pelo celular.</span><button class="btn sm danger" data-crm="apagar">Excluir contato</button></div>`;
+};
+viewCrm = function(){
+  if(!crmMaster()) return `<div class="phead"><div><h1>WhatsApp 9955</h1><p>Esta tela é só do Gabriel.</p></div></div>`;
+  const u=crmUi42();
+  if(u.sel && !crmGet(u.sel)) u.sel="";
+  setTimeout(()=>crmWaCarregar(false), 0);
+  const tipos=[["todos","Todos"],["conversas","Conversas"],["grupos","Grupos"]];
+  return `<div class="phead"><div><h1>WhatsApp 9955</h1><p>Seu número profissional · a resposta sai sempre pelo seu celular</p></div>
+    <div class="row"><button class="btn" data-crm="recarregar">Atualizar conversas</button><button class="btn primary" data-crm="novo">${ic("plus")} Novo contato</button></div></div>
+    ${crmAvisoHtml()}
+    <div id="crmKpis">${crmKpis()}</div>
+    <div class="crm-main crm42">
+      <section class="crm-box crm-inbox"><input class="inp" id="crmQ" placeholder="Buscar por nome, assunto ou palavra da conversa" value="${esc(u.q||"")}">
+        <div class="crm-seg">${tipos.map(([k,l])=>`<button class="${u.tipo===k?"on":""}" data-crm="tipo" data-t="${k}">${l}</button>`).join("")}</div>
+        <div class="crm-pills">${CRM_FILTROS.map(([f,l])=>`<button class="crm-pill${u.filtro===f?" on":""}" data-crm="filtro" data-f="${f}">${esc(l)}</button>`).join("")}</div>
+        <div class="crm-list" id="crmList">${crmListaHtml()}</div></section>
+      <section class="crm-box crm-ficha" id="crmFicha">${crmFichaHtml()}</section>
+    </div>`;
+};
+if(typeof R2_VIEWS!=="undefined") R2_VIEWS.crm=viewCrm;
+
+/* ---------- Enviar para… ---------- */
+function crmEnviarPara(c){
+  modal("Enviar para…", `<p class="muted" style="margin:0 0 10px">Encaminhamento interno. O contato não recebe nada.</p>
+    <div class="crm-dest">
+      <button class="crm-d" data-crm="dest" data-d="esteira"><b>Esteira (Ellen)</b><span>Cria a pessoa e o caso em 1. Contato, com a nota “veio do 9955”.</span></button>
+      <button class="crm-d" data-crm="dest" data-d="tarefa"><b>Tarefa</b><span>Para a Ellen, o Alan ou o Evaldo, com prazo.</span></button>
+      <button class="crm-d" data-crm="dest" data-d="cobranca"><b>Cobrança</b><span>Cadastra um título novo na Ficha (C0).</span></button>
+      <button class="crm-d" data-crm="dest" data-d="compromisso"><b>Compromisso</b><span>Agenda uma reunião ou consulta.</span></button>
+      <button class="crm-d" data-crm="dest" data-d="pos"><b>Pós-fechamento</b><span>Vai para a fila “Para o Mapa”, conferida antes de gravar.</span></button>
+    </div>`, [{label:"Fechar"}]);
+}
+function crmDestino(c, d){
+  const titulo = c.nome+" — "+c.ass;
+  if(d==="esteira"){
+    const ag=(typeof esAtivo==="function" && esAtivo() && typeof esK==="function") ? esK("AG") : null;
+    snap(); c.etapa=4; c.aguarda=false; c.fu=""; crmLog(c, "Enviado para a Esteira (Ellen)"); save();
+    if(typeof csModal==="function"){ csModal(null, {titulo, coluna:ag?ag.id:funil()[0].id, resp:"Ellen", origem:"WhatsApp 9955", pessoa:c.pessoaId||""}); }
+    return;
+  }
+  if(d==="tarefa"){ snap(); crmLog(c, "Enviado para Tarefa"); save(); if(typeof tfModal2==="function") tfModal2(null, {txt:"(9955) "+titulo, pessoa:c.pessoaId||"", resp:"Ellen", obs:"Veio do CRM 9955."}); return; }
+  if(d==="cobranca"){ snap(); crmLog(c, "Enviado para Cobrança"); save(); if(typeof cbNova==="function") cbNova(); toast("Preencha a ficha da cobrança. Veio do 9955: "+c.nome+"."); return; }
+  if(d==="compromisso"){ snap(); crmLog(c, "Enviado para Compromisso"); save(); if(typeof evModal==="function") evModal(null, {titulo:"Conversa · "+c.nome, pessoa:c.pessoaId||"", resp:"Gabriel", obs:"Veio do CRM 9955."}); return; }
+  if(d==="pos"){
+    modal("Pós-fechamento · Para o Mapa", `<div class="df"><label>O que precisa ser feito no caso</label><textarea class="inp" id="crmPosTxt" style="min-height:80px" placeholder="Ex.: cliente pediu status; mandar relatório"></textarea></div>`,
+      [{label:"Cancelar"},{label:"Pôr na fila", cls:"primary", fn:()=>{ const t=($("#crmPosTxt").value||"").trim(); if(!t){ toast("Escreva o que precisa ser feito."); return false; } if(/\d{6,}/.test(t)){ toast("Tire números longos (telefone, CPF)."); return false; }
+        snap(); if(!Array.isArray(c.paraMapa)) c.paraMapa=[]; c.paraMapa.push({id:uid(), t:Date.now(), quem:ui.me||"?", txt:t, status:"pendente"}); crmLog(c, "Para o Mapa (pós-fechamento): "+t); save(); render(); toast("Na fila “Para o Mapa”. Nada foi gravado em casos ainda."); }}]);
+  }
+}
+
+/* ---------- Ações novas ---------- */
+document.addEventListener("click", e=>{
+  const b=e.target && e.target.closest ? e.target.closest("[data-crm]") : null; if(!b) return;
+  if(!crmMaster()) return;
+  const a=b.dataset.crm, u=crmUi42(), c=crmGet(u.sel);
+  const novos=["tipo","modo","recarregar","vincularNovo","encerrar","reabrir","enviarPara","dest","interna","promAdd","promFeita"];
+  if(!novos.includes(a)) return;
+  if(a!=="promFeita") e.preventDefault();
+  e.stopImmediatePropagation();
+  if(a==="tipo"){ u.tipo=b.dataset.t; render(); return; }
+  if(a==="modo"){ u.modo=b.dataset.m; render(); return; }
+  if(a==="recarregar"){ crmWaCarregar(true); toast("Atualizando as conversas do 9955…"); return; }
+  if(a==="vincularNovo"){
+    const k=crmWa().contatos.find(x=>x.id===b.dataset.k); if(!k) return;
+    modal("Criar cartão para esta conversa", `<div class="df"><label>Iniciais ou primeiro nome</label><input class="inp" id="crmvNome" value="${esc(String(k.nome||"").split(/\s+/)[0]||"")}"></div><div class="df"><label>Assunto (curto)</label><input class="inp" id="crmvAss" placeholder="Ex.: quer marcar consulta"></div>`,
+      [{label:"Cancelar"},{label:"Criar", cls:"primary", fn:()=>{ const nome=($("#crmvNome").value||"").trim(), ass=($("#crmvAss").value||"").trim()||"Conversa do 9955";
+        if(!nome){ toast("Escreva as iniciais ou o primeiro nome."); return false; } if(/\d{4,}/.test(nome+" "+ass)){ toast("Tire números longos."); return false; }
+        snap(); const n={id:uid(), nome, ini:crmIni(nome), ass, tag:"outro", dono:"Gabriel", etapa:0, aguarda:true, fu:"", criado:Date.now(), ult:Date.now(), hist:[], centralId:k.id, classe:"A classificar"};
+        crmLog(n, "Cartão criado a partir da conversa do 9955"); crmDados().contatos.unshift(n); u.sel=n.id; save(); render(); }}]);
+    return;
+  }
+  if(a==="dest"){ closeModal(); if(c) crmDestino(c, b.dataset.d); render(); return; }
+  if(!c) return;
+  if(a==="enviarPara"){ crmEnviarPara(c); return; }
+  if(a==="encerrar"){ snap(); c.encerrado=true; c.aguarda=false; crmLog(c, "Conversa encerrada"); save(); render(); return; }
+  if(a==="reabrir"){ snap(); c.encerrado=false; if(c.etapa>=4) c.etapa=1; crmLog(c, "Conversa reaberta"); save(); render(); return; }
+  if(a==="interna"){ const inp=$("#crmInterna"), v=((inp||{}).value||"").trim(); if(!v) return; if(/\d{6,}/.test(v)){ toast("Tire números longos (telefone, CPF)."); return; } snap(); if(!Array.isArray(c.hist)) c.hist=[]; c.hist.push({id:uid(), t:Date.now(), quem:ui.me||"?", txt:v, interna:true}); c.ult=Date.now(); save(); render(); return; }
+  if(a==="promAdd"){ const t=(($("#crmPromTxt")||{}).value||"").trim(), ate=(($("#crmPromAte")||{}).value||""); if(!t){ toast("Escreva o que você prometeu."); return; } snap(); if(!Array.isArray(c.promessas)) c.promessas=[]; c.promessas.push({id:uid(), txt:t, ate, feita:false, t:Date.now()}); crmLog(c, "Promessa: "+t+(ate?" (até "+fmtIso(ate)+")":"")); save(); render(); return; }
+  if(a==="promFeita"){ const p=(c.promessas||[])[+b.dataset.i]; if(!p) return; snap(); p.feita=!!b.checked; crmLog(c, (p.feita?"Promessa cumprida: ":"Promessa reaberta: ")+p.txt); save(); render(); return; }
+}, true);
+document.addEventListener("change", e=>{
+  const t=e.target; if(!t || !t.dataset || t.dataset.crmc===undefined) return;
+  const k=t.dataset.crmc; if(!["classe","prio","retornar","area","grupo","pessoaId","centralId"].includes(k)) return;
+  e.stopImmediatePropagation();
+  const c=crmGet(crmUi().sel); if(!c || !crmMaster()) return;
+  snap();
+  if(k==="grupo"){ c.grupo=!!t.checked; crmLog(c, c.grupo?"Marcado como grupo":"Marcado como conversa"); }
+  else if(k==="pessoaId"){ c.pessoaId=t.value||""; const p=psAll().find(x=>x.id===c.pessoaId); crmLog(c, p?"Ligado à pessoa "+p.nome:"Sem pessoa ligada"); }
+  else if(k==="centralId"){ c.centralId=t.value||""; crmLog(c, c.centralId?"Ligado à conversa do 9955":"Desligado da conversa do 9955"); }
+  else { c[k]=t.value||""; const nomes={classe:"Classificação", prio:"Prioridade", retornar:"Retornar até", area:"Área"}; crmLog(c, nomes[k]+": "+(k==="prio"?(CRM_PRIO[t.value]||"—"):k==="retornar"?(t.value?fmtIso(t.value):"—"):(t.value||"—"))); }
+  save(); render();
+}, true);
+document.addEventListener("keydown", e=>{ if(e.key==="Enter" && e.target && (e.target.id==="crmInterna"||e.target.id==="crmPromTxt")){ e.preventDefault(); const b=$(e.target.id==="crmInterna"?'[data-crm="interna"]':'[data-crm="promAdd"]'); if(b) b.click(); } });
+crmMenu = (function(base){ return function(){ base(); const n=$("#nav-crm"); if(!n || !crmMaster()) return; const d=n.querySelector(".dot"); if(d) d.remove(); const A=crmLista().filter(c=>!crmFim(c)); const k=A.filter(c=>c.aguarda||(crmWaInfo(c)||{}).esperando||crmRetVencido(c)||crmPromVencida(c)).length + crmWaSoltos().length; if(k) n.insertAdjacentHTML("beforeend", `<span class="dot">${k}</span>`); }; })(crmMenu);
+(function(){ const st=document.createElement("style"); st.textContent = ""
+ + ".crm-aviso{background:var(--warn-soft,#fcefd8);color:var(--warn,#8f5400);border-radius:12px;padding:9px 12px;font-size:13px;margin-bottom:12px}"
+ + ".crm-kpi.alerta .crm-n{color:var(--danger)}"
+ + ".crm-seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.crm-seg button{flex:1;border:0;background:transparent;color:var(--muted);font:inherit;font-size:12.5px;padding:6px;cursor:pointer}.crm-seg button.on{background:var(--accent);color:var(--accent-fg,#fff);font-weight:700}"
+ + ".crm-it.atras{border-left:3px solid var(--danger);border-radius:0 12px 12px 0}.crm-solto{border:1px dashed var(--accent)}"
+ + ".crm-esp{font-size:11.5px;color:var(--muted);margin-top:2px}.crm-esp.r{color:var(--danger);font-weight:700}"
+ + ".crm-nl{min-width:20px;height:20px;border-radius:99px;background:var(--accent);color:var(--accent-fg,#fff);font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 6px}"
+ + ".crm-tag.t-cls{background:var(--surface-2);color:inherit;border:1px solid var(--line)}"
+ + ".crm42 .crm-main{grid-template-columns:minmax(0,360px) minmax(0,1fr)}"
+ + ".crm-cols{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:14px;align-items:start}.crm-colA,.crm-colB{display:flex;flex-direction:column;gap:14px;min-width:0}"
+ + ".crm-g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.crm-colB .df{margin-bottom:8px}"
+ + ".crm-ck{display:flex;gap:6px;align-items:center;font-size:13px}"
+ + ".crm-conv{display:flex;flex-direction:column;gap:6px;max-height:340px;overflow:auto;background:var(--surface-2);border-radius:12px;padding:10px;margin-bottom:8px}"
+ + ".crm-bub{max-width:85%;padding:7px 10px;border-radius:10px;font-size:13.5px;line-height:1.4;display:flex;flex-direction:column;gap:3px}.crm-bub time{font-size:10.5px;color:var(--muted)}"
+ + ".crm-bub.in{background:var(--surface);border:1px solid var(--line);align-self:flex-start}.crm-bub.out{background:var(--accent-soft,#e3f1f2);align-self:flex-end}"
+ + ".crm-bub.interna{background:var(--warn-soft,#fcefd8);color:var(--warn,#8f5400);align-self:stretch;max-width:100%;border:1px dashed currentColor}"
+ + ".crm-audio{font-weight:700}.crm-transc{font-size:12.5px;color:var(--muted)}"
+ + ".crm-modos{display:flex;gap:6px;margin:4px 0 8px}.crm-modo{border:1px solid var(--line);background:transparent;color:var(--muted);font:inherit;font-size:12.5px;border-radius:8px;padding:4px 10px;cursor:pointer}.crm-modo.on{border-color:var(--accent);color:var(--accent);font-weight:700}"
+ + ".crm-prom{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-direction:column;gap:5px}.crm-prom li{display:flex;justify-content:space-between;gap:8px;font-size:13px;background:var(--surface-2);border-radius:8px;padding:5px 8px}.crm-prom li.venc{color:var(--danger);font-weight:700}.crm-prom li.feita{opacity:.6;text-decoration:line-through}"
+ + ".crm-dt{max-width:150px}.inp.crm-venc{border-color:var(--danger);color:var(--danger)}"
+ + ".crm-casos{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}.crm-casos li{display:flex;flex-direction:column;gap:2px;font-size:12.5px}"
+ + ".crm-dest{display:flex;flex-direction:column;gap:8px}.crm-d{display:flex;flex-direction:column;gap:2px;text-align:left;font:inherit;color:inherit;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;cursor:pointer}.crm-d:hover{border-color:var(--accent)}.crm-d span{font-size:12.5px;color:var(--muted)}"
+ + "@media (max-width:1180px){.crm-cols{grid-template-columns:1fr}}";
+ document.head.appendChild(st); })();
+setInterval(()=>{ if(ui.view==="crm" && document.visibilityState==="visible") crmWaCarregar(false); }, 60000);
 /* ================= fim do Pacote 18 ================= */
 
 /* ================= Pacote 23 · v7.6 · Financeiro do Gabriel + Obra do MP Grupo (09/11/2026) ================= */
