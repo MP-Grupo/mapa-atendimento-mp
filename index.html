@@ -7731,9 +7731,9 @@ function cxLinha(t){
     return `<div class="cx-row ed"><input class="inp" id="cxEd" value="${esc(val)}" aria-label="Editar anotação"><button class="btn sm primary" data-cx="edSalvar" data-id="${t.id}">Salvar</button><button class="btn sm" data-cx="edCancelar">Cancelar</button></div>`;
   }
   if(ui.cx.fw===t.id){
-    return `<div class="cx-row ed"><span class="cx-fwt">Encaminhar “${esc(t.txt)}”</span><select class="inp" id="cxFwM" aria-label="Como"><option value="passar">passar para</option><option value="junto">chamar junto</option></select><select class="inp" id="cxFwP">${["Gabriel","Ellen","Alan","Evaldo"].map(n=>`<option ${t.resp===n?"selected":""}>${n}</option>`).join("")}</select><select class="inp" id="cxFwT"><option value="tarefa">como tarefa</option><option value="pendencia">como pendência</option></select><button class="btn sm primary" data-cx="fwEnviar" data-id="${t.id}">Enviar</button><button class="btn sm" data-cx="fwCancelar">Cancelar</button></div>`;
+    return `<div class="cx-row ed"><span class="cx-fwt">Encaminhar “${esc(t.txt)}”</span><select class="inp" id="cxFwM" aria-label="Como"><option value="passar">passar para</option><option value="junto">chamar junto</option></select><select class="inp" id="cxFwP">${["Gabriel","Ellen","Alan","Evaldo"].map(n=>`<option ${t.resp===n?"selected":""}>${n}</option>`).join("")}</select><select class="inp" id="cxFwT"><option value="tarefa">como tarefa</option><option value="pendencia">como pendência</option></select><input class="inp cx-fwr" id="cxFwR" placeholder="O que a pessoa deve fazer (recado, opcional)" aria-label="Recado para quem recebe"><button class="btn sm primary" data-cx="fwEnviar" data-id="${t.id}">Enviar</button><button class="btn sm" data-cx="fwCancelar">Cancelar</button></div>`;
   }
-  const meta=[!tfDe(t,cxEu())?"faz: "+tfResps(t).join(", "):tfResps(t).length>1?"junto com "+tfResps(t).filter(x=>x!==cxEu()).join(", "):"", t.quem && t.quem!==cxEu()?"de "+t.quem:"", t.edits&&t.edits.length?"editado por "+t.edits[t.edits.length-1].quem:"", t.enc?"encaminhado por "+t.enc.quem:""].filter(Boolean).join(" · ");
+  const meta=[!tfDe(t,cxEu())?"faz: "+tfResps(t).join(", "):tfResps(t).length>1?"junto com "+tfResps(t).filter(x=>x!==cxEu()).join(", "):"", t.quem && t.quem!==cxEu()?"de "+t.quem:"", t.edits&&t.edits.length?"editado por "+t.edits[t.edits.length-1].quem:"", t.enc?"encaminhado por "+t.enc.quem:"", cxRecado(t)].filter(Boolean).join(" · ");
   return `<div class="cx-row${t.prio==="alta"?" urg":""}"><input type="checkbox" data-cx="feito" data-id="${t.id}" aria-label="Concluir">
     <div class="cx-tx">${p?`<a href="#" class="cx-cli" data-cx="ficha" data-p="${p.id}">${esc(p.nome)}</a>${p.provisoria?`<span class="cx-prov">a completar</span>`:""} · `:""}${esc(t.txt||"")}${meta?`<small>${esc(meta)}</small>`:""}</div>
     ${cxTag(t)}
@@ -7840,6 +7840,12 @@ function cxAdiar(id){
   logA("adiou para "+fmtIso(isoDia(base))+(p?" a anotação de "+p.nome:"")+": “"+t.txt+"”");
   save(); render();
 }
+function cxRecado(t){
+  if(!t || !t.enc || !Array.isArray(t.notas)) return "";
+  const n=t.notas.find(x=>x && x.t===t.enc.em && /^Recado para /.test(String(x.texto||"")));
+  if(!n) return "";
+  return "Recado de "+(n.quem||"?")+": "+String(n.texto).replace(/^Recado para [^:]*: /,"");
+}
 function cxFwEnviar(id){
   const t=cxTf(id); if(!t) return; const para=$("#cxFwP").value, tipo=$("#cxFwT").value, junto=(($("#cxFwM")||{}).value==="junto");
   if(junto && tfDe(t,para)){ toast(para+" já está nessa tarefa."); return; }
@@ -7848,8 +7854,10 @@ function cxFwEnviar(id){
   if(junto){ tfN(t); t.resps=tfResps(t).concat([para]); t.enc={quem, em:Date.now(), tipo, junto:para}; }
   else { t.resp=para; tfN(t); t.enc={quem, em:Date.now(), tipo}; }
   if(tipo==="pendencia") t.status="pendente";
+  const recado=String((($("#cxFwR")||{}).value)||"").trim();
+  if(recado){ if(!Array.isArray(t.notas)) t.notas=[]; t.notas.push({t:t.enc.em, quem, texto:"Recado para "+para+": "+recado}); }
   const p=t.pessoa?psGet(t.pessoa):null;
-  logA((junto?"chamou "+para+" junto":"encaminhou para "+para)+" como "+tipo+(p?" (cliente "+p.nome+")":"")+": “"+t.txt+"”");
+  logA((junto?"chamou "+para+" junto":"encaminhou para "+para)+" como "+tipo+(p?" (cliente "+p.nome+")":"")+": “"+t.txt+"”"+(recado?" · recado: “"+recado+"”":""));
   ui.cx.fw=""; save(); render(); toast(junto?para+" entrou na tarefa.":"Encaminhado para "+para+".");
 }
 function cxFeito(id){
@@ -8039,7 +8047,7 @@ render = function(){
  + ".cx-fd{font-size:13px;padding:8px 10px;border-radius:10px;border:1px solid var(--warn,#d9a400);background:var(--warn-soft,rgba(217,164,0,.12))}"
  + ".cx-list{display:flex;flex-direction:column}"
  + ".cx-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:14px;flex-wrap:wrap}"
- + ".cx-row.urg .cx-tx{font-weight:600}.cx-row.ed .inp{flex:1;min-width:160px}.cx-row.ed select.inp{flex:0 0 auto;width:auto}"
+ + ".cx-row.urg .cx-tx{font-weight:600}.cx-row.ed .inp{flex:1;min-width:160px}.cx-row.ed select.inp{flex:0 0 auto;width:auto}.cx-row.ed .cx-fwr{flex:1 1 100%}.hj-rec{display:block;font-size:12.5px;color:var(--hm);border-left:2px solid var(--hl);padding-left:8px;margin-top:3px}"
  + ".cx-tx{flex:1;min-width:180px}.cx-tx small{display:block;font-size:11.5px;color:var(--muted)}"
  + ".cx-cli{color:var(--accent);font-weight:600;text-decoration:none}"
  + ".cx-prov{font-size:10.5px;margin-left:4px;padding:1px 6px;border-radius:6px;background:var(--accent-soft);color:var(--accent)}"
@@ -13779,7 +13787,7 @@ function hjLinha(t, modo){
   const botoes = modo==="fim"
     ? `<button class="hj-l" data-cx="feito" data-id="${t.id}">Feito</button><button class="hj-l" data-cx="adiar" data-id="${t.id}">Amanhã</button><button class="hj-l" data-cx="encaminhar" data-id="${t.id}">Encaminhar</button>`
     : `<button class="hj-l" data-cx="feito" data-id="${t.id}">Feito</button><button class="hj-l" data-cx="encaminhar" data-id="${t.id}">Encaminhar</button><button class="hj-l" data-cx="adiar" data-id="${t.id}">Adiar</button>${cxPode(t)?`<button class="hj-l" data-cx="editar" data-id="${t.id}" title="Editar">✎</button>`:""}`;
-  return `<li>${at?`<span class="hj-ponto"></span>`:`<span class="hj-h">${esc(quando==="hoje"?"hoje":"")}</span>`}<span class="hj-x">${p?`<a href="#" class="hj-cli" data-cx="ficha" data-p="${p.id}">${esc(p.nome)}</a> · `:""}${esc(t.txt||"")} <span class="hj-mu">${esc(at?quando:(quando==="hoje"?"":quando))}</span></span>${botoes}</li>`;
+  return `<li>${at?`<span class="hj-ponto"></span>`:`<span class="hj-h">${esc(quando==="hoje"?"hoje":"")}</span>`}<span class="hj-x">${p?`<a href="#" class="hj-cli" data-cx="ficha" data-p="${p.id}">${esc(p.nome)}</a> · `:""}${esc(t.txt||"")} <span class="hj-mu">${esc(at?quando:(quando==="hoje"?"":quando))}</span>${cxRecado(t)?`<span class="hj-rec">${esc(cxRecado(t))}</span>`:""}</span>${botoes}</li>`;
 }
 function hjAgenda(){
   let it=[]; try{ it=calItens(isoDia())||[]; }catch(e){}
@@ -21139,7 +21147,7 @@ function pJCorpoPar(x, c){
 function pJPainelHTML(x){
   const F=pJFila(); const i=F.findIndex(y=>y.id===x.id); const c=pJCasoDe(x); const r=pJRotulo(x);
   const corpo = x.k==="dec" ? pJCorpoDec(x, c) : x.k==="tf" ? pJCorpoTf(x, c) : x.k==="pz" ? pJCorpoPz(x, c) : pJCorpoPar(x, c);
-  return `<div class="pJ-bg" id="pJBg" data-pj="fechar"></div><aside class="pJ-lado k-${x.k}" id="pJLado" role="dialog" aria-label="Resolver: ${esc(r.tit)}">
+  return `<div class="pJ-bg" id="pJBg" data-pj="fechar"></div><aside class="pJ-lado hj-tok k-${x.k}" id="pJLado" role="dialog" aria-label="Resolver: ${esc(r.tit)}">
     <header class="pJ-h"><span class="pJ-tag">${esc(r.tag)}</span><span class="pJ-grow"></span>
       <span class="pJ-cont">${ui.pJ.feitos} de ${pJTotal(F)} resolvidos hoje${i>=0?" · "+(i+1)+"º da fila":""}</span>
       <button class="pJ-x" data-pj="fechar" aria-label="Fechar">✕</button></header>
